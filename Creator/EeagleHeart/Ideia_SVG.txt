@@ -1,0 +1,122 @@
+==================================
+🎨 IDEIA: 3D → SVG EM CAMADAS (projeto futuro)
+Anotado em 26/11/2026. Ainda NÃO implementado.
+
+Legenda: [?] = decisão em aberto | [FUTURO] = fica para depois
+==================================
+
+1) OBJETIVO
+  Transformar um modelo 3D (glTF/FBX/bçemder) em imagem vetorial (.svg) feita de camadas
+  com ids, num estilo "de designer": poucas formas, cores chapadas, nada
+  "extremamente desenhado". Não é para modelar nem criar esqueleto; é para ativar
+  animações e gravar (como anime) ou exportar para jogo.
+
+2) PRINCÍPIO DE DESIGN
+  O olho humano não distingue detalhe abaixo de certo tamanho. O limite real depende
+  da DISTÂNCIA de visão (cerca de 1 minuto de arco), não só do dpi:
+    • a ~30 cm  → 300 dpi fazem sentido (impresso, celular)
+    • a ~1 m    → cerca de 90 dpi bastam
+  A regra de designer ("humanos não distinguem detalhes acima de 2 m x 2 m a 300 dpi")
+  vira, no conversor, um DETALHE MÍNIMO medido em pixels do tamanho final.
+  Consequência: o conversor SIMPLIFICA DE PROPÓSITO (não reproduz cada triângulo).
+
+3) FORMATOS DE SAÍDA
+  • 16:9  → ex.: 1920x1080
+  • 9:16  → ex.: 1080x1920
+  • 300 dpi só importa para IMPRESSÃO; o SVG em si não tem dpi.
+  [?] A saída principal é para tela (vídeo/jogo) ou para impressão?
+      Tela: o limite é o pixel do monitor.
+      Impresso: calcular pelo tamanho físico e pela distância de visão.
+
+4) PIPELINE PROPOSTO
+  a) Câmera: perspectiva ou ortográfica (troca a projeção oblíqua atual de
+     hw_gltf_append_projected por uma câmera de verdade).
+  b) Agrupar triângulos por PEÇA (nó/material do glTF); cada peça ganha um id.
+  c) Luz: calcular a faixa de luz de cada triângulo e quantizar em poucas faixas
+     (cel shading): ex. 3 tons por peça = luz / meio / sombra.
+  d) Fundir triângulos vizinhos da mesma faixa em polígonos únicos
+     (geometria de polígonos; em Rust: crates como geo ou i_overlay).
+  e) Descartar/absorver regiões menores que detalhe_min_px; simplificar contornos
+     com tolerância de detalhe_min_px.
+  f) Contorno: traço nas arestas de silhueta (onde a face da frente encontra a de trás).
+  g) Ordem de desenho: por camada e por peça (de trás para frente). Ordenar triângulo a
+     triângulo falha quando peças se atravessam; por peça costuma bastar no estilo anime.
+  h) Escrever o SVG: um <g id="..."> por camada com <path> dentro.
+
+5) ILUMINAÇÃO ("câmera" de luz e saturação)
+  Tratada como parâmetros SEPARADOS da câmera de geometria:
+    • Sol grande/distante (direcional): um vetor de direção para a cena inteira.
+    • Sol pequeno: tem posição e tamanho; a direção da luz muda por triângulo.
+      Dá faixas e sombras mais naturais, com custo baixo.
+    • Parâmetro "tamanho do sol": 0 = direcional; maior = sol pequeno.
+  Saturação, brilho e tom: aplicados DEPOIS, sobre a paleta já quantizada. Assim muda o
+  clima da cena sem refazer a geometria.
+  Sombra projetada (chão/outras peças) pode virar camada própria de polígono.
+
+6) NOMES E CAMADAS NO SVG
+  Padrão sugerido de ids:  peça_luz | peça_meio | peça_sombra
+  Cada camada = um grupo <g> com id; cada região = um <path>.
+  Isso permite editar no Inkscape/Illustrator e alimenta o orquestrador (item 8).
+
+7) PARÂMETROS DA CENA (nada fixo no código)
+  largura, altura             ← em pixels (16:9 e 9:16)
+  detalhe_min_px              ← sugestão: 1 a 2 px do tamanho final
+  faixas_por_peca             ← sugestão: 3
+  sol.posicao (ou direcao), sol.tamanho, sol.cor
+  camera.tipo, camera.posicao, camera.alvo
+  saturacao, brilho, tom
+  [?] Valores finais a definir.
+
+8) ORQUESTRADOR DE LAYERS (PROJETO À PARTE)  [FUTURO]
+  Ideia: orquestrador de layers também formado por TILESETS, como jogos antigos,
+  com camada em cima de camada.
+  • É um projeto separado deste conversor.
+  • O conversor só precisa entregar: um grupo e um id por camada.
+  • A ligação com as 200 layers da engine (3D = 1..150 | 2D = 151..200) será
+    decidida quando esse projeto começar. (Hoje o glTF desenha dentro da área 2D
+    do elemento; o 3D de verdade ainda não existe.)
+
+9) ONDE FICARIA NO PROJETO
+  • Crate Rust nova, ao lado de WolfStormGLTF: sugestão de nome  WolfStormVector
+    (ou WolfStormSVG) [?]
+  • Entrada: malha já carregada pelo importador glTF (e FBX no futuro).
+  • Saída: arquivo .svg (e opcionalmente o mesmo desenho em buffer para a engine).
+  • Ligação com a engine: dlopen/dlsym (mesmo padrão do libwolfstorm_gltf.so).
+  • Pode ser chamada pelo FoxHat no futuro.
+
+10) PRÉ-REQUISITOS NA ENGINE (ordem sugerida)
+  1. 3D de verdade: câmera em perspectiva, buffer de profundidade.
+  2. Animação por esqueleto: carregar esqueleto, pesos e clipes do glTF
+     (a ABI atual só entrega geometria) e deformar a malha.
+  3. Gravação: renderizar em passo de tempo fixo (1/24 ou 1/30 s por quadro) e enviar
+     os quadros ao ffmpeg como processo externo.
+  4. Exportar como jogo: VulkanFox.bin + Libraries/ + assets (+ FoxHat).
+  Obs.: o Blender fica FORA do programa. Serve só para quem cria os modelos
+  (exporta .glb/.fbx). Chamá-lo em segundo plano só faria sentido para render offline
+  de alta qualidade, o que duplicaria este pipeline.
+
+10B) ANIMAÇÃO = VÁRIAS CAMADAS (definido em 26/11/2026)
+  Uma animação tem camadas diferentes por quadro. O SVG não tem páginas
+  (um arquivo = uma imagem), então há 4 caminhos possíveis:
+    A) Um SVG por quadro, em pasta:  <modelo>.img/<clipe>/<quadro>.svg  + um manifesto
+       (lista de quadros, fps, câmera, sol). Simples, abre em qualquer editor.
+    B) Um SVG só, com um grupo por quadro: <g id="quadro_0001"> ... (um visível por vez).
+       Arquivo único, mas pesado se a animação for longa.
+    C) Formato do Scribus (.sla): XML com PÁGINAS e CAMADAS. Cada quadro seria uma página.
+       Útil para editar/organizar como prancha. Cuidados: poucos programas além do Scribus
+       leem .sla, o formato acompanha a versão do Scribus, e o Scribus não anima.
+    D) PDF com várias páginas e camadas: o Scribus exporta; bom para entrega/impressão.
+  Recomendação: usar A como formato de TRABALHO (um arquivo por quadro) e deixar o .sla/PDF
+  como EXPORTAÇÃO para edição ou entrega. A engine NÃO deveria ler SVG/.sla em tempo real:
+  converter uma vez para um formato próprio e compacto (camadas, tilesets), que é o papel do
+  orquestrador de layers (projeto à parte).
+  Chave da imagem pronta: modelo + clipe + quadro + câmera (+ sol). Se qualquer um mudar,
+  a imagem deixa de valer e a engine renderiza o 3D real.
+  [?] Testar o .sla do Scribus só se o SVG por quadro ficar pesado.
+
+11) DECISÕES EM ABERTO
+  [?] Saída principal: tela ou impressão?
+  [?] Gravação em tempo real ou montagem na timeline e render depois?
+  [?] Valores de detalhe_min_px, faixas_por_peca e tamanho padrão do sol.
+  [?] Nome da crate e padrão final de ids das camadas.
+  [?] Como o orquestrador (projeto à parte) vai consumir os grupos do SVG.

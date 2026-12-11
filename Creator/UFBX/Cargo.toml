@@ -1,0 +1,18 @@
+[package]
+name = "wolfstorm_fbx"
+version = "0.1.0"
+edition = "2021"
+description = "FBX importer bridge for VulkanFox, powered by ufbx"
+license = "MIT"
+
+[lib]
+name = "wolfstorm_fbx"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+# ufbx: leitor FBX maduro (C) com bindings Rust. O `Creator/UFBX` guarda o
+# código-fonte de referência e a coleção de fixtures usada nos testes.
+ufbx = "0.11.5"
+# Decodifica as texturas embutidas (PNG/JPEG) e as externas do FBX.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

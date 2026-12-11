@@ -1,0 +1,15 @@
+{
+  "C_Cpp.autoAddFileAssociations": false,
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/out/compile_commands.json",
+  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+  "clangd.arguments": [ "--compile-commands-dir", "out"],
+  "cmake.copyCompileCommands": "${workspaceFolder}/out/compile_commands.json",
+  "editor.defaultFormatter": "ms-vscode.cpptools",
+  "editor.formatOnPaste": true,
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "modifications",
+  "editor.formatOnType": true,
+  "[cpp]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+  },
+}

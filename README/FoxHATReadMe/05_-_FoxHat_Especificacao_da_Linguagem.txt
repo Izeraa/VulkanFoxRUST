@@ -1,0 +1,1362 @@
+§ 1.00 : 🦊🎩 FOXHAT — ESPECIFICAÇÃO DA LINGUAGEM (v0.3, CONSOLIDADA)
+===========================================================================
+Projeto: VulkanFox
+Atualizado em: 2026-12-05
+Estado: RASCUNHO PARA APROVAÇÃO. Nada aqui está implementado.
+Base: README/04 - FoxHat LynxLogic SpiderWeb (Design 3D) (arquitetura).
+
+OBJETIVO
+  Definir a linguagem FoxHat: o que se escreve, o que cada coisa significa
+  e como vira Rust. Este documento deve bastar para escrever o lexer, o
+  parser, o formatador, o validador e o tradutor sem adivinhar nada.
+
+HISTÓRICO
+  v0.1  primeira versão (sintaxe com modificadores .over/.for)
+  v0.2  atributos nomeados, prioridade comando > propriedade > padrão,
+        câmeras de jogo, jogo mínimo (rpg), platformer, entrada vetorial
+        (acrescentados em seções soltas)
+  v0.3  esta versão: tudo reorganizado por assunto, sem seções soltas
+
+LEGENDA
+  [FIXO]      decidido pelo autor.
+  [PROPOSTA]  escolha minha, para o autor aprovar ou trocar.
+  [ADIADO]    previsto, mas fora do escopo atual.
+  [ABERTO]    decisão pendente (lista no § 22.00).
+
+PRINCÍPIOS
+  P1. FoxHat é texto (.fox), traduzido diretamente para Rust. [FIXO]
+  P2. O editor 3D lê e grava .fox; por isso há parser E formatador. [FIXO]
+  P3. Metros, segundos e radianos por dentro; unidade escrita junto do
+      número por fora. [FIXO: metros; PROPOSTA: o resto]
+  P4. A parte descritiva é dado simples (o editor reescreve). A lógica é
+      Rust, tratado como bloco opaco pelo editor. [FIXO]
+  P5. Onde o Rust não tem a função (mover, girar, tocar animação...), o
+      Rust gerado chama funções próprias do orquestrador. [FIXO]
+  P6. O 3D não herda decisões do 2D sem confirmação. [FIXO]
+  P7. Comandos e palavras-chave em inglês, nomeados pelo estilo do jogo
+      quando for o caso (platformer, rpg, isometric). Mensagens de erro e
+      comentários em português. [FIXO]
+  P8. Valor escrito no comando manda mais que a propriedade do personagem,
+      que manda mais que o padrão da engine (§ 8.2). [FIXO]
+  P9. Escopo atual: câmera de ângulo fixo (§ 12.6). [FIXO]
+
+
+§ 2.00 : 📁 ARQUIVOS
+---------------------------------------------------------------------------
+  • Extensão: `.rs` (decisão do autor, 2026-12-05; `.fox` também serve). O parser lê só o
+    TEXTO e não olha a extensão. UTF-8. Final de linha \n na gravação; aceita \r\n.
+  • Envoltório opcional: o arquivo pode vir dentro de `foxhat! { ... }`. Com ele o arquivo
+    parece Rust para o editor de código (rust-analyzer), pois os tokens como `0.5m` e `90deg`
+    são aceitos por macros. O arquivo NÃO é compilado pelo Rust. O formatador preserva a
+    forma que o autor usou. Exemplos em FoxHat/Exemplos/.
+  • Um arquivo .fox = uma "scene" = UM MAPA (uma fase, Level). [FIXO]
+    Em vez de um mapa 3D gigante, o jogo é feito de vários mapas pequenos
+    (uma cidade, uma rota, o interior de uma casa) ligados por portas e
+    bordas (zone + spawn + level.goto) e carregados um de cada vez. Mapa
+    pequeno carrega rápido, é fácil de testar e de desenhar colisões, e
+    evita a perda de precisão do f32 longe da origem. Sugestão de tamanho:
+    até uns 200 m de lado por mapa. Mapa aberto contínuo (carregar em
+    partes) fica para depois (§ 12.6).
+  • Mundo (World) = a pasta que agrupa as fases. Um world.fox opcional que
+    liste a ordem das fases fica para depois.
+  • Onde ficam os arquivos de fase: FoxHat/Worlds/<World>/<Level>.rs [ASSUMIDO,
+    item 9; fácil de mudar]. NÃO podem ficar em Output/, que é gerado.
+
+
+§ 3.00 : 🔤 LÉXICO
+---------------------------------------------------------------------------
+3.1  Espaço e comentários
+  • Espaços, tabs e quebras de linha só separam peças.
+  • Comentários: // até o fim da linha, e /* ... */ (não aninha).
+  • O parser GUARDA os comentários; o formatador os regrava (§ 15.00).
+
+3.2  Identificadores
+  • Começam com letra ASCII ou "_"; seguem letras, dígitos e "_".
+  • Só ASCII, porque o id vira nome Rust. Acento só em strings e comentários.
+  • Até 64 caracteres. Maiúsculas e minúsculas diferem.
+  • Não podem ser id de objeto, câmera, collider, zone ou spawn:
+        scene set lighting gravity camera collider zone spawn time rules
+        rust at on level true false
+  • Nomes de atributos de comando (distance, angle, target, loop, speed,
+    duration...) e atributos dos blocos (position, size, mode...) são
+    reconhecidos pelo CONTEXTO; não precisam ser reservados.
+
+3.3  Strings
+  • Aspas duplas. Escapes: \" \\ \n \t. Até 256 caracteres.
+  • Servem para: caminho do Filebox ("Characters/Alice"), clipe de animação,
+    nome de propriedade, nome de fase.
+
+3.4  Números e unidades
+  • Número: dígitos, parte decimal opcional, sinal "-" opcional.
+        0   2   0.5   -1.25          (não vale ".5", "5." nem 1e3)
+  • Unidade COLADA ao número, sem espaço:  0.5m  90deg  2s  1.5m/s
+  • Unidades:
+        comprimento   m  cm  mm
+        ângulo        deg  rad
+        tempo         s  ms
+        velocidade    m/s
+        vel. angular  deg/s  rad/s
+        aceleração    m/s2          (sem o ², por ser ASCII)
+        força         N
+        massa         kg
+        sem unidade   escalar (fator, fração, quantidade)
+  • Ao ler: cm e mm viram metros; deg vira radianos; ms vira segundos. O
+    valor interno é sempre f32 no SI (m, rad, s, m/s, rad/s, m/s2, N, kg).
+
+3.5  Tuplas e pontuação
+  • Tupla entre parênteses: (0m, 1.6m, 5m)  (0deg, 90deg, 0deg)  (1, 1, 1)
+  • Pontuação: { } ( ) ; , . = :
+
+
+§ 4.00 : 🧮 TIPOS E UNIDADES (VERIFICAÇÃO DE DIMENSÃO)
+---------------------------------------------------------------------------
+  Dimensão       Tipo interno   Aceita escrever
+  -------------  -------------  -------------------------------
+  Comprimento    f32 (m)        0.5m  50cm  500mm
+  Ângulo         f32 (rad)      90deg  1.57rad
+  Tempo          f32 (s)        2s  500ms
+  Velocidade     f32 (m/s)      1.5m/s
+  Vel. angular   f32 (rad/s)    45deg/s
+  Aceleração     f32 (m/s2)     3m/s2
+  Força          f32 (N)        300N
+  Massa          f32 (kg)       70kg
+  Escalar        f32            1  0.5  2
+  Inteiro        i64            3  -1
+  Texto          String         "walk"
+  Lógico         bool           true  false
+  Nome           ident          tarde  UP  FORWARD
+
+  • Número sem unidade só vale onde se espera Escalar ou Inteiro.
+    "alice.moveX(0.5)" é ERRO: falta a unidade.
+  • Unidade errada é ERRO: "alice.moveX(distance: 2s)".
+  • Vec3 de comprimentos = (L, L, L); de ângulos = (A, A, A); de escalares
+    = (E, E, E).
+
+
+§ 5.00 : 🧭 ESPAÇO E CONVENÇÕES 3D
+---------------------------------------------------------------------------
+Iguais às do Hamster (HamsterCamera3D.rs), confirmadas no código:
+  • Mundo destro. +X direita, +Y para cima, a câmera olha para -Z.
+  • Ângulos pela regra da mão direita (positivo = anti-horário visto de
+    quem olha contra o eixo), como Mat4::rotate_x/y/z.
+  • rotation = (pitch em X, yaw em Y, roll em Z). Matriz do modelo =
+    T * Ry * Rx * Rz * S (Transform::matrix do Hamster).
+  • O chão de uma fase é y = 0m (convenção). Origem = (0m, 0m, 0m).
+  • Metros [FIXO]. f32 perde precisão longe da origem (centenas de metros
+    dão milímetros de erro); mundos grandes pedem fases separadas.
+
+
+§ 6.00 : 🧱 ELEMENTOS DA FASE
+---------------------------------------------------------------------------
+6.1  scene — a fase
+      scene <id> { <itens> }
+  Itens: set, lighting, gravity, camera, objeto, collider, zone, spawn,
+  time, rules, rust. Cada um (exceto camera, objeto, collider, zone, spawn
+  e rust) no máximo UMA vez. A ordem de escrita é livre; o formatador
+  reordena (§ 15.00).
+
+6.2  set — o cenário
+      set "<Categoria>/<Subject>";
+  Subject do Filebox com o cenário em 3D (.glb). Obrigatório [PROPOSTA].
+
+6.3  lighting — luz
+      lighting {
+          sun <preset>;        // meio_dia | tarde | contraluz | estudio
+          ambient <escalar>;   // 0 a 1
+      }
+  Os 4 presets de sol são os do Hamster (HamsterPresets3D.rs). Nome
+  desconhecido = AVISO e usa o padrão. Sol próprio fica para depois.
+
+6.4  gravity — gravidade da fase
+      gravity 25m/s2;
+  Valor da gravidade para objetos com o atributo "gravity;". Sem este item
+  não há gravidade (jogos vistos de cima). Objeto com "gravity;" e fase
+  sem este item usa 9.81m/s2 (a da Terra), com AVISO. 25m/s2 é um valor de
+  partida para platformer.
+
+6.5  objeto — personagem, item, NPC ou qualquer Subject do Filebox
+      <id> = "<Categoria>/<Subject>" { <atributos e eventos> }
+  Atributos:
+      position (L, L, L);     padrão (0m, 0m, 0m)
+      rotation (A, A, A);     padrão (0deg, 0deg, 0deg)  [pitch, yaw, roll]
+      size <escalar>;         escala uniforme, padrão 1
+      size (E, E, E);         escala por eixo
+      hidden;                 começa invisível (aparece com .show())
+      solid;                  bloqueia os outros (NPC, caixa)
+      gravity;                obedece à gravity da fase
+      player;                 é o personagem controlado; viaja entre fases
+      lock <eixos>;           trava coordenadas (ex.: lock z;)
+      grid <L>;               anda de tile em tile (ex.: grid 1m;)
+      on <evento>(<quem>) { ... }     (§ 6.8)
+  • O id é a variável que os comandos usam (alice.moveX(...)).
+  • Dois objetos do mesmo Subject precisam de ids diferentes (guarda1,
+    guarda2).
+  • O corpo pode ficar vazio:  alice = "Characters/Alice" { }
+  • Um por fase pode ter "player;".
+
+6.6  collider — obstáculo fixo
+      collider <id> {
+          shape box | cylinder;
+          position (L, L, L);        centro, no chão
+          size (L, L, L);            box: largura x, altura y, profundidade z
+          rotation (A, A, A);        opcional
+          radius L;  height L;       cylinder
+          one_way;                   só bloqueia por cima (plataforma)
+      }
+  • Invisível no jogo; no editor aparece em aramado.
+  • Detalhes de colisão: § 12.2.
+
+6.7  zone e spawn
+      zone <id> {
+          position (L, L, L);  size (L, L, L);
+          on enter(<quem>) { ... }
+          on exit(<quem>)  { ... }
+      }
+      spawn <id> { position (L, L, L); rotation (A, A, A); }
+  • zone é uma caixa invisível, que não bloqueia. <quem> é o id do objeto
+    que dispara, ou "any".
+  • spawn é um ponto de chegada para level.goto (§ 8.9).
+
+6.8  eventos
+      on enter(<quem>) { ... }     em zone: alguém entrou
+      on exit(<quem>)  { ... }     em zone: alguém saiu
+      on interact(<quem>) { ... }  em objeto: foi interagido por <quem>
+  • Dentro de { } vão comandos (terminados em ";") e blocos rust { }.
+  • "on stay" (enquanto dentro) fica para depois. [ADIADO]
+
+6.9  time — linha do tempo
+      time { <entradas> }
+      entrada = at <tempo> <comando>;   |   at <tempo> { <comando>; ... }
+  • <tempo> desde o início da fase: 0s, 1.5s, 3500ms.
+  • Entradas em qualquer ordem; o formatador ordena por instante (estável).
+  • Semântica: § 9.00.
+
+6.10  rules — regras de jogo
+      rules { <comando>; <comando>; ... }
+  • Comandos com .key/.joystick/.button/.keys reagem à entrada (§ 10.00).
+  • Condições e cálculos além disso: bloco rust.
+
+6.11  rust — código Rust cru
+      rust { ... }
+  • Pode aparecer em scene, dentro de rules, de eventos e de "at { }".
+  • O texto entre chaves é copiado SEM mudança para o Rust gerado. As
+    chaves devem estar balanceadas (strings e comentários Rust contam).
+  • O editor trata como caixa preta e preserva cada caractere.
+  • O que o código enxerga (a API do orquestrador, nome "mundo") é
+    definido com o orquestrador [ABERTO, item 8].
+
+6.12  Reservado (não usar ainda)
+  sound, sun personalizado, world.fox, variáveis e condições da própria
+  FoxHat, repetição de comandos, body, joint, on stay, dash/fly/climb/swim/
+  push, salto variável, âncoras de modelo (rosto).
+
+
+§ 7.00 : 🎥 CÂMERAS
+---------------------------------------------------------------------------
+7.1  Forma geral
+      camera <id> { <atributos> }
+  • Uma fase pode ter várias câmeras (até 16). A primeira declarada é a
+    ativa; id.use() troca (também dentro de rules e eventos).
+  • O atributo mode escolhe o comportamento. Padrão: free.
+  • Os modos levam o nome do ESTILO do jogo, em inglês [FIXO].
+
+7.2  Modos de câmera
+  Modo           Estilo                   Padrões do modo
+  -------------  -----------------------  ----------------------------------
+  free           cutscene, vídeo          position + angle (§ 7.3)
+  orbit          nativa do Hamster        target, distance, yaw, pitch
+  platformer     plataforma 2D lateral    yaw 0, pitch 0, lens ortho,
+                 (Mario World)            ortho_height 10m, distance 20m;
+                                          segue em X sempre e em Y quando
+                                          o personagem pousa (follow_y
+                                          ground); look_ahead 2m
+  rpg            visto de cima            pitch -60deg (visão 3/4), lens
+                 (Pokémon antigo)         ortho, ortho_height 12m; segue em
+                                          X e Z. pitch -90deg = de cima reto
+  isometric      isométrico "meio 3D"     clássico (padrão): yaw 45deg, pitch
+                 (Pokémon moderno,        -35.264deg (isométrica verdadeira),
+                 Let's Go)                lens ortho. Pixel art 2:1: pitch
+                                          -26.565deg. Visual 3D moderno:
+                                          lens perspective, fov 45deg, pitch
+                                          -50deg, distance 9m. Segue em X e Z
+  fixed          câmera parada            position + angle fixos; focus
+                 (jogos clássicos)        opcional (olha sempre para ele)
+  third_person   atrás do personagem      [ADIADO] distance 4m, height 1.6m,
+                                          pitch -15deg, fov 60deg
+  first_person   olhos do personagem      [ADIADO] offset (0m, 1.6m, 0m),
+                                          fov 75deg
+  Famílias: ÂNGULO FIXO (free, platformer, rpg, isometric, fixed) é o
+  escopo atual. ÂNGULO LIVRE (third_person, first_person), em que o jogador
+  gira a câmera, fica adiado (§ 12.6).
+
+7.3  free — posição e ângulo
+      camera cutscene_camera {
+          position (0m, 1.6m, 5m);
+          angle (yaw 0deg, pitch -10deg);      // roll opcional
+          fov 50deg;
+      }
+  • yaw 0 olha para -Z. pitch positivo = olhar para CIMA.
+  • Traduzida para a câmera orbital do Hamster com target = posição +
+    direção * 1m e distance = 1m (a conta inversa de Camera::eye). O
+    pitch da orbital tem o sinal oposto (positivo = câmera ACIMA do alvo);
+    o tradutor converte. [PROPOSTA; confirmar por teste, item 5]
+
+7.4  orbit — nativa do Hamster
+      camera vista {
+          mode orbit;  target (0m, 1m, 0m);  distance 5m;
+          yaw 30deg;  pitch 20deg;  fov 50deg;
+      }
+  "orbit;" sozinho equivale a "mode orbit;".
+
+7.5  Atributos
+      focus <id>;            objeto seguido (obrigatório nos modos que seguem)
+      offset (L, L, L);      desloca o ponto seguido
+      position (L, L, L);  angle (yaw A, pitch A [, roll A]);
+      target (L, L, L);  distance L;  height L;  yaw A;  pitch A;
+      lens perspective|ortho;  fov A;  ortho_height L;
+      near L;  far L;        (padrões 0.05m e 200m)
+      smoothing T;           atraso suave do seguimento (0s = colado)
+      deadzone (L, L);       região em que o foco anda sem a câmera mexer
+      bounds ((x1, z1), (x2, z2));   limites do centro da câmera
+      look_ahead L;          (platformer) adianta a câmera para onde o
+                             personagem olha
+      follow_y always|ground|never;  (platformer) quando acompanhar a altura
+  "ortho;" equivale a "lens ortho;". Câmera de 200m de alcance: fases
+  maiores declaram far maior.
+
+7.6  Como encaixa na engine
+  Os modos que seguem (platformer, rpg, isometric) cabem na câmera ORBITAL
+  que o Hamster já tem (target, distance, yaw, pitch, fov, ortho,
+  ortho_height). A cada passo o orquestrador calcula target = posição do
+  foco + offset (com smoothing, deadzone, bounds, look_ahead, follow_y) e
+  entrega uma Camera ao Hamster. Não precisa mexer no renderizador. free e
+  fixed usam a conversão do § 7.3.
+
+7.7  Câmera de jogo x câmera de cena x câmera do editor
+  • Câmera de JOGO (platformer, rpg, isometric...): conduzida pelo foco.
+    Comandos de movimento e rotação sobre ela são ERRO; zoom e use() valem.
+  • Câmera de CENA (mode free): se move por comandos (cutscene); é o
+    elemento que o editor mostra como objeto 3D (§ 13.5).
+  • Câmera do EDITOR: livre, só para olhar o espaço de trabalho; não vai
+    para o .fox. O Hamster já tem (arrastar gira, roda do mouse dá zoom).
+
+7.8  Exemplos
+      camera platformer_camera {            // Mario World
+          mode platformer;  focus hero;
+          lens ortho;  ortho_height 10m;
+          look_ahead 2m;  follow_y ground;
+          smoothing 0.15s;  deadzone (1m, 0.5m);
+          bounds ((-20m, -5m), (200m, 15m));
+      }
+      camera rpg_camera {                   // Pokémon antigo
+          mode rpg;  focus hero;
+          lens ortho;  ortho_height 9m;  pitch -90deg;
+      }
+      camera modern_camera {                // Pokémon moderno (Let's Go)
+          mode isometric;  focus hero;
+          lens perspective;  fov 45deg;  pitch -50deg;  distance 9m;
+          smoothing 0.15s;
+      }
+
+
+§ 8.00 : 🔗 COMANDOS
+---------------------------------------------------------------------------
+8.1  Forma geral
+      <alvo>.<comando>(<atributo>: <valor>, <atributo>: <valor>, ...);
+      <alvo>.<comando>(...).<entrada>(...);        // ligado a tecla/joystick
+  Exemplos:
+      alice.walk(direction: FORWARD, speed: 2m/s, acceleration: 3m/s2).joystick(UP);
+      alice.moveTo(point: (1.5m, 0m, 0m), duration: 2s, ease: inout);
+      alice.jump(height: 1.2m).key(SPACE);
+  • Cada atributo tem NOME e unidade clara. O alvo é o id de um objeto, de
+    uma câmera ou o nome especial "level".
+  • ATALHO: quando só o atributo principal é dado, o nome pode ser omitido:
+    alice.moveX(0.5m);  alice.turn(90deg);  alice.jump();
+    O atributo principal de cada comando está nas tabelas deste capítulo.
+  • O formatador preserva a forma que o autor escreveu; o editor sempre
+    grava com nome (moveX(distance: 0.5m)).
+
+8.2  PRIORIDADE DOS VALORES [FIXO]
+  Para cada atributo de um comando, vale o PRIMEIRO que existir:
+      1. o valor ESCRITO no comando (no .fox ou digitado no painel);
+      2. a propriedade do objeto com o MESMO NOME no Property.sqlite;
+      3. o valor padrão da engine (§ 8.10).
+  • O nome do atributo e o da propriedade são o mesmo (speed, acceleration,
+    turn_speed...).
+  • No painel do editor, um atributo vazio mostra o valor herdado em cinza
+    e a origem ("do Property.sqlite", "padrão"). Digitar grava no comando
+    e passa a mandar.
+  • O Rust gerado leva só o que foi ESCRITO; o orquestrador completa o resto
+    na hora (propriedade, depois padrão). Mudar a velocidade no
+    Property.sqlite muda todos os comandos que não a fixaram.
+  • Valor escrito NÃO é limitado pelo teto (cap) da propriedade (§ 11.2).
+
+8.3  DICIONÁRIO DE ATRIBUTOS
+  Nome           Dimensão       Significado
+  -------------  -------------  -----------------------------------------
+  speed          m/s            velocidade MÁXIMA ao andar
+  run_speed      m/s            velocidade máxima usada por run()
+  acceleration   m/s2           aceleração máxima (ausente = na hora)
+  deceleration   m/s2           desaceleração (ausente = para na hora)
+  turn_speed     deg/s          velocidade de giro
+  distance       m              distância
+  point          (m, m, m)      ponto do mundo
+  points         lista de pontos  trajeto
+  target         id ou ponto    objeto ou ponto de destino
+  stop_at        m              para a esta distância do alvo
+  direction      nome           FORWARD BACKWARD LEFT RIGHT (UP DOWN em voo,
+                                reservado)
+  directions     nome           ANALOG | EIGHT | FOUR (§ 10.3)
+  relative_to    nome           CAMERA (padrão) | SELF | WORLD
+  face           nome           MOVEMENT (padrão) | KEEP
+  angle          deg            ângulo
+  height         m              altura do salto
+  force          N              força [reservado: exige física]
+  mass           kg             massa [só propriedade; exige física]
+  duration       s              quanto tempo leva
+  ease           nome           linear (padrão) in out inout
+  factor         escalar        fator (zoom, resize)
+  clip           texto|inteiro  clipe de animação
+  loop           lógico         repete o clipe
+  rate           escalar        velocidade de reprodução do clipe (1 = normal)
+  collide        lógico         respeita colisão (padrão true em rules, false em time)
+  range          m              alcance de interact (padrão 1.2m)
+  spawn          id             ponto de chegada em level.goto
+  x y z          depende        componentes (m em move; deg em rotate)
+
+8.4  MOVIMENTO (objeto; câmera free onde indicado)
+  Comando       Principal   Outros atributos                          Tipo
+  ------------  ----------  ----------------------------------------  --------
+  move          —           x, y, z, speed|duration, acceleration,    pontual
+                            deceleration, ease, collide
+  moveX/Y/Z     distance    speed|duration, acceleration,             pontual*
+                            deceleration, ease, collide
+  moveTo        point       speed|duration, acceleration,             pontual
+                            deceleration, ease, collide
+  walk          direction   speed, acceleration, deceleration,        contínuo
+                            duration, relative_to, face, directions,
+                            collide
+  run           direction   run_speed, acceleration, deceleration,    contínuo
+                            duration, relative_to, face, directions,
+                            collide
+  jump          height      duration, force (reservado)               pontual
+  walkTo        target      stop_at, speed, acceleration,             pontual
+                            deceleration, collide
+  followPath    points      speed|duration, acceleration,             pontual
+                            deceleration, ease, loop, collide
+  stop          —           deceleration                              pontual
+  (reservados: dash, fly, climb, swim, push)
+
+  • move, moveX/Y/Z, moveTo, followPath: eixos do MUNDO (X direita, Y
+    cima, Z para trás). move(x: 1m, z: -2m) soma ao que já tem; eixo
+    omitido = 0.
+  • walk e run: andam no plano do chão (Y não muda). direction aceita
+    FORWARD, BACKWARD, LEFT, RIGHT (UP e DOWN são ERRO). O que "FORWARD"
+    significa vem de relative_to:
+        CAMERA (padrão)  a câmera ativa, projetada no chão. Em rpg e
+                         isometric, FORWARD = para cima na tela; em
+                         platformer, RIGHT = para a direita da tela.
+        SELF             para onde o objeto olha (estilo "tanque").
+        WORLD            eixos do mundo (FORWARD = -Z, RIGHT = +X).
+    face: MOVEMENT (padrão) vira o personagem para onde anda; KEEP mantém.
+  • walkTo: vira para o alvo e anda até ficar a stop_at metros dele
+    (padrão 0m). target pode ser um id ou um ponto.
+  • jump: com gravidade (§ 12.4), sobe `height` metros e volta; sem
+    gravidade, uma subida e descida marcada. Sem altura escrita usa a
+    propriedade jump_height (§ 8.10).
+  • stop: interrompe movimento contínuo, parando com a deceleration.
+  • pontual*: moveX(speed: 2m/s), sem distance, point nem duration, vira
+    CONTÍNUO (§ 10.1).
+  • Exclusões: duration e speed NÃO juntos. acceleration só com speed.
+  • Perfil: com speed e acceleration, o objeto acelera até speed, mantém e
+    freia com deceleration para parar no destino. Sem acceleration, parte
+    direto na velocidade.
+  • FORÇA: force e mass pertencem a uma física que a engine ainda não tem;
+    são aceitos, validados e IGNORADOS com aviso até existir (§ 12.7).
+
+8.5  ROTAÇÃO (objeto ou câmera free)
+  Comando       Principal   Outros atributos                          Tipo
+  ------------  ----------  ----------------------------------------  --------
+  rotate        —           x, y, z (ângulos), turn_speed|duration,   pontual
+                            ease
+  rotateX/Y/Z   angle       turn_speed|duration, ease                 pontual
+  turn          angle       direction (LEFT|RIGHT), turn_speed|       pontual;
+                            duration, ease                            contínuo
+                                                                      sem angle
+  lookAt        target      turn_speed|duration, ease                 pontual
+  • turn gira em torno do eixo vertical. Ângulo positivo gira para a
+    ESQUERDA (anti-horário visto de cima). Mais legível:
+    turn(direction: RIGHT, angle: 90deg).
+  • turn(direction: LEFT) sem angle é contínuo (turn_speed).
+  • lookAt vira o objeto ou câmera para o alvo; instantâneo se não houver
+    duration nem turn_speed.
+
+8.6  TAMANHO
+  resize(factor: 2)              escala uniforme absoluta (2 = dobro).
+  resize(x: 1, y: 2, z: 1)       por eixo.
+  Aceita duration e ease. [No Hamster o nome interno é "scale".]
+
+8.7  ESTADO E ANIMAÇÃO (objeto)
+  show()  hide()
+  play(clip: "walk", loop: true, rate: 1)
+        Principal: clip. É o NOME do clipe glTF (texto) ou o NÚMERO
+        (inteiro; use se o modelo não nomeou o clipe). loop padrão false.
+        Nome inexistente = AVISO e ignora. Nome comparado igualzinho.
+  stopAnimation()    para o clipe e volta à pose de repouso.
+  • Um objeto toca UM clipe por vez; um novo play substitui o anterior. O
+    loop é do orquestrador (tempo módulo a duração do clipe).
+  • [CONFIRMADO no Creator/GLTF] o nome do clipe pode vir vazio do glTF; o
+    editor lista "animação 0", "animação 1" e grava clip: 0.
+
+8.8  CÂMERA (alvo: camera)
+  use()                    torna esta a câmera ativa.
+  zoom(factor: 2)          aproxima (> 1) ou afasta (< 1): fov novo = fov /
+                           factor. Aceita duration e ease.
+  follow(target: alice)    (câmera free) passa a olhar sempre para o objeto.
+  unfollow()               deixa de seguir.
+  • Câmera free aceita também: move, moveX/Y/Z, moveTo, followPath, stop,
+    rotate, rotateX/Y/Z, turn, lookAt.
+  • Câmera de jogo (§ 7.7) aceita só use() e zoom().
+  • Câmera NÃO aceita (ERRO): walk, run, jump, walkTo, resize, show, hide,
+    play, stopAnimation, set, get, add, reset, interact.
+
+8.9  DADOS, FASE E INTERAÇÃO
+  set("<propriedade>", <valor>)     ou set(property: "speed", value: 3m/s)
+  add("<propriedade>", <valor>)     soma ao valor atual (§ 11.2)
+  reset("<propriedade>")            volta ao valor base
+  get("<propriedade>")              só dentro de bloco rust (devolve o valor)
+        (set, add, reset e get são a exceção: aceitam os argumentos sem nome.)
+  level.goto(scene: "fase2")        muda de fase. Principal: scene.
+        Com ponto de chegada: level.goto(scene: "casa", spawn: porta_dentro)
+  hero.interact(range: 1.2m)        dispara o "on interact" do objeto mais
+        perto, dentro de range e à frente do personagem. Ligado a um botão:
+        hero.interact().button(A).key(ENTER);
+  Ler uma propriedade como argumento: alice.speed (§ 11.3).
+
+8.10  VALORES PADRÃO DA ENGINE (último recurso do § 8.2) [PROPOSTA]
+  speed .............. 1.4m/s   (caminhada)
+  run_speed .......... 4m/s
+  acceleration ....... ausente (parte direto na velocidade)
+  deceleration ....... ausente (para na hora)
+  turn_speed ......... 180deg/s
+  jump_height (height) 1m
+  ease ............... linear
+  duration ........... ausente (instantâneo, nos comandos pontuais)
+  collision_radius ... 0.3m      collision_height ... 1.7m
+  Propriedades de mesmo nome no Property.sqlite têm prioridade sobre
+  estes valores.
+
+
+§ 9.00 : ⏱️ TEMPO: COMANDO NO TEMPO x REGRA
+---------------------------------------------------------------------------
+  time { at 1s alice.moveX(distance: 0.5m, duration: 2s); }
+      Comando no tempo. Acontece UMA vez, no instante 1s, durante 2s. É o
+      que o editor mostra na Timeline e grava na gravação.
+  rules { alice.moveX(distance: 0.5m).key(D); }
+      Regra. Existe durante a fase e reage à entrada. É o que torna o
+      jogo jogável e o que o editor usa nos modos Jogar e Gravar.
+
+Execução da Timeline:
+  • O orquestrador avança o relógio de passo fixo (HamsterClock). A cada
+    passo executa as entradas cujo instante chegou, na ordem do arquivo.
+  • Comandos com duration, ou com deslocamento por speed, ficam ativos e são
+    avançados a cada passo até terminar.
+  • Comando CONTÍNUO (walk, run, turn sem angle) em time precisa de
+    duration, senão não tem fim: sem duration em time é ERRO.
+  • Dois comandos no mesmo valor ao mesmo tempo: o ÚLTIMO a começar vale
+    (sem mistura de camadas de animação nesta versão).
+  • Em time, collide é false por padrão (a cutscene vai exatamente aonde o
+    autor mandou); em rules é true.
+
+
+§ 10.00 : 🕹️ ENTRADA E CONTROLES
+---------------------------------------------------------------------------
+10.1  Pontual x contínuo [PROPOSTA; confirmar, § 22.00 item 2]
+  Todo comando é PONTUAL ou CONTÍNUO (§ 8.4 e § 8.5).
+  PONTUAL (tem um fim: distância, ponto, ângulo, altura ou duração): age
+  UMA vez cada vez que a entrada é ACIONADA.
+        alice.moveX(distance: 0.5m).key(D);     0,5 m por toque
+        alice.jump().key(SPACE);                um salto por toque
+        alice.turn(angle: 90deg).key(Q);        um giro por toque
+  CONTÍNUO (sem fim: walk, run, turn sem angle, move* só com speed): age
+  ENQUANTO a entrada está pressionada; ao soltar, para (freando com
+  deceleration, se existir).
+        alice.walk(direction: FORWARD).joystick(UP);
+        alice.moveX(speed: 2m/s).key(D);
+  • Valores não escritos vêm do Property.sqlite e do padrão (§ 8.2).
+    Valor escrito manda sempre:
+        alice.walk(direction: FORWARD).joystick(UP);                 usa alice.speed
+        alice.walk(direction: FORWARD, speed: 3m/s).joystick(UP);    usa 3 m/s
+  • Comando de rules SEM entrada roda uma vez ao começar a fase.
+  • Mais de uma entrada no mesmo comando: encadear; qualquer uma aciona.
+  • Na GRAVAÇÃO do editor vai para o .fox o RESULTADO do movimento em time
+    (§ 13.3), não a regra.
+
+10.2  Modificadores de entrada (só em rules e eventos)
+  .key(<tecla>)   .joystick(<direção>)   .button(<botão>)
+  .keys(<grupo>)  .joystick(<fonte vetorial>)
+  Direções do joystick: UP DOWN LEFT RIGHT.   Botões: A B X Y.
+  Teclas: letras A-Z, dígitos D0-D9, SPACE, ENTER, ESC, SHIFT, e setas
+  ARROW_UP ARROW_DOWN ARROW_LEFT ARROW_RIGHT. [PROPOSTA]
+  Fontes vetoriais: joystick STICK (stick analógico), DPAD (cruzeta);
+  grupos de teclas WASD e ARROWS.
+
+10.3  Entrada vetorial e modos de direção (analógico, 8 direções, 4)
+  Um comando contínuo pode ser ligado a uma FONTE VETORIAL, que entrega uma
+  direção no chão (x e y entre -1 e 1). Uma linha no lugar de quatro:
+        hero.walk().joystick(STICK).keys(WASD);
+  O vetor vira direção no chão em relação à câmera (relative_to). Com
+  fonte vetorial NÃO se escreve direction (ERRO se vierem os dois).
+
+  Atributo directions (walk e run):
+      ANALOG  (padrão) qualquer direção; a velocidade é proporcional à
+              inclinação do stick (de 0 até speed). Teclas e DPAD dão
+              inclinação total.
+      EIGHT   a direção é encaixada nos 8 ângulos (0, 45, 90... graus), em
+              velocidade máxima: sensação de D-pad.
+      FOUR    só 4 direções, uma por vez (a última acionada vale): estilo
+              Pokémon antigo.
+      hero.walk(directions: EIGHT).joystick(STICK);
+      hero.walk(directions: FOUR).keys(ARROWS);
+  Regras:
+   • Diagonal não é mais rápida: o vetor é normalizado (máximo 1).
+   • Zona morta do stick: padrão da engine, 15% (não é atributo da v0.3).
+   • Com grid (§ 12.5), directions vale sempre FOUR; outro valor = AVISO.
+   • Em platformer com lock z, só a parte horizontal do vetor conta.
+   • A forma de uma tecla por direção continua valendo.
+
+10.4  O que o módulo de controles precisa
+  Teclado e joystick de jogo são novos, no orquestrador (o HamsterInput só
+  trata atalhos de UI hoje). A cada passo o módulo devolve: estado de
+  teclas e botões, e o vetor (x, y) de cada fonte vetorial.
+
+
+§ 11.00 : 🧬 PROPRIEDADES DOS PERSONAGENS E EVOLUÇÃO
+---------------------------------------------------------------------------
+11.1  Property.sqlite do Subject [PROPOSTA]
+  Cada Subject do Filebox tem os dados em Data/. Propriedades de movimento
+  sugeridas (os mesmos nomes dos atributos de comando):
+        speed  run_speed  acceleration  deceleration  turn_speed
+        jump_height  mass  collision_radius  collision_height
+  Propriedades de jogo são livres: health, stamina, level, bag...
+  Cada propriedade guarda:
+        name        nome
+        type        float | int | bool | text
+        unit        m/s, m/s2, m, deg/s... (vazio se não tiver)
+        base        valor inicial, definido pelo autor (Filebox)
+        min         menor valor permitido
+        cap         TETO: maior valor permitido
+        evolvable   1 = pode mudar durante o jogo; 0 = fixa
+  Esboço do esquema (a confirmar):
+        properties(name TEXT PRIMARY KEY, type TEXT, unit TEXT,
+                   base, min, cap, evolvable INTEGER)
+        save.current(subject TEXT, name TEXT, value, PRIMARY KEY(subject,name))
+  O valor ATUAL fica no save (Libraries/conf/saves/). Valor efetivo = atual
+  do save, se existir; senão base. Quem lê e grava é o HareBackend.
+  Nome do arquivo: [ABERTO, item 12] Property.sqlite ou propriedades.sqlite.
+
+11.2  Atributos que evoluem
+  speed e acceleration são a velocidade e aceleração MÁXIMAS. Com joystick
+  analógico a velocidade real vai de 0 até speed conforme a inclinação.
+        alice.add("speed", 0.5m/s);        soma, respeitando o teto (cap)
+        alice.set("speed", 3m/s);          define, entre min e cap
+        alice.reset("speed");              volta ao base
+  • Em propriedade com evolvable = 0 o comando é recusado com AVISO; o
+    base só muda por edição do autor.
+  • Valor ESCRITO num comando de movimento (speed: 5m/s) manda (§ 8.2) e
+    NÃO é limitado pelo cap; o cap limita só a evolução (add e set).
+  • Reservado: upgrades por item ou nível (modificadores, curvas).
+
+11.3  Acesso na FoxHat
+  • alice.speed vale como argumento de outro comando:
+        bob.walk(direction: FORWARD, speed: alice.speed).key(S);
+  • O validador lê o esquema do Property.sqlite do Subject em tempo de
+    build: propriedade usada e inexistente = ERRO; declarada e não usada =
+    AVISO; Subject sem banco = AVISO.
+  • Valores que mudam durante o jogo vão para o save, não para o Filebox.
+
+
+§ 12.00 : 🧱🎮 COLISÃO, FÍSICA E JOGOS-ALVO
+---------------------------------------------------------------------------
+12.1  Degraus de física [PROPOSTA]
+    P0    sem física. force e mass aceitos e ignorados com aviso.
+    P1    colisão plana vista de cima + zonas + interação (jogo rpg e
+          isometric). Código próprio no orquestrador; não exige motor de
+          física.
+    P1b   gravidade, salto de verdade e plataformas, colisão em X e Y
+          (jogo platformer). Ainda simples, sem biblioteca obrigatória.
+    P2    editor de colisão e física dentro do editor 3D, gravando no .fox.
+    P3    [ADIADO] física pesada: relevo e rampas, veículos, escalada,
+          água, objetos empurráveis, ragdoll. A escolha entre código próprio
+          e uma biblioteca de física fica para aqui.
+
+12.2  Colisão plana (P1)
+  • collider (§ 6.6) é obstáculo fixo e sólido; vale no plano do chão
+    (vista de cima). A altura serve para o desenho no editor.
+  • O personagem tem uma forma de colisão (cápsula) vinda das propriedades
+    collision_radius (0.3m) e collision_height (1.7m).
+  • Objeto com "solid;" também bloqueia.
+  • O personagem DESLIZA na parede: se anda na diagonal contra um muro, a
+    parte do movimento ao longo do muro continua.
+  • Chão: plano em y = 0m. Relevo fica para o P3.
+  • collide: verdadeiro em rules, falso em time (§ 9.00).
+
+12.3  Zonas, interação, spawn e player
+  • zone dispara "on enter" e "on exit" (§ 6.7 e § 6.8). Exemplos:
+        zone porta_casa {
+            position (6m, 0m, 3m);  size (1.5m, 2m, 0.5m);
+            on enter(hero) { level.goto(scene: "casa", spawn: porta_dentro); }
+        }
+        zone mato_alto {
+            position (10m, 0m, 0m);  size (6m, 2m, 6m);
+            on enter(hero) { rust { /* sortear encontro */ } }
+        }
+  • interact: o evento "on interact" do NPC, placa ou item:
+        npc_oak = "Characters/Oak" {
+            position (2m, 0m, 5m);  solid;
+            on interact(hero) {
+                npc_oak.lookAt(target: hero);
+                rust { /* mostrar diálogo */ }
+            }
+        }
+    Pegar item: o evento usa set/add (bolsa no .sqlite) e hide().
+  • player e spawn: o personagem controlado leva "player;" (um por fase).
+    Ao trocar de fase o orquestrador mantém o estado do player (propriedades
+    e bolsa, que vivem no save) e o põe no spawn indicado. A posição escrita
+    na fase vale só na primeira entrada ou se não houver spawn.
+  • Diálogo na tela: v0.3 não define comando de texto; usar rust { }. A
+    ponte com as telas do WolfStorm (ex.: ui.open(screen: 3)) fica
+    reservada [ABERTO, item 15].
+
+12.4  Gravidade, salto e plataformas (P1b)
+  • gravity 25m/s2; na fase + "gravity;" no objeto (§ 6.4 e § 6.5).
+    Objeto com "gravity;" e fase sem "gravity" usa 9.81m/s2 com AVISO.
+  • lock z; prende a coordenada Z no valor inicial: o personagem anda em X e
+    salta em Y.
+  • Salto: com gravidade, jump(height: 2.5m) lança o personagem com a
+    velocidade que faz o ponto mais alto ser exatamente a altura pedida.
+    Salto variável (segurar o botão): reservado.
+  • Colisão em X e Y: o personagem fica de pé em colliders, bate a cabeça
+    embaixo, é bloqueado nos lados. A engine guarda "no chão" (grounded),
+    que o follow_y ground usa.
+  • collider com "one_way;" só bloqueia por cima (plataforma de nuvem).
+  • Moedas, inimigos, bandeira final: objetos e zonas com eventos e bolsa
+    no .sqlite. Plataformas móveis que carregam o personagem: reservado.
+
+12.5  Movimento por tiles (Pokémon antigo)
+  • Atributo de objeto:  grid 1m;   (tamanho do tile)
+  • Com grid, walk anda exatamente um tile por passo (na velocidade
+    speed), alinhado à grade; segurando a tecla, repete. A colisão testa o
+    tile de destino. directions vale sempre FOUR (§ 10.3).
+  • Sem grid: movimento livre (estilo Let's Go), analógico. É o PRIMEIRO
+    jogo de teste [FIXO]: câmera isometric com lens perspective (§ 7.8).
+  • Os dois usam os mesmos comandos; muda só o atributo grid.
+
+12.6  Escopo atual [FIXO] e adiados
+  Escopo da v0.3: cutscenes e vídeo (free), platformer, rpg, isometric e
+  fixed; colisão plana, gravidade simples e plataformas; sem relevo, sem
+  veículos, sem câmera controlada pelo jogador.
+  Fora do alvo agora (decisão do autor): jogos estilo GTA e Pokémon
+  Legends: Arceus. Pedem câmera NÃO fixa controlada pelo jogador (com
+  colisão contra paredes e relevo), mundo aberto (carregar o mapa em partes)
+  e física pesada. Tratar como projeto próprio depois.
+  A linguagem já deixa espaço: camera tem mode (acrescentar modos não muda
+  a gramática); reservados look_input, colisão de câmera, trilhos de
+  câmera, body, joint.
+
+12.7  Física e Blender
+  • A física do Blender (corpos rígidos, tecido...) roda DENTRO do Blender.
+    Dois usos para um jogo:
+      a) ASSAR (bake) a simulação em animação: vira quadros-chave no glTF e
+         o Creator/GLTF já toca. Serve para cenas fixas; não reage ao
+         jogador.
+      b) Física ao vivo: precisa de um módulo de física no orquestrador.
+  • O glTF tem extensões para formas e corpos de colisão
+    (KHR_physics_rigid_bodies e KHR_implicit_shapes, da Khronos, e há um
+    plugin de comunidade para exportar do Blender). Não confirmei se já
+    estão ratificadas, e o Creator/GLTF atual não as lê.
+  • Primeiro passo: colliders declarados no .fox e desenhados pelo editor,
+    sem depender de extensão glTF [PROPOSTA, item 14].
+
+
+§ 13.00 : 🎬 O EDITOR DE VÍDEO 3D E O JOGO
+---------------------------------------------------------------------------
+13.1  Ida e volta (round-trip) [FIXO]
+      código .fox  --parser-->  árvore FoxHat  --editor mexe-->  árvore
+      árvore       --formatador-->  código .fox (estável)
+  Princípios:
+   1. A parte DESCRITIVA (posição, rotação, tempo, animação) é dado simples
+      com valores literais, que o editor pode reescrever.
+   2. A LÓGICA (rules, eventos, rust) é bloco opaco: o editor preserva o
+      texto, não o reinterpreta.
+   3. O formatador é canônico: a mesma árvore sempre vira o mesmo texto.
+   4. Comentários e ordem dos blocos do autor são preservados.
+   5. Todo elemento tem id estável; é o id que liga o objeto do editor ao
+      trecho de código.
+
+13.2  Modos do editor [PROPOSTA]
+  Montar      painel e código: adicionar personagens, cenário, luz, câmera;
+              ajustar tempos e animações. Escreve no .fox.
+  Jogar       a cena roda como no jogo: as regras valem, teclado e joystick
+              movem o personagem. Nada é gravado.
+  Gravar      igual a Jogar, mas o editor anota o que aconteceu e acrescenta
+              no bloco time, a partir do instante escolhido.
+  Reproduzir  executa a Timeline do começo (ou de um ponto), sem entrada.
+  As mesmas regras (rules) servem ao jogo e à gravação.
+
+13.3  Como a gravação vira código [PROPOSTA]
+  • O editor grava o RESULTADO (posição e rotação ao longo do tempo), não
+    as teclas: é fiel e editável.
+  • Os pontos são reduzidos a poucos trechos, com tolerância em metros e
+    graus (ajustável). Sem isso, 30 amostras por segundo virariam
+    centenas de linhas.
+  • Cada trecho vira um comando em time:
+        at 1s  alice.moveTo(point: (1.5m, 0m, 0m), duration: 2s);
+        at 3s  alice.turn(angle: 90deg, duration: 0.5s);
+
+13.4  O painel de comandos [PROPOSTA]
+  • Adicionar personagem: escolhe um Subject do Filebox e dá um id único.
+  • Entrada em tempo diferente: começa "hidden" e aparece com
+    at 4s bob.show();
+  • Animação por personagem: lista os clipes do modelo e os põe na linha
+    do tempo: at 4s bob.play(clip: "walk", loop: true);
+  • Cada atributo de comando é um campo: vazio mostra o valor herdado em
+    cinza (Property.sqlite ou padrão); digitado passa a mandar (§ 8.2).
+  • Mover, copiar e apagar ações na Timeline; mudar o tempo de uma ação.
+  • Câmera: lista de modos; os campos mudam conforme o modo; prévia do
+    enquadramento.
+  • Tudo passa pela árvore FoxHat e é gravado no .fox pelo formatador.
+
+13.5  Duas câmeras no editor [li assim; o autor corrige]
+  • Câmera do EDITOR: livre, só para olhar o espaço de trabalho.
+  • Câmera de CENA: o elemento camera do .fox. No editor aparece como um
+    OBJETO 3D (forma de câmera com o campo de visão), que se seleciona e
+    se move como a Alice, com zoom. Serve para filmar planos, como um
+    close no rosto (mirar numa parte do personagem exige âncora no modelo:
+    reservado).
+  • Modo Gravar: a câmera de cena também se move por teclado/joystick, e o
+    resultado vira:
+        at 2s  principal.moveTo(point: (1m, 1.6m, 2m), duration: 1.5s);
+        at 2s  principal.zoom(factor: 2, duration: 1.5s);
+        at 2s  principal.follow(target: alice);
+  • Um botão alterna entre ver pela câmera do editor e pela de cena.
+
+13.6  O que o editor exige da engine
+  Vários modelos por viewport; seleção por clique e gizmo (picking);
+  desenhar o objeto-câmera e os colliders em aramado; Timeline com o
+  relógio fixo; teclado e joystick de jogo. Lista completa no § 20.00.
+
+
+13.7  FAZEDOR DE FASES (LEVEL MAKER) — PRIMEIRA VERSÃO [PROPOSTA]
+  O autor quer um "fazedor de jogos" para programar as fases e as colisões.
+  A versão 1 faz só o que o primeiro jogo (estilo Let's Go) precisa:
+   1. Criar ou abrir uma fase (.fox) e escolher o cenário do Filebox (set).
+   2. Colocar objetos (Subjects do Filebox): mover, girar, escalar; ids
+      automáticos, editáveis.
+   3. Desenhar colliders (caixa e cilindro) sobre o cenário, em aramado:
+      ajustar com o mouse e com números. É a ferramenta principal.
+   4. Desenhar zones (portas, mato alto, bordas do mapa) e spawns. Uma zona
+      de porta tem campos para escolher a fase de destino e o spawn
+      (grava level.goto).
+   5. Escolher e ajustar a câmera de jogo (isometric) com prévia.
+   6. Botão Jogar: roda a fase com o personagem (analógico) para testar as
+      colisões na hora; botão Parar volta à edição.
+   7. Salvar: grava o .fox pelo formatador (§ 15.00).
+  Ajudas: grade com encaixe (ex.: 0.5m), desfazer e refazer, cores por tipo
+  (collider, zone, spawn).
+  Fora da v1: Timeline e gravação de cutscenes, painel de animações, edição
+  de lógica além de uma caixa de texto para rust { }, física, relevo.
+  O editor é feito com o WolfStorm (tela 2D com um Viewport 3D). Itens da
+  engine que ele exige: § 20.00, números 1, 4, 5, 8, 10, 11 e 12.
+
+
+§ 14.00 : 🧾 GRAMÁTICA FORMAL (EBNF)
+---------------------------------------------------------------------------
+Notação: "x" literal; [ ] opcional; { } zero ou mais; | alternativa.
+
+  arquivo       = [ "foxhat" "!" "{" ] scene [ "}" ] ;
+  scene         = "scene" ident "{" { item_scene } "}" ;
+  item_scene    = set | lighting | gravity | camera | objeto | collider
+                | zone | spawn | time | rules | rust ;
+
+  set           = "set" string ";" ;
+
+  lighting      = "lighting" "{" { attr_luz } "}" ;
+  attr_luz      = "sun" ident ";" | "ambient" numero ";" ;
+
+  gravity       = "gravity" valor ";" ;
+
+  camera        = "camera" ident "{" { attr_camera } "}" ;
+  attr_camera   = "mode" ident ";" | "orbit" ";" | "focus" ident ";"
+                | "offset" tupla ";" | "position" tupla ";"
+                | "angle" "(" par { "," par } ")" ";"
+                | "target" tupla ";" | "distance" valor ";"
+                | "height" valor ";" | "yaw" valor ";" | "pitch" valor ";"
+                | "lens" ident ";" | "ortho" [ "height" valor ] ";"
+                | "ortho_height" valor ";" | "fov" valor ";"
+                | "near" valor ";" | "far" valor ";"
+                | "smoothing" valor ";" | "deadzone" tupla ";"
+                | "bounds" tupla ";" | "look_ahead" valor ";"
+                | "follow_y" ident ";" ;
+  par           = ( "yaw" | "pitch" | "roll" ) valor ;
+
+  objeto        = ident "=" string "{" { attr_obj | evento } "}" ;
+  attr_obj      = "position" tupla ";" | "rotation" tupla ";"
+                | "size" ( numero | tupla ) ";" | "hidden" ";"
+                | "solid" ";" | "gravity" ";" | "player" ";"
+                | "lock" ident { ident } ";" | "grid" valor ";" ;
+
+  collider      = "collider" ident "{" { attr_col } "}" ;
+  attr_col      = "shape" ident ";" | "position" tupla ";" | "rotation" tupla ";"
+                | "size" tupla ";" | "radius" valor ";" | "height" valor ";"
+                | "one_way" ";" ;
+
+  zone          = "zone" ident "{" { attr_zona | evento } "}" ;
+  attr_zona     = "position" tupla ";" | "size" tupla ";" ;
+
+  spawn         = "spawn" ident "{" { "position" tupla ";"
+                                    | "rotation" tupla ";" } "}" ;
+
+  evento        = "on" ident [ "(" ident ")" ] "{" { comando ";" | rust } "}" ;
+
+  time          = "time" "{" { entrada } "}" ;
+  entrada       = "at" valor ( comando ";" | "{" { comando ";" | rust } "}" ) ;
+
+  rules         = "rules" "{" { comando ";" | rust } "}" ;
+
+  comando       = alvo "." chamada { "." chamada } ;
+  alvo          = ident ;
+  chamada       = ident "(" [ arg { "," arg } ] ")" ;
+  arg           = [ ident ":" ] expr ;
+  expr          = valor | string | ident | ident "." ident | tupla ;
+  tupla         = "(" expr { "," expr } ")" ;
+
+  valor         = numero [ unidade ] ;
+  numero        = [ "-" ] digito { digito } [ "." digito { digito } ] ;
+  unidade       = "m" | "cm" | "mm" | "deg" | "rad" | "s" | "ms"
+                | "m/s" | "m/s2" | "deg/s" | "rad/s" | "N" | "kg" ;
+
+  rust          = "rust" "{" texto_rust_balanceado "}" ;
+
+  ident         = ( letra | "_" ) { letra | digito | "_" } ;
+  string        = '"' { caractere | escape } '"' ;
+
+Observações:
+  • "comando" é só a forma; o VALIDADOR (§ 16.00) confere nomes,
+    argumentos e dimensões.
+  • Um item de scene que começa com ident e "=" é um objeto; os demais
+    começam por palavra-chave.
+  • Uma câmera aceita position/angle (free) OU target/distance/yaw/pitch
+    (orbit) OU focus (jogo); o validador confere.
+
+
+§ 15.00 : 🖨️ FORMATADOR (como o texto é regravado)
+---------------------------------------------------------------------------
+  1. Indentação de 4 espaços; chaves abrem na mesma linha.
+  2. Um comando por linha, terminado em ";".
+  3. Uma linha em branco entre blocos de nível de scene.
+  4. Ordem dos itens de scene: set, lighting, gravity, camera(s), objetos,
+     colliders, zones, spawns, time, rules, rust.
+  5. Ordem dos atributos de objeto: position, rotation, size, hidden, solid,
+     gravity, player, lock, grid, eventos.
+  6. Entradas de time ordenadas por instante (estável).
+  7. Números ESCRITOS PELO EDITOR: metros até 3 casas (milímetro), graus
+     até 2 casas, segundos até 3 casas; sem zeros finais inúteis.
+  8. Números que o autor escreveu e o editor NÃO mexeu: mantidos como o
+     autor escreveu (valor e unidade; 50cm continua 50cm).
+  9. Comentários: guardados e regravados junto do item seguinte.
+ 10. Blocos rust: copiados caractere por caractere, inclusive recuo.
+ 11. Linha longa: tuplas e cadeias quebram em linhas de até 100 colunas.
+ 12. IDEMPOTÊNCIA: formatar duas vezes dá o mesmo texto da primeira.
+ 13. Todo objeto da árvore guarda seu id, para o editor achar o trecho.
+ 14. Atributos: o editor SEMPRE grava com nome (distance: 0.5m); o formato
+     curto que o autor escreveu (moveX(0.5m)) é preservado se ele não mexeu.
+
+
+§ 16.00 : ✅ VALIDAÇÃO (a árvore só monta; como o WolfTree)
+---------------------------------------------------------------------------
+      validar(&árvore) -> Vec<Diagnóstico>
+Cada diagnóstico: gravidade (ERRO ou AVISO), mensagem, linha e coluna.
+
+ERRO (impede gerar o SpiderWeb.rs):
+  • sintaxe inválida (o parser aponta linha e coluna);
+  • id repetido na fase (objeto, câmera, collider, zone e spawn dividem os
+    ids);
+  • comando sobre alvo que não existe; comando que não existe; quantidade
+    errada de argumentos; atributo que o comando não tem ou repetido;
+  • dimensão errada (ex.: moveX(distance: 2s)); número sem unidade onde se
+    exige unidade;
+  • atributos em conflito: duration + speed; acceleration + duration;
+    direction + fonte vetorial;
+  • comando que o alvo não aceita (camera.walk, walk(direction: UP), mover
+    uma câmera de jogo);
+  • comando contínuo em time sem duration;
+  • item único repetido (dois set, lighting, gravity, time, rules);
+  • mais de um "player;" na fase;
+  • câmera misturando formas (free + orbit + focus); modo que segue sem
+    focus;
+  • propriedade inexistente (alice.xxx) ou de unidade errada;
+  • bloco rust com chaves desbalanceadas;
+  • lock com eixo inválido; grid <= 0; collider sem shape.
+AVISO (gera mesmo assim, com padrão seguro):
+  • Subject do Filebox inexistente (o objeto fica sem modelo);
+  • preset de sol desconhecido; clipe de animação inexistente (ignora);
+  • entrada de time com o mesmo instante e alvo repetidos (o último vale);
+  • force ou mass usados (ignorados até existir física);
+  • grid com directions diferente de FOUR;
+  • "gravity;" no objeto e fase sem gravity (usa 9.81m/s2);
+  • add/set em propriedade com evolvable = 0 (recusado);
+  • Subject sem Property.sqlite;
+  • spawn ou fase de level.goto não encontrados (verificado entre arquivos).
+O orquestrador segue a regra R2: nada de panic; falha vira aviso.
+
+
+§ 17.00 : ⚙️ TRADUÇÃO PARA RUST (LynxLogic + SpiderWeb)
+---------------------------------------------------------------------------
+17.1  Forma do resultado
+  • O que é DADO vira DADO: cenário, luz, câmeras, objetos com Transform
+    inicial, colliders, zones, spawns e a linha do tempo (instante +
+    comando) viram tabelas constantes no SpiderWeb.rs. Assim o editor
+    regrava sem mexer em código.
+  • O que é LÓGICA vira CÓDIGO: rules, eventos e blocos rust viram funções.
+  • O SpiderWeb.rs exporta a ABI de backend (abi_version, start, passo,
+    evento, stop), ao molde do BatGalaxy.
+
+17.2  Cada comando vira um valor Comando + Atributos
+  • Comando: enum com uma variante por comando FoxHat (Mover, MoverX,
+    MoverPara, Andar, Correr, Pular, AndarAte, Trajeto, Parar, Girar,
+    OlharPara, Redimensionar, Mostrar, Ocultar, Tocar, ParaAnimacao,
+    UsarCamera, Zoom, Seguir, DeixarDeSeguir, IrParaFase, Interagir,
+    Definir, Somar, Restaurar).
+  • Atributos: estrutura com campos Option<...>. SÓ o que o autor escreveu
+    vai com Some(valor); o resto fica None e o orquestrador completa (§ 8.2).
+  • O orquestrador executa: mundo.executar(&alice, comando).
+
+      alice.walk(direction: FORWARD, speed: 2m/s).joystick(UP);
+        -> Regra { entrada: Entrada::Joystick(Direcao::Cima),
+                   alvo: "alice",
+                   comando: Comando::Andar { direcao: Direcao::Frente },
+                   atributos: Atributos { velocidade: Some(2.0),
+                                          ..Atributos::vazio() } }
+
+      at 1s alice.moveTo(point: (1.5m, 0m, 0m), duration: 2s);
+        -> Acao { quando: 1.0, alvo: "alice",
+                  comando: Comando::MoverPara { ponto: [1.5, 0.0, 0.0] },
+                  atributos: Atributos { duracao: Some(2.0),
+                                         ..Atributos::vazio() } }
+
+  • Unidades em f32 no SI; graus viram radianos na tradução.
+  • Nomes de campos e funções do Rust gerado em português (padrão do
+    projeto); os nomes FoxHat ficam em inglês.
+  • As funções do orquestrador são as "funções que o Rust não tem".
+
+17.3  Esboço do resultado (só para ilustrar a forma)
+    // SpiderWeb.rs (GERADO a partir de fase1.fox; não editar)
+    pub const CENARIO: &str = "Scenery/Floresta";
+    pub const OBJETOS: &[ObjetoInicial] = &[ /* um por objeto */ ];
+    pub const OBSTACULOS: &[Obstaculo] = &[ /* um por collider */ ];
+    pub const ZONAS: &[Zona] = &[ /* uma por zone */ ];
+    pub const LINHA_DO_TEMPO: &[Acao] = &[ /* uma por entrada de time */ ];
+    fn regras(mundo: &mut Mundo, entrada: &Entrada) { ... }
+    fn ao_entrar(mundo: &mut Mundo, zona: &str, quem: &str) { ... }
+
+17.4  O que a tradução exige do orquestrador
+  API Mundo com executar(), relógio fixo, registro de objetos por id,
+  resolução de atributos (comando, propriedade, padrão), perfil de
+  aceleração, colisão, zonas, interação, troca de fase com spawn, câmera de
+  jogo por passo, e carga de modelos do Filebox.
+
+
+§ 18.00 : 📏 LIMITES (CONTRATO) [PROPOSTA]
+---------------------------------------------------------------------------
+  tamanho de id ............................ 64 caracteres
+  tamanho de string ........................ 256 caracteres
+  objetos por fase ......................... 256
+  câmeras por fase ......................... 16
+  colliders por fase ....................... 256
+  zones por fase ........................... 64
+  spawns por fase .......................... 16
+  eventos (on) por objeto ou zona .......... 8
+  entradas em time ......................... 4096
+  comandos em rules ........................ 256
+  comandos por "at { }" .................... 64
+  tamanho de um bloco rust ................. 64 KiB
+  tamanho do arquivo .fox .................. 1 MiB
+  Limites são contrato: não aumentar sem registrar (como DefaultSizes do
+  WolfStorm).
+
+
+§ 19.00 : 📚 EXEMPLOS COMPLETOS
+---------------------------------------------------------------------------
+19.1  Mínimo
+    scene minima {
+        set "Scenery/Sala";
+    }
+  (Id só aceita ASCII: "minima" vale; "mínima", com acento, é ERRO.)
+
+19.2  Cutscene com dois personagens e câmera
+    // fase1.fox
+    scene fase1 {
+        set "Scenery/Floresta";
+
+        lighting {
+            sun tarde;
+            ambient 0.3;
+        }
+
+        camera main_camera {
+            position (0m, 1.6m, 5m);
+            angle (yaw 0deg, pitch -10deg);
+            fov 50deg;
+        }
+
+        alice = "Characters/Alice" {
+            position (0m, 0m, 0m);
+            rotation (0deg, 90deg, 0deg);
+        }
+
+        bob = "Characters/Bob" {
+            position (3m, 0m, -2m);
+            hidden;
+        }
+
+        time {
+            at 0s    alice.play(clip: "idle", loop: true);
+            at 1s    alice.moveTo(point: (1.5m, 0m, 0m), duration: 2s);
+            at 3s    alice.turn(direction: RIGHT, angle: 90deg, duration: 0.5s);
+            at 4s {
+                bob.show();
+                bob.play(clip: "walk", loop: true);
+                bob.walkTo(target: alice, stop_at: 1m);
+            }
+            at 6s    main_camera.moveTo(point: (0m, 2m, 4m), duration: 2s, ease: inout);
+            at 6s    main_camera.zoom(factor: 2, duration: 2s);
+        }
+    }
+
+19.3  Jogo estilo Pokémon (rpg): andar, porta, NPC, mato
+    scene cidade {
+        set "Scenery/Cidade";
+
+        camera rpg_camera {
+            mode rpg;  focus hero;
+            lens ortho;  ortho_height 9m;  pitch -90deg;
+        }
+
+        hero = "Characters/Alice" { player;  grid 1m;  position (0m, 0m, 0m); }
+
+        npc_oak = "Characters/Oak" {
+            position (2m, 0m, 5m);  solid;
+            on interact(hero) {
+                npc_oak.lookAt(target: hero);
+                rust { /* mostrar diálogo */ }
+            }
+        }
+
+        collider casa_a { shape box; position (6m, 0m, 0m); size (4m, 3m, 4m); }
+        collider lago   { shape box; position (-8m, 0m, 2m); size (6m, 1m, 6m); }
+
+        zone porta_casa {
+            position (6m, 0m, 2.2m);  size (1m, 2m, 0.4m);
+            on enter(hero) { level.goto(scene: "casa", spawn: porta_dentro); }
+        }
+
+        spawn de_volta { position (6m, 0m, 3m);  rotation (0deg, 180deg, 0deg); }
+
+        rules {
+            hero.walk(directions: FOUR).keys(ARROWS).keys(WASD);
+            hero.interact().button(A).key(ENTER);
+        }
+    }
+
+19.4  Jogo platformer (Mario World)
+    scene fase_1_1 {
+        set "Scenery/Fase11";
+        gravity 25m/s2;
+
+        camera platformer_camera {
+            mode platformer;  focus hero;
+            lens ortho;  ortho_height 10m;
+            look_ahead 2m;  follow_y ground;
+            smoothing 0.15s;  deadzone (1m, 0.5m);
+            bounds ((-20m, -5m), (200m, 15m));
+        }
+
+        hero = "Characters/Mario" {
+            player;  gravity;  lock z;
+            position (0m, 0m, 0m);
+        }
+
+        collider chao  { shape box; position (50m, -1m, 0m); size (120m, 2m, 4m); }
+        collider nuvem { shape box; position (12m, 4m, 0m); size (4m, 0.4m, 4m); one_way; }
+
+        rules {
+            hero.walk().joystick(STICK).keys(ARROWS);
+            hero.jump(height: 2.5m).key(SPACE).button(A);
+        }
+    }
+
+19.5  Formas de controle (resumo)
+    hero.walk(direction: FORWARD).joystick(UP);                 uma direção por entrada
+    hero.walk().joystick(STICK).keys(WASD);                     uma linha, analógico
+    hero.walk(directions: EIGHT).joystick(STICK);               sensação de D-pad
+    hero.walk(directions: FOUR).keys(ARROWS);                   Pokémon antigo
+    hero.walk(direction: FORWARD, speed: 3m/s).key(W);          velocidade fixada no comando
+    hero.moveX(distance: 0.5m).key(D);                          passo por toque
+
+19.6  Erros que o validador deve pegar
+    alice.moveX(0.5);                          // ERRO: falta a unidade (m)
+    alice.moveX(distance: 2s);                 // ERRO: tempo no lugar de comprimento
+    bob.show();                                // ERRO: "bob" não foi declarado
+    alice.moveTo(point: (1m, 0m, 0m), duration: 2s, speed: 1m/s);
+                                               // ERRO: duration e speed juntos
+    alice.moveX(distance: 1m, duration: 2s, acceleration: 2m/s2);
+                                               // ERRO: acceleration não vale com duration
+    alice.walk(direction: UP);                 // ERRO: walk é só no plano do chão
+    alice.walk(direction: FORWARD).joystick(STICK);
+                                               // ERRO: direction com fonte vetorial
+    main_camera.walk(direction: FORWARD);      // ERRO: câmera não anda
+    platformer_camera.moveTo(point: (0m, 0m, 0m));
+                                               // ERRO: câmera de jogo é conduzida pelo foco
+    alice.walk(speed: alice.velocity);         // ERRO: propriedade "velocity" não existe
+    time { at 2s alice.walk(direction: FORWARD); }
+                                               // ERRO: contínuo em time precisa de duration
+    alice.jump(force: 300N);                   // AVISO: force exige o módulo de física
+
+
+§ 20.00 : 🔩 O QUE A ENGINE PRECISA (LISTA ÚNICA)
+---------------------------------------------------------------------------
+Fonte: leitura do Hamster e do Creator/GLTF (README/04 § 22.00). Hoje o
+renderizador desenha UM modelo por viewport; HamsterClock e HamsterInput de
+jogo não estão ligados.
+
+  RENDERIZADOR
+   1. Vários modelos por viewport, cada um com Transform.
+   2. Animação POR MODELO (índice de clipe e tempo próprios).
+   3. Nome do clipe na trait GltfScene: acrescentar animation_name(index) ->
+      Option<String> (padrão None) e repassar no adaptador CenaWolfstorm
+      (HamsterAssets.rs). O importador já tem; mudança aditiva.
+   4. Para o editor: desenhar objeto-câmera e colliders em aramado; seleção
+      por clique (picking) e gizmo.
+  ORQUESTRADOR
+   5. Módulo de controles: teclado, joystick de jogo, vetor (x, y).
+   6. Passo fixo com o HamsterClock; execução da Timeline.
+   7. Resolução de atributos (comando, propriedade, padrão) e perfil de
+      aceleração.
+   8. Colisão plana: cápsula contra caixas e cilindros, com deslizamento.
+   9. Gravidade, salto, colisão em X e Y, estado "no chão", one_way (P1b).
+  10. Zonas (enter/exit), busca de interação, eventos.
+  11. Troca de fase com spawn e persistência do player.
+  12. Câmera de jogo calculada por passo (platformer, rpg, isometric),
+      entregue como a câmera orbital do Hamster.
+  13. Save e propriedades em SQLite via HareBackend (Property.sqlite e
+      Libraries/conf/saves/).
+  14. (Depois) telas do WolfStorm sobrepostas ao 3D para diálogos e menus.
+  15. [ADIADO, P3] física pesada, câmera livre, mundo aberto.
+
+
+§ 21.00 : ✅ DECISÕES FECHADAS
+---------------------------------------------------------------------------
+  1. FoxHat é uma linguagem de TEXTO (.fox), com parser e formatador,
+     traduzida para Rust pelo LynxLogic; SpiderWeb gera o backend por fase
+     (SpiderWeb.rs e .bin) e o orquestrador o carrega.
+  2. O editor 3D lê e grava .fox (ida e volta); a lógica é bloco opaco.
+  3. Unidade do 3D: METROS. Segundos e radianos por dentro.
+  4. Comandos e palavras-chave em inglês, com atributos nomeados claros
+     (speed, acceleration, force...). Mensagens e comentários em português.
+  5. Valor escrito no comando manda sobre a propriedade, que manda sobre o
+     padrão da engine.
+  6. Os personagens têm propriedades no Property.sqlite (velocidade,
+     aceleração...), podendo ou não evoluir; progresso vai para o save.
+  7. Câmeras com o nome do ESTILO do jogo: platformer, rpg, isometric
+     (e fixed, free, orbit; third_person e first_person adiados).
+  8. Escopo atual: câmera de ângulo fixo. GTA e Pokémon Legends: Arceus
+     ficam para depois.
+  9. Jogo mínimo: estilo Pokémon antigo (rpg) ou moderno (isometric),
+     sem motor de física; platformer estilo Mario World vem com P1b.
+ 10. Joystick: analógico livre, 8 direções e 4 direções (directions).
+ 11. Duas câmeras no editor: a do editor (livre) e a de cena, que se move
+     como objeto 3D e tem zoom.
+ 12. O editor grava o resultado do que o autor faz jogando (teclado ou
+     joystick) e tem um painel de comandos (personagens, tempos, animações).
+ 13. Física: Blender serve para assar animações; física ao vivo vem de um
+     módulo próprio, em degraus (P0 a P3).
+ 14. Um arquivo .fox é um MAPA (scene = fase). O jogo é feito de vários
+     mapas pequenos, ligados por portas e bordas (zone, spawn, level.goto),
+     carregados um de cada vez. Mapa gigante e mapa contínuo ficam para
+     depois.
+ 15. Primeiro jogo de teste: estilo Let's Go (movimento livre e analógico,
+     câmera isometric com perspectiva, sem grid).
+ 16. O editor é um "fazedor de jogos" para programar fases e colisões
+     (§ 13.7); entra cedo na ordem de trabalho, logo depois dos primeiros
+     marcos do jogo.
+
+
+§ 22.00 : ❓ PONTOS A CONFIRMAR PELO AUTOR
+---------------------------------------------------------------------------
+  1. [RESOLVIDO: scene = um mapa; ver § 2.00 e § 21.00 item 14]
+  2. Pontual age uma vez por toque; contínuo age enquanto pressionado
+     (§ 10.1). Está certo para o seu jogo?
+  3. Eixos: moveX/Y/Z e move usam o MUNDO; walk e run usam relative_to
+     (padrão CAMERA). Faz sentido?
+  4. Nome "resize" (rascunho) ou "scale" (nome do Hamster)? (mantido resize)
+  5. Câmera free convertida para orbital pelo tradutor: confirmar por teste
+     que a conversão fecha com Camera::eye.
+  6. Nomes de teclas e botões (§ 10.2).
+  7. Presets de luz: usar os 4 existentes; criar mais?
+  8. Que API o código Rust dentro de rust { } enxerga? (definida com o
+     orquestrador.)
+  9. [ASSUMIDO] .fox-fonte em FoxHat/Worlds/<World>/<Level>.fox; o build gera
+     Output/3D/Worlds/<World>/Levels/<Level>/. Dizer se prefere outro lugar.
+ 10. Valores padrão da engine (§ 8.10): speed 1.4m/s, run_speed 4m/s,
+     turn_speed 180deg/s, jump_height 1m. Servem?
+ 11. turn com ângulo positivo gira para a ESQUERDA. Confere?
+ 12. Nome do arquivo de propriedades: Property.sqlite ou propriedades.sqlite?
+ 13. Valor escrito no comando NÃO é limitado pelo cap da propriedade
+     (§ 11.2). Serve?
+ 14. Colliders declarados no .fox e desenhados pelo editor, sem depender de
+     extensão glTF, como primeiro passo.
+ 15. Diálogos e menus: telas do WolfStorm sobrepostas ao 3D (§ 12.3)?
+ 16. [RESOLVIDO: Let's Go, movimento livre; § 21.00 item 15]
+ 17. Valores de partida do platformer: gravity 25m/s2 e salto 2.5m.
+ 18. Nomes third_person, first_person e fixed: já são nomes de estilo?
+ 19. Duas câmeras do editor: a leitura do § 13.5 está certa?
+ 20. Biblioteca de física no P3: decidir só quando o escopo estiver claro.
+
+
+§ 23.00 : 🗺️ ENCAIXE NO PROJETO, ORDEM DE TRABALHO E TESTES
+---------------------------------------------------------------------------
+Pastas, a partir da raiz do projeto ("1_Wolf Rust"); cada uma com seu ConexãoXxx.rs
+(NOME, PASTA, PAPEL, RECEBE_DE, ENTREGA_PARA, ping):
+  FoxHat/              Types, Lexer, Tree, Parser (feitos), Validator, Format (a fazer)
+                       e Exemplos/ (fases de exemplo em .rs)
+  Creator/LynxLogic/   percorre a árvore e chama o gerador (Presets/ já existe)
+  Creator/SpiderWeb/   gera o SpiderWeb.rs por fase (Presets/ já existe)
+  Output/<teste>/      saída dos testes, uma pasta por teste (ex.: Output/FoxHat_Parser/)
+  orquestrador         motor do modo 3D (nome a escolher)
+
+Ordem de trabalho:
+  A. Esta especificação aprovada (sem pendências críticas).
+  B. FoxHat: lexer, parser, árvore, formatador, validador, com testes.
+  C. LynxLogic + SpiderWeb: árvore -> SpiderWeb.rs de exemplo.
+  D. Orquestrador mínimo + preview sem janela (PNG, como o PreviewCena).
+  E. Filebox, Property.sqlite e saves.
+  F. Marcos do jogo mínimo (primeiro teste: estilo Let's Go, movimento livre):
+       M1 andar num mapa de teste e bater na parede
+       M2 porta: a zona troca de fase e nasce no spawn
+       M3 falar com NPC e pegar item
+       M4 save e bolsa; carregar e voltar ao mesmo ponto
+       M5 câmera rpg/isometric seguindo o hero no Hamster, com janela
+  F2. Fazedor de fases v1 (§ 13.7), logo depois de M2: desenhar colisões,
+      portas e spawns com o mouse em vez de coordenadas à mão.
+  G. Marcos do platformer: andar, saltar e pousar; câmera rolando; moedas
+     e inimigos por zonas.
+  H. Melhorias de engine (§ 20.00) e o resto do editor 3D (Timeline,
+     gravação, painel de animações).
+
+Testes mínimos antes de qualquer outra coisa:
+  • parse -> formatar -> parse dá a MESMA árvore (ida e volta);
+  • formatar duas vezes dá o mesmo texto (idempotência);
+  • cada erro do § 19.6 vira o diagnóstico esperado;
+  • o exemplo do § 19.2 gera um SpiderWeb.rs que compila;
+  • a conversão de câmera free para orbital fecha com Camera::eye.

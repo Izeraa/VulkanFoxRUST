@@ -1,0 +1,13 @@
+[package]
+name = "wolfstorm_glsl"
+version = "0.1.0"
+edition = "2021"
+authors = ["Bob Esponja <bob@vulkanfox.dev>"]
+description = "🐺⚡ Biblioteca de shaders SPIR-V para VulkanFox (100% Rust/Naga)"
+license = "MIT"
+
+[dependencies]
+# Naga com suporte a entrada GLSL e saída SPIR-V
+naga = { version = "0.19", features = ["glsl-in", "spv-out"] }
+thiserror = "1.0"
+bytemuck = { version = "1.14", features = ["derive"] }

@@ -1,0 +1,37 @@
+🦊 Squirrel UI Build System — log iniciado
+Opção: 1
+[i] Compilando fonte WolfStorm 2D: /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/WolfStorm/Examples/cena3d_fbx.rs
+[✓] exemplo WolfStorm compilado
+[✓] [WolfStorm] gerados FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt em /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Output/.stage/calculadora
+[✓] executável squirrel compilado (release)
+[✓] SPIR-V existente reutilizado pela conexão GLSL
+[✓] TurtleBackend compilado para Libraries/BackEnd
+[✓] HareBackend compilado para Libraries/BackEnd
+[✓] BatGalaxy da Screen 0 compilado (0 handlers declarados)
+[✓] shader empacotado: Libraries/FrontEnd/shaders/ghost.vert.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/ghost.frag.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/ghost.textfrag.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/presets/button.vert.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/presets/button.frag.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/presets/text.vert.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/presets/text.frag.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/presets/image.vert.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/presets/image.frag.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/mesh3d.vert.spv
+[✓] shader empacotado: Libraries/FrontEnd/shaders/unlit.frag.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/ghost.vert.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/ghost.frag.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/ghost.textfrag.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/presets/button.vert.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/presets/button.frag.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/presets/text.vert.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/presets/text.frag.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/presets/image.vert.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/presets/image.frag.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/mesh3d.vert.spv
+[✓] shader empacotado: Screen/0/FrontEnd/shaders/unlit.frag.spv
+[✓] modelos 3D publicados em /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Output/2D/Libraries/data/models
+[✓] executável publicado em /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Output/2D/squirrel
+[✓] frontends 2D publicados em Libraries/FrontEnd e Screen/0/FrontEnd; ativação Hamster: 2D_Activate() (Layers 151–200) — /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Output/2D
+Opção: 0
+[i] Encerrando Squirrel UI Build System.

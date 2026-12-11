@@ -1,0 +1,14 @@
+/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Creator/GLTF/target/debug/deps/serde-02672d75b75d716c.d: /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf\ Rust/Creator/GLTF/target/debug/build/serde-baa26bc017f8ca3e/out/private.rs
+
+/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Creator/GLTF/target/debug/deps/libserde-02672d75b75d716c.rlib: /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf\ Rust/Creator/GLTF/target/debug/build/serde-baa26bc017f8ca3e/out/private.rs
+
+/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Creator/GLTF/target/debug/deps/libserde-02672d75b75d716c.rmeta: /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs /home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs /media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf\ Rust/Creator/GLTF/target/debug/build/serde-baa26bc017f8ca3e/out/private.rs
+
+/home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/lib.rs:
+/home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/integer128.rs:
+/home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/mod.rs:
+/home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/de.rs:
+/home/izera/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/src/private/ser.rs:
+/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf\ Rust/Creator/GLTF/target/debug/build/serde-baa26bc017f8ca3e/out/private.rs:
+
+# env-dep:OUT_DIR=/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/Creator/GLTF/target/debug/build/serde-baa26bc017f8ca3e/out

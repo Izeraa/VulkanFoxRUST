@@ -1,0 +1,792 @@
+§ 1.00 : 🦊🕸️🐱 FOXHAT / LYNXLOGIC / SPIDERWEB — DESIGN DO MODO 3D
+===========================================================================
+Projeto: VulkanFox
+Criado em: 2026-12-04   Atualizado em: 2026-12-05
+Estado: RASCUNHO DE DESIGN (nada deste documento está implementado)
+Este documento descreve a ARQUITETURA do modo 3D. A LINGUAGEM FoxHat está
+em README/05 - FoxHat Especificacao da Linguagem (v0.3).
+Idioma do projeto: português (arquivos, funções, comentários). A única
+exceção decidida aqui: as pastas de saída do modo 3D usam nomes em inglês
+(Worlds, Levels, Filebox, Libraries/conf/saves).
+
+OBJETIVO
+  Descrever, antes de qualquer código, como o modo 3D da engine será
+  organizado: a linguagem FoxHat, o tradutor LynxLogic, o backend gerado
+  SpiderWeb.rs, o orquestrador na raiz, o Filebox e os saves.
+
+REGRA Nº 1 (herdada do README/01)
+  O código é a fonte da verdade. Este documento descreve intenção. Tudo o
+  que está aqui é [PLANO] até existir no código. Não prometa recurso que
+  ainda não foi escrito.
+
+LEGENDA
+  [OK]      implementado e conectado
+  [PARCIAL] existe, mas não está ligado ao fluxo
+  [PLANO]   decidido neste documento, sem implementação
+  [ABERTO]  decisão ainda não tomada (ver § 17.00)
+  [SUPERADO] trecho substituído por outro documento (indicado)
+
+
+§ 2.00 : 🧭 RESUMO EM UMA TELA
+---------------------------------------------------------------------------
+  FoxHat ........ linguagem de TEXTO (arquivos .fox) que descreve fases,
+                  cenários, personagens, tempo e lógica. Tem parser e
+                  formatador, para o editor ler e gravar o código (README/05).
+                  Faz o papel que o WolfStorm faz para a interface.
+  LynxLogic ..... tradutor da FoxHat. Percorre a árvore (papel do
+                  WolfTranslate) e chama o gerador.
+  SpiderWeb ..... o GERADOR de backend por fase (papel do DogRock) e o
+                  backend gerado: SpiderWeb.rs e SpiderWeb.bin, um por fase,
+                  com os dados e a lógica daquela fase. Chama funções
+                  próprias do orquestrador (ex.: mover personagem).
+  Orquestrador .. programa na raiz de Output/3D. Carrega fases, cenários e
+                  personagens, chama o SpiderWeb.rs da fase e oferece o que
+                  todo jogo 3D precisa em comum.
+  Filebox ....... árvore Category/Subject com os arquivos e propriedades
+                  iniciais de cada objeto (modelo 3D, dados, música).
+  HareBackend ... única porta de leitura/escrita de propriedades.
+  Saves ......... Libraries/conf/saves/ (progresso do jogador).
+  SQLite ........ guarda o estado do jogo (atributos, bolsa de itens), via
+                  a crate rusqlite. NÃO é banco de autoria.
+  Hamster ....... runtime atual (2D + renderizador Vulkan 3D de um modelo por
+                  viewport). Entra depois, para desenhar o resultado.
+
+
+§ 3.00 : 🔄 FLUXO GERAL
+---------------------------------------------------------------------------
+  [AUTORIA]
+    arquivos .fox (escritos à mão ou gravados pelo editor 3D, README/05 § 13.00)
+        │ parser → árvore FoxHat (arena, como o WolfTree)
+        │
+        ▼
+    LynxLogic  (percorre a árvore FoxHat)
+        │
+        ▼
+    Output/3D/Worlds/<World>/Levels/<Level>/SpiderWeb.rs   (gerado)
+        │
+        ▼ compilado como biblioteca dinâmica (cdylib, ABI versionada)
+
+  [EXECUÇÃO]
+    Orquestrador (raiz de Output/3D)
+        ├─ carrega a fase  → SpiderWeb.rs da fase
+        ├─ carrega cenário e personagens → Filebox (via modelo .glb)
+        ├─ lê/grava propriedades → HareBackend
+        ├─ lê/grava progresso → Libraries/conf/saves/
+        └─ (futuro) entrega a cena ao Hamster para desenhar
+
+  Paralelo com o que já existe no 2D:
+    WolfStorm  ↔ FoxHat
+    WolfTranslate + DogRock ↔ LynxLogic
+    BatGalaxy.rs (gerado por Screen) ↔ SpiderWeb.rs (gerado por fase)
+    Hamster (executável squirrel) ↔ Orquestrador do modo 3D
+  Diferença importante: o BatGalaxy é uma tabela (id, evento, ação). O
+  SpiderWeb.rs é CÓDIGO RUST com lógica, porque 3D depende de backend.
+
+
+§ 4.00 : 🧱 PAPÉIS E LIMITES (O QUE CADA PEÇA NÃO FAZ)
+---------------------------------------------------------------------------
+FoxHat
+  • É só linguagem. Não gera arquivo, não executa, não toca em disco.
+  • Não modela 3D. Só referencia e posiciona assets que já existem
+    (feitos no Blender ou outra ferramenta, exportados em glTF/GLB).
+  • [ATUALIZADO, README/05] É uma linguagem de texto com parser e
+    formatador (antes se pensava em structs Rust como o WolfStorm). O motivo
+    é o editor 3D, que precisa LER e GRAVAR o código.
+
+LynxLogic
+  • Único lugar que sabe transformar FoxHat em Rust.
+  • Emite chamadas ao orquestrador e as funções próprias da fase.
+  • Não guarda estado de jogo e não roda a fase.
+
+SpiderWeb.rs
+  • Específico de UMA fase: quem nasce, onde, regras, gatilhos, história.
+  • Não reimplementa save, inventário, carga de modelo, câmera nem tempo:
+    chama o orquestrador.
+  • Gerado. Nunca editar à mão (será sobrescrito pelo build).
+
+Orquestrador
+  • Motor comum do modo 3D. Não conhece fase nenhuma em particular.
+
+HareBackend
+  • Continua genérico: classes, objetos, propriedades.
+  • Não sabe o que é personagem, save ou 3D.
+
+Hamster
+  • Não é alterado por este design nesta etapa.
+
+
+§ 5.00 : 📦 ESTRUTURA DE SAÍDA PREVISTA (Output/3D)
+---------------------------------------------------------------------------
+Output/3D/
+├── <executável do orquestrador>          [nome ABERTO, ver § 17.00]
+├── Worlds/
+│   └── <World>/
+│       └── Levels/
+│           └── <Level>/
+│               ├── SpiderWeb.rs          lógica da fase (gerado)
+│               └── SpiderWeb.bin         cdylib compilada
+├── Filebox/
+│   └── <Category>/
+│       └── <Subject>/                    ver § 6.00
+└── Libraries/
+    ├── BackEnd/
+    │   ├── TurtleBackend.bin
+    │   └── HareBackend.bin
+    └── conf/
+        └── saves/                        ver § 7.00
+
+Notas
+  • Hoje o build 2D publica em Output/2D. O modo 3D (opção 4 do Build.rs) é
+    um stub [PLANO]; este é o desenho da saída que ele deverá produzir.
+  • Nomes de pasta em inglês (decisão do projeto para o modo 3D).
+  • Hierarquia Worlds/Levels: "mundos ou fases" foi tratado como mundo
+    contendo fases. Se for só um nível de pasta, ver § 17.00.
+
+
+§ 6.00 : 🗃️ FILEBOX NO MODO 3D
+---------------------------------------------------------------------------
+Conceito (definição do projeto):
+  • Sistema de árvore de diretórios + sistema de arquivos, objetos e
+    classes. É um banco de metadados (propriedades) + árvore de pastas.
+  • Category = classe. Subject = objeto (instância).
+  • Category e Subject são entidades de primeira classe, ambas com
+    propriedades próprias.
+  • Os arquivos pesados (modelos, fontes de código, 3D, música) ficam no
+    disco e são referenciados pelo Subject.
+
+Estrutura:
+  Filebox/
+  └── <Category>/
+      └── <Subject>/
+          ├── Data/       Property.sqlite (valores iniciais) e dados do tipo
+          ├── SRC/        fontes de código do objeto
+          ├── 3D/         .glb/.gltf do personagem ou cenário
+          ├── Models/     [ABERTO: aparece duas vezes no rascunho]
+          └── Music/      trilha e sons do objeto
+
+Exemplo de uso no jogo:
+  Filebox/Characters/Hero/
+      3D/hero.glb
+      Data/Property.sqlite      vida inicial, força, bolsa vazia
+
+Como a FoxHat usa o Filebox:
+  • A FoxHat NÃO escreve caminhos de .glb. Ela referencia o Subject:
+      "colocar Characters/Hero na posição (x, y, z)".
+  • O LynxLogic e o orquestrador resolvem o caminho do arquivo no Filebox.
+
+Mudança em relação ao 3D atual:
+  • Hoje o viewport aponta para Libraries/data/models/*.gltf|glb (asset_file
+    relativo à raiz do programa). No modo 3D, os modelos passam a morar no
+    3D/ de cada Subject. O contrato atual do 2D não muda.
+
+Papel do Filebox: guardar o personagem "de fábrica" (valores iniciais).
+Ele NÃO guarda progresso de partida (ver § 7.00).
+
+
+§ 7.00 : 💾 SAVES
+---------------------------------------------------------------------------
+Local: Libraries/conf/saves/
+
+O que guarda:
+  • progresso do jogador: vida atual, itens coletados e bolsa, posição,
+    fase em que parou, flags da história.
+
+Regras:
+  • Jogo novo: o orquestrador copia os valores iniciais do Filebox
+    (Property.sqlite de cada Subject) para um save novo.
+  • Carregar: o orquestrador lê o save, não o Filebox.
+  • Salvar: grava só no save. O Filebox nunca é alterado por uma partida.
+  • Apagar ou duplicar um jogo = mexer em um arquivo de save.
+
+Formato do arquivo de save: [ABERTO] (um .sqlite por save é o candidato
+natural, pois o estado do jogo já usa SQLite).
+
+
+§ 8.00 : 🔧 PROPRIEDADES E QUEM AS ALTERA
+---------------------------------------------------------------------------
+  • HareBackend é a ÚNICA porta de leitura e escrita de propriedades.
+  • O orquestrador chama o Hare; o SpiderWeb.rs chama o orquestrador (ou o
+    Hare através dele). Ninguém grava propriedade por fora.
+  • O Hare não ganha regras de jogo. Ele continua entendendo só classes,
+    objetos e propriedades.
+
+Estado atual do Hare (README/01 § 10.00):
+  • Lê Class.txt e Properties.txt, aplica tipos e grava valores. [OK]
+  • Ler/gravar Property.sqlite via SQLite [PLANO]: o Hare precisará evoluir
+    ou ganhar uma segunda camada de armazenamento. Mudança de ABI exige
+    bump de versão (regra dos backends).
+
+SQLite
+  • Crate: rusqlite.
+  • Uso: atributos de personagens, bolsa de itens e demais estados do jogo,
+    como num jogo comum.
+  • Não é usado como banco de autoria da FoxHat (a FoxHat é só a DSL).
+
+
+§ 9.00 : 📚 VOCABULÁRIO DA FOXHAT
+---------------------------------------------------------------------------
+[SUPERADO] O vocabulário (elementos, atributos e comandos) está definido em
+README/05 - FoxHat Especificacao da Linguagem:
+  § 6.00  elementos da fase: scene, set, lighting, gravity, objetos do
+          Filebox, collider, zone, spawn, time, rules, rust
+  § 7.00  câmeras (modos pelo estilo do jogo)
+  § 8.00  comandos com atributos nomeados
+Este capítulo ficou só como remissão.
+
+
+§ 10.00 : 🧬 NÚCLEO COMUM DOS ELEMENTOS
+---------------------------------------------------------------------------
+Resumo do que todo objeto da FoxHat tem (detalhes em README/05 § 6.5):
+  id ........ identificador único e ESTÁVEL dentro da fase (regra R7).
+  ref ....... Subject do Filebox usado (ex.: "Characters/Alice").
+  transform . posição, rotação (pitch, yaw, roll em radianos) e escala,
+              o mesmo Transform do HamsterCamera3D.
+  lógica .... eventos (on ...), regras (rules) e blocos rust.
+Unidade do 3D: METROS. Espaço: mundo destro, +Y para cima, câmera olha
+para -Z (README/05 § 5.00). O Length do WolfStorm (px, %, vw, vh, cm) NÃO
+se aplica ao 3D.
+
+
+§ 11.00 : 🐱 LYNXLOGIC (TRADUTOR)
+---------------------------------------------------------------------------
+Responsabilidades [PLANO]:
+  • receber a árvore FoxHat (equivalente à Tree do WolfStorm);
+  • validar ids únicos e referências a Subjects do Filebox (atenção: o
+    WolfTree NÃO valida nada, ver § 21.00; a FoxHat segue o mesmo padrão,
+    então esta validação é uma etapa à parte, a decidir);
+  • escrever Worlds/<World>/Levels/<Level>/SpiderWeb.rs;
+  • emitir funções próprias da fase (ex.: mover personagem) e chamadas ao
+    orquestrador para tudo que é comum;
+  • seguir a regra R2: erro recuperável vira warning, o resto continua.
+
+Padrão a seguir (já existente no 2D):
+  • uma função "traduzir(&árvore) -> String";
+  • um emissor por tipo de elemento, estilo DogRock (preset por elemento);
+  • o tradutor só concatena; cada preset decide o conteúdo do seu trecho.
+
+
+§ 12.00 : 🕸️ SPIDERWEB.RS (BACKEND DA FASE)
+---------------------------------------------------------------------------
+Conteúdo [PLANO]:
+  • quais entidades nascem na fase e em que posição;
+  • o que cada Zone faz ao ser ativada;
+  • regras e eventos da fase, história, objetivos;
+  • funções próprias emitidas pelo LynxLogic (mover personagem etc.).
+
+Contrato com o orquestrador [PLANO], seguindo o padrão dos backends:
+  • biblioteca dinâmica (cdylib) com ABI versionada;
+  • função de versão exportada (ex.: spiderweb_abi_version() -> u32);
+  • funções extern "C" estáveis (carregar, atualizar por quadro, evento);
+  • nenhum panic atravessa a fronteira C;
+  • falha ao carregar vira warning, o orquestrador continua.
+
+Nunca editar o SpiderWeb.rs gerado; ele é sobrescrito pelo build.
+
+
+§ 13.00 : 🦅 ORQUESTRADOR (MOTOR COMUM DO MODO 3D)
+---------------------------------------------------------------------------
+Papel: carregar fases, cenários e personagens, chamar o SpiderWeb.rs da
+fase e prover o que todo jogo 3D precisa. Equivalente ao Hamster no 2D.
+Nome: [ABERTO]. Sugestões no padrão de animais: Falcon, Ant.
+
+Responsabilidades (lista completa):
+  1. Ciclo de fases ........ carregar, descarregar, trocar de fase; chamar
+                             o SpiderWeb.rs correto.
+  2. Registro de entidades . quem existe na fase; id, posição, rotação,
+                             escala.
+  3. Movimento ............. função comum de mover personagem, com colisão
+                             e chão. O SpiderWeb só pede "mova X para Y".
+  4. Tempo ................. loop de passos por quadro (HamsterClock).
+  5. Entrada ............... teclado, mouse, controle (HamsterInput).
+  6. Câmera ................ seguir personagem, trocar de ponto de vista.
+  7. Save e propriedades ... Libraries/conf/saves/ e Filebox, sempre via
+                             HareBackend.
+  8. Inventário ............ regras comuns de bolsa: pegar, soltar, empilhar.
+  9. Gatilhos .............. detectar entrada/saída de Zone e avisar a fase.
+ 10. Áudio ................. tocar o Music/ de cada Subject.
+ 11. Carga de modelos ...... abrir os .glb do Filebox (wolfstorm_gltf).
+
+Primeira versão sugerida (a confirmar em § 17.00):
+  entram:  1 (ciclo de fases), 2 (registro de entidades), 3 (movimento),
+           7 (save e propriedades), 11 (carga de modelos).
+  depois:  4 (tempo) e 5 (entrada) assim que forem ligados; 6 (câmera),
+           8 (inventário), 9 (gatilhos), 10 (áudio).
+
+
+§ 14.00 : 🧩 O QUE A ENGINE JÁ TEM E O QUE FALTA (RELEVANTE AO 3D)
+---------------------------------------------------------------------------
+Fonte: README/01 - Arquitetura (2026-11-30).
+
+Já existe:
+  • Creator/GLTF (wolfstorm_gltf): importador glTF/GLB [OK]
+  • HamsterGltf + HamsterCamera3D: câmera automática, projeção e pintor [OK]
+  • HamsterAssets: carga de asset_file dos body3d [OK]
+  • Backends com ABI versão 1 (Turtle, Hare, BatGalaxy) [OK]
+  • HareBackend: classes/objetos/propriedades via Class.txt/Properties.txt
+    [OK]
+
+Existe mas NÃO está ligado:
+  • HamsterClock (tempo) [PARCIAL]
+  • HamsterInput (foco/eventos) [PARCIAL]
+  • HamsterPresets3D, HamsterPipeline [PARCIAL]
+
+Não existe:
+  • teclado de JOGO (só há Tab, Esc e atalhos de UI; ver § 22.4);
+  • mais de um modelo por cena no renderizador (ver § 22.3);
+  [CORRIGIDO em 2026-12-04 após ler o Hamster: animação, texturas e câmera
+   em tempo real JÁ existem. Ver § 22.]
+  • build do modo 3D (opção 4 do Build.rs é stub);
+  • Property.sqlite lido pelo Hare;
+  • qualquer código da FoxHat, do LynxLogic, do SpiderWeb e do orquestrador.
+
+Consequência: o orquestrador depende de ligar tempo e entrada, que hoje
+estão desconectados. Isso é trabalho por si só e não deve ser subestimado.
+
+
+§ 15.00 : 📜 REGRAS HERDADAS QUE VALEM AQUI
+---------------------------------------------------------------------------
+R1. Núcleo estático e previsível; o dinâmico fica em cima, em fronteiras
+    claras (structs tipadas + bibliotecas com ABI versionada).
+R2. Erros recuperáveis viram warning e a execução continua. Sem panic,
+    unwrap ou exit no caminho de execução do jogo.
+R4. Terminal é só para logs.
+R7. IDs únicos e estáveis dentro da fase.
+
+Convenções de código:
+  • português em nomes e comentários;
+  • arquivos em PascalCase, incluídos por #[path] onde o projeto já faz;
+  • cada módulo com testes no fim (#[cfg(test)] mod testes);
+  • não editar arquivos gerados (Output/, SpiderWeb.rs, BatGalaxy.rs);
+  • mudança de ABI = bump de versão nos dois lados;
+  • limites são contrato: não aumentar silenciosamente.
+
+
+§ 16.00 : ✅ DECISÕES JÁ FECHADAS
+---------------------------------------------------------------------------
+Arquitetura:
+ 1. FoxHat é a linguagem; o LynxLogic traduz; o SpiderWeb gera o backend
+    Rust de cada fase (SpiderWeb.rs e .bin), ao molde do BatGalaxy (gerador
+    e backend gerado).
+ 2. O orquestrador, na raiz de Output/3D, carrega fases e oferece o motor
+    comum do modo 3D.
+ 3. Estado do jogo em SQLite (crate rusqlite); lógica da fase em Rust.
+ 4. A saída 3D tem Worlds e Filebox, com nomes em inglês; Filebox:
+    Category = classe, Subject = objeto.
+ 5. Saves em Libraries/conf/saves/; o Filebox guarda só os valores
+    iniciais; o HareBackend é a única porta de propriedades.
+ 6. Não se modelam arquivos 3D no sistema: só se adicionam assets prontos.
+ 7. A documentação C antiga do projeto é legado e deve ser ignorada.
+ 8. 2D e 3D tomam decisões diferentes (§ 23.00). O 2D serve de padrão de
+    ORGANIZAÇÃO (conexão, árvore, tradutor, ABI), não de conteúdo.
+Linguagem (detalhes no README/05 § 21.00):
+ 9. FoxHat é texto (.fox) com parser e formatador; o editor 3D lê e grava.
+10. Unidade: metros. Comandos em inglês, com atributos nomeados.
+11. Valor escrito no comando > propriedade do personagem > padrão.
+12. Câmeras com o nome do estilo do jogo (platformer, rpg, isometric);
+    escopo atual de ângulo fixo; GTA e Arceus ficam para depois.
+13. Joystick analógico, 8 direções e 4 direções.
+14. Física em degraus P0 a P3; o jogo mínimo (rpg) não exige motor de física.
+15. Um arquivo .fox é um mapa; o jogo é feito de vários mapas pequenos
+    ligados por portas e carregados um de cada vez.
+16. Primeiro jogo de teste: estilo Let's Go. O editor é um fazedor de fases
+    e colisões (README/05 § 13.7).
+
+
+§ 17.00 : ❓ DECISÕES EM ABERTO (ARQUITETURA)
+---------------------------------------------------------------------------
+(As da LINGUAGEM estão em README/05 § 22.00.)
+ 1. Nome do orquestrador (sugestões: Falcon, Ant).
+ 2. Estrutura Worlds/Levels: hierarquia completa ou só um nível.
+ 3. Pasta Models/ duplicada no rascunho do Filebox: o que é a segunda.
+ 4. Formato do arquivo de save (um .sqlite por save é o candidato).
+ 5. Como o Hare passa a ler o Property.sqlite: evoluir o Hare ou criar uma
+    camada nova por baixo dele (afeta a ABI; bump de versão).
+ 6. Como a fase é compilada: SpiderWeb.rs vira .bin; orquestrador e
+    SpiderWeb como crates Cargo (como Hamster, GLSL e GLTF), por usarem a
+    crate rusqlite.
+ 7. Árvore da FoxHat: árvore e enum próprios (FoxHatTree, FoxElement) ou
+    WolfTree genérico (hoje preso ao enum Element 2D).
+ 8. LynxLogic e SpiderWeb como duas pastas (tradutor + gerador, como
+    WolfTranslate + DogRock) ou uma só (§ 23.3).
+ 9. Onde ficam os .fox-fonte do projeto (fora de Output/).
+10. Nome do arquivo de propriedades: Property.sqlite ou propriedades.sqlite.
+11. Quando o Hamster desenha o resultado: depende das melhorias de engine
+    (README/05 § 20.00).
+
+
+§ 18.00 : 🗺️ ORDEM DE TRABALHO SUGERIDA
+---------------------------------------------------------------------------
+Cada etapa deve ser pequena, integrada e testável sem janela, como o
+projeto já faz (testes + preview headless). A ordem detalhada, com os
+marcos do jogo mínimo e do platformer, está em README/05 § 23.00.
+Resumo:
+  A. Especificação da linguagem aprovada (README/05).
+  B. FoxHat: lexer, parser, árvore, formatador, validador.
+  C. LynxLogic + SpiderWeb: SpiderWeb.rs de uma fase de exemplo.
+  D. Orquestrador mínimo + preview sem janela.
+  E. Filebox, Property.sqlite e saves.
+  F. Marcos do jogo mínimo (primeiro teste: estilo Let's Go) e, logo
+     depois, o fazedor de fases v1 (README/05 § 13.7); depois o platformer.
+  G. Melhorias de engine (README/05 § 20.00) e o editor 3D.
+
+
+§ 19.00 : ⚠️ ARMADILHAS PARA QUEM (OU QUAL IA) FOR IMPLEMENTAR
+---------------------------------------------------------------------------
+ 1. NÃO afirme que a FoxHat, o LynxLogic, o SpiderWeb ou o orquestrador
+    existem. Hoje não existe nenhuma linha deles.
+ 2. NÃO confunda SpiderWeb.rs (código com lógica, por fase) com o
+    BatGalaxy.rs (tabela de eventos por Screen).
+ 3. NÃO coloque regra de jogo no HareBackend; ele é genérico.
+ 4. NÃO grave progresso de partida no Filebox; é papel do save.
+ 5. NÃO ponha save, inventário, tempo ou carga de modelo no SpiderWeb.rs;
+    isso é do orquestrador.
+ 6. NÃO presuma que tempo e entrada já funcionam: HamsterClock e
+    HamsterInput estão desligados.
+ 7. NÃO presuma o 3D "estático e só CPU": já há renderizador Vulkan offscreen
+    com profundidade e texturas, e animação de glTF (§ 22). Mas só desenha
+    UM modelo por viewport.
+ 8. NÃO edite arquivos gerados; altere o gerador (LynxLogic).
+ 9. NÃO quebre a ABI dos backends sem subir a versão nos dois lados.
+10. NÃO apague legados (work/, Output/2DA, headers .h, "Nova pasta") sem
+    confirmar com o usuário.
+11. NÃO invente campos, verbos ou pastas além dos decididos aqui; peça
+    confirmação e registre em § 16.00 (arquitetura) ou no README/05
+    (linguagem).
+12. NÃO copie uma decisão do 2D para o 3D sem perguntar (§ 23.00).
+13. NÃO use o Length do WolfStorm (px, vw, cm) no 3D: a unidade é metro.
+14. NÃO escreva o .fox gerado pelo editor à mão sem passar pelo
+    formatador: a ida e volta precisa de texto canônico.
+
+
+§ 20.00 : 📎 DOCUMENTOS RELACIONADOS
+---------------------------------------------------------------------------
+  README/01 - Arquitetura.txt               estado real do projeto
+  README/02 - Contexto para IA.txt          regras para agentes
+  README/03 - Guia de Código (Humanos).txt  tutorial
+  FrontEnd_Vulkan_formato.txt               formato do .txt do 2D
+  05 - FoxHat Especificacao da Linguagem    a linguagem FoxHat (v0.3)
+  Este documento deve virar README/04 quando for aprovado.
+
+
+§ 21.00 : 🔍 O QUE O CÓDIGO DA DSL WOLFSTORM ENSINOU (LEITURA DE 2026-12-04)
+---------------------------------------------------------------------------
+Arquivos lidos (7): ConexãoWolfStorm.rs, WolfStormTree2D.rs,
+WolfStormTranslate2D.rs, WolfStormElements2D.rs, WolfStormAttributes2D.rs,
+WolfStormSpecialElements.rs, WolfStormLayers.rs.
+NÃO lidos ainda (não enviados): Hamster, camera 3D, GLTF, DogRock,
+BatGalaxy, Hare, Build.rs. Posições e eixos do 3D continuam sem
+confirmação no código.
+
+21.1  ARQUIVO DE CONEXÃO (o "telefone")
+  Cada pasta tem um ConexãoXxx.rs que o Build.rs usa para ligar as pastas
+  entre si. Formato real (ConexãoWolfStorm.rs):
+      pub const NOME / PASTA / PAPEL
+      pub const RECEBE_DE: &[&str]        quem entrega para esta pasta
+      pub const ENTREGA_PARA: &[&str]     para quem esta pasta entrega
+      pub fn ping() -> &'static str       devolve "pong"
+  WolfStorm: RECEBE_DE = [], ENTREGA_PARA = ["DogRock", "BatGalaxy"].
+  [PLANO] Cada peça nova ganha o seu:
+      ConexãoFoxHat.rs      RECEBE_DE []              ENTREGA_PARA [LynxLogic]
+      ConexãoLynxLogic.rs   RECEBE_DE [FoxHat]        ENTREGA_PARA [SpiderWeb]
+      ConexãoSpiderWeb.rs   RECEBE_DE [LynxLogic]     ENTREGA_PARA [orquestrador]
+  (o desenho exato depende da decisão 14 do § 17.00).
+
+21.2  O PADRÃO ARENA DA ÁRVORE (WolfTree)
+  • Tree = lista de nós (arena); NodeId = índice; pai e filhos por NodeId.
+  • by_id: id de core.id -> nó. Id repetido: vale o primeiro, sem erro.
+  • order: percurso em profundidade (pai antes dos filhos).
+  • "O WolfTree só MONTA: não valida nem recusa nada."
+  • Ao montar, os filhos aninhados são MOVIDOS para nós próprios
+    (Element::separar); o elemento fica sem filhos.
+  Consequência para a FoxHat: o padrão serve (World > Level > Scene >
+  Character...), mas a Tree atual só aceita o enum Element 2D. Para a
+  FoxHat há dois caminhos (decisão 15): copiar o padrão numa árvore própria
+  (simples, sem mexer no WolfStorm) ou tornar a Tree genérica.
+  Adicionar um elemento novo ao Element exige mexer em três lugares: o enum,
+  core() e separar() (match exaustivo manual).
+
+21.3  O PADRÃO DO TRADUTOR
+  traduzir(tree, nome_arquivo, gerar: fn(&Element) -> String) -> String
+  • O tradutor só percorre e monta; quem sabe escrever o pedaço de cada
+    elemento é o preset (DogRock), passado como função.
+  • Saída 2D: texto com [ELEMENT_n], parent_index, parent_id, depth,
+    child_count e o pedaço do preset.
+  Consequência: o LynxLogic pode ter o mesmo formato (percorre + recebe
+  uma função de emissão por elemento), mas emitindo código Rust em vez de
+  linhas INI. Isso reforça a pergunta da decisão 14: LynxLogic seria o
+  "WolfTranslate" e o SpiderWeb o "DogRock" (presets que sabem escrever
+  Rust), ou o SpiderWeb é só o nome do arquivo de saída?
+
+21.4  COMO A DSL ATUAL EXPRESSA LÓGICA
+  • ScriptAttributes é uma lista enorme de campos String (onclick, onkeydown,
+    onframe, ontap, ...). Cada um guarda o NOME de uma ação, não código.
+    A lógica de verdade mora no runtime (Hamster / BatGalaxy).
+  • Já existem eventos úteis ao 3D: onframe, onkeydown/onkeyup, ontimeupdate,
+    ongyroscope, onaccelerometer, onmotion.
+  Consequência (decisão 16): para a FoxHat há duas opções:
+    a) igual ao WolfStorm: o elemento guarda só o nome da ação, e a função
+       com o corpo Rust mora em outro lugar (mais simples de traduzir);
+    b) o elemento carrega o corpo da lógica (bloco Rust em String), e o
+       LynxLogic emite a função inteira (mais poderoso, mais difícil de
+       validar). Como a lógica da fase é "em Rust", a opção b parece ser a
+       intenção, mas fica para você confirmar.
+
+21.5  A PONTE 2D → 3D JÁ EXISTE NA DSL
+  Viewport (WolfStormElements2D.rs) tem ViewportAttributes com:
+      scene: String      id da cena 3D exibida
+      camera: String     id da câmera usada
+      render_target, render_mode (Shaded/Wireframe/Solid), show_grid,
+      show_gizmo, background
+  O comentário diz que "referências ao 3D são feitas apenas por id".
+  Consequência: a FoxHat deve produzir ids de Scene e Camera estáveis (R7),
+  e o Viewport do WolfStorm aponta para eles. Os dois lados da engine se
+  conectam por id, sem uma linguagem conhecer a outra.
+
+21.6  MEDIDAS
+  Length { value, unit } com Px, Percent, Vw, Vh, Cm e DEFAULT_DPI = 300.
+  Cm é descrito como "usado em games 3D e impressão", mas converte para
+  PIXELS de tela (to_pixels). Não é uma unidade de mundo 3D. A FoxHat vai
+  precisar da sua (decisão 17), provavelmente metros, sem DPI.
+
+21.7  CAMADAS
+  WolfStormLayers.rs reserva 3D = camadas 1..=150 e OperationMode::ThreeD
+  ("Jogos 3D"). A FoxHat não deve inventar outro esquema de camadas: se um
+  elemento da fase precisar de ordem de desenho, usa essa faixa.
+  Limites: DefaultSizes (max_children 64, max_items 64, max_id 128,
+  max_text 256, max_layers 16). Limites são contrato; a FoxHat deve ter os
+  seus declarados da mesma forma.
+
+21.8  ESTILO DE CÓDIGO A COPIAR
+  • Elementos são só campos, sem lógica; todos têm core (id + atributos).
+  • #[derive(Debug, Clone, PartialEq, Default)] em tudo.
+  • Cabeçalhos de seção com "// < Nome >" e comentários em português.
+  • Testes pequenos no fim do arquivo (#[cfg(test)] mod testes).
+  • Módulos ligados por #[path = "Arquivo.rs"], nomes de arquivo em
+    PascalCase (ex.: WolfStormSpecialElements.rs).
+
+
+§ 22.00 : 🐹 O QUE O CÓDIGO DO HAMSTER ENSINOU (LEITURA DE 2026-12-04)
+---------------------------------------------------------------------------
+Arquivos lidos (27): ConexãoHamster, lib, main, HamsterCamera3D,
+HamsterGltf, HamsterVulkan3D, HamsterAssets, HamsterClock, HamsterInput,
+HamsterBackendRuntime, HamsterPresets3D, HamsterTypes, HamsterRender,
+HamsterWindow (trechos), PreviewCena, Engine_e_UI.txt e os demais módulos.
+Ainda não lido: Creator/GLTF (a crate wolfstorm_gltf), Build.rs, Hare,
+Turtle, BatGalaxy, DogRock.
+
+22.1  ESPAÇO 3D (HamsterCamera3D.rs) — CONFIRMADO
+  • Mundo destro; +X direita, +Y para cima; a câmera olha para -Z.
+  • Matrizes coluna-major (m[coluna*4+linha]); profundidade Vulkan [0,1];
+    a projeção já inverte o Y da tela.
+  • Vec3 {x,y,z} em f32; Mat4; ângulos em RADIANOS.
+  • Transform { position: Vec3, rotation: Vec3, scale: Vec3 }.
+    rotation = (x pitch, y yaw, z roll). Matriz do modelo = T * Ry * Rx * Rz * S.
+  • Camera ORBITAL: target, distance, yaw, pitch (limitado a ±89°), fovy
+    (padrão 50°), znear 0.05, zfar 200, ortho (bool), ortho_height.
+  Consequência para a FoxHat: posição, rotação e escala dos elementos usam
+  exatamente Transform (Vec3 em f32, radianos). A câmera da fase é orbital
+  (alvo + distância + yaw/pitch); câmera em primeira pessoa ou que segue
+  personagem é trabalho novo.
+
+22.2  RENDERIZADOR (HamsterVulkan3D.rs) — O DOC ANTIGO ESTAVA DESATUALIZADO
+  • Renderer3D em Vulkan, OFFSCREEN, com depth buffer, vertex/index buffer,
+    shaders SPIR-V, textura de cor base com cache (até 64), luz direcional
+    simples (Lambert + ambiente). O resultado é lido de volta (RGBA8) e o
+    HamsterRaster compõe na área do viewport.
+  • Animação (skinning, nós, morph targets) é calculada na CPU pelo
+    importador (Creator/GLTF); o renderizador recebe vértices já deformados.
+    A janela roda um laço de animação 3D com frame callbacks do Wayland.
+  • Câmera em tempo real: arrastar o mouse gira (yaw/pitch), roda do mouse
+    dá zoom (CameraControles).
+  • Falha de asset é warning; o resto da UI continua.
+
+22.3  LIMITE IMPORTANTE: UM MODELO POR VIEWPORT
+  • render(width, height, cena: &LoadedScene, camera, clear, animation, time)
+    desenha UMA cena glTF. O elemento guarda uma só (Element.gltf).
+  • Transform existe, mas não é usado fora do arquivo da câmera.
+  • Cenário + vários personagens, cada um em sua posição, NÃO é possível
+    hoje. Para a FoxHat funcionar de ponta a ponta, o renderizador precisa
+    aceitar uma lista de (modelo, Transform, animação, tempo).
+  Isso é melhoria de engine (combinado: "melhorar a engine depois"). A
+  FoxHat deve ser desenhada para N modelos desde já; o Hamster alcança
+  depois. Até lá, o orquestrador pode ser testado sem janela.
+
+22.4  TEMPO E ENTRADA
+  • HamsterClock (passo fixo, fps 30 padrão, avança com advance(dt) e
+    capture_step()) existe e tem testes, mas NÃO é usado pela janela: a
+    janela usa Instant próprio para o relógio da animação.
+  • HamsterInput: cliques, foco, Tab/Esc e atalhos de UI. Os tipos de evento
+    (KeyDown/KeyUp, Event, Animation) estão declarados, mas várias funções
+    estão "só como tipo"; tick_animations é um espaço reservado que não faz
+    nada. Não há entrada de jogo (WASD, controle).
+  Consequência: o loop de jogo (tempo fixo + entrada) é do ORQUESTRADOR e
+  pode usar o HamsterClock já pronto, o que combina com o plano.
+
+22.5  PRESETS 3D (HamsterPresets3D.rs)
+  • Árvore de presets por NOME: pipeline, output (resolução/fps), camera,
+    sun, look, e scene que COMBINA um de cada.
+  • Hoje há 4 "sun" definidos: meio_dia, tarde, contraluz, estudio.
+    (Os demais conjuntos aparecem como "a fazer" no próprio arquivo.)
+  Consequência: a Scene da FoxHat pode escolher luz e aparência por nome
+  (sun = "tarde") em vez de reinventar iluminação.
+
+22.6  CONEXÕES (o "telefone") — PADRÃO REAL
+  ConexãoHamster.rs vai além do WolfStorm:
+      MANIFEST = "Hamster/Cargo.toml"
+      FONTES_RUST: lista dos .rs da engine
+      UTILITARIOS_COMPILACAO: SyntaxHamster.rs, SyntaxWayland.rs
+      RECEBE_DE = [DogRock, BatGalaxy, GLSL, GLTF, UFBX, Blender]
+      ENTREGA_PARA = [Build]
+  Engine_e_UI.txt lista as conexões existentes: WolfStorm, FoxHat, Hamster,
+  DogRock, BatGalaxy, GLSL, GLTF, UFBX, Blender, EternalLibraries.
+  "FoxHat" já aparece nessa lista: confirmar o que ela é hoje (decisão 18).
+  Pelo padrão, a FoxHat provavelmente terá MANIFEST/FONTES_RUST (se for
+  crate) e ENTREGA_PARA = [LynxLogic].
+
+22.7  BACKENDS: CONTRATO REAL DE CARGA (HamsterBackendRuntime.rs)
+  • Carga por libloading (cdylib), ABI_VERSION = 1, falha vira warning.
+  • BatGalaxy exporta: batgalaxy_abi_version() -> u32,
+    batgalaxy_start(screen: u32) -> i32 (<0 recusa),
+    batgalaxy_action_for(id, evento) -> *const c_char (nome da ação),
+    batgalaxy_stop().
+  • Caminhos: Libraries/BackEnd/{Turtle,Hare}Backend.bin e
+    Screen/<n>/BackEnd/BatGalaxy.bin.
+  Consequência: o SpiderWeb de cada fase segue o mesmo molde:
+  Worlds/<World>/Levels/<Level>/SpiderWeb.bin com spiderweb_abi_version,
+  spiderweb_start(...), funções de passo/evento e spiderweb_stop. Strings
+  atravessam a fronteira como *const c_char; nada de panic.
+  Hoje o Hamster só encaminha NOMES de ação; a ação em si é executada de
+  outro lugar. No 3D o SpiderWeb executa lógica de verdade, então o contrato
+  vai além do BatGalaxy.
+  Armazenamento: o Hare lê Class.txt/Properties.txt; DataRabbit é .txt.
+  O plano com SQLite (Property.sqlite e saves) é novo (decisão 19).
+
+22.8  O PREVIEW HEADLESS (PreviewCena.rs)
+  Já existe um caminho de verificação sem janela: monta um FrontEnd mínimo
+  (viewport + asset_file), carrega a cena e gera PNG via HamsterRaster.
+  Será o modelo de teste do orquestrador: carregar uma fase, posicionar e
+  gerar PNG, sem Wayland.
+
+
+§ 23.00 : ✅ DECISÕES DE 2026-12-04 E DIFERENÇAS ENTRE 2D E 3D
+---------------------------------------------------------------------------
+23.1  DECISÕES NOVAS (ditas pelo autor)
+  13. A conexão "FoxHat" que aparece na lista do Engine_e_UI.txt é uma
+      conexão VAZIA, sem conteúdo. Será preenchida por este projeto.
+  14. SpiderWeb é os dois: o GERADOR de backend por fase (a pasta/projeto,
+      como o Creator/BatGalaxy) e o BACKEND da fase (o SpiderWeb.rs gerado e
+      o SpiderWeb.bin compilado). Mesmo padrão do BatGalaxy, que já é as
+      duas coisas: gerador e backend gerado por Screen.
+  15. O jogo usa SQLite (arquivos .sqlite) para o estado e Rust para a
+      lógica. A extensão é .sqlite; os ".sqlit" do rascunho do Filebox eram
+      digitação (confirmar ao criar os arquivos).
+  16. O 2D e o 3D tomam decisões DIFERENTES. O 3D não herda automaticamente
+      as escolhas do 2D (ver § 23.2).
+
+23.2  2D x 3D (leitura minha dos arquivos; o autor corrige o que faltar)
+  Tema            2D (hoje, no código)               3D (decidido/plano)
+  --------------  ---------------------------------  ------------------------
+  Linguagem       WolfStorm (structs Rust)           FoxHat (texto .fox)
+  Tradutor        WolfTranslate + DogRock            LynxLogic + SpiderWeb
+  Saída           FrontEnd_Vulkan.txt (texto INI)    SpiderWeb.rs (código Rust)
+  Lógica          nomes de ação, tabela no BatGalaxy código Rust por fase
+  Dados           .txt (DataRabbit, Class.txt,       .sqlite (estado do jogo,
+                  Properties.txt) via Hare           saves, bolsa, atributos)
+  Medidas         Length: px, %, vw, vh, cm          METROS (Vec3 f32; ângulos
+                                                     em radianos)
+  Camadas         151..=200 (apps HTML)              1..=150 (jogos 3D)
+  Estrutura       Screens (SPA): Screen/<n>/         Worlds/<World>/Levels/<Level>/
+  Saída em disco  Output/2D                          Output/3D (+ Filebox, saves)
+  Backend         BatGalaxy.bin por Screen           SpiderWeb.bin por fase
+  Quem comanda    Hamster (squirrel)                 Orquestrador (a nomear)
+  Desenho         raster CPU + 3D offscreen no       renderizador Vulkan 3D
+                  viewport                           (um modelo por viewport hoje)
+  Regra prática: ao desenhar algo do 3D, NÃO copiar uma decisão do 2D sem
+  perguntar. O 2D serve de padrão de ORGANIZAÇÃO (conexão, árvore, tradutor,
+  ABI), não de decisão de conteúdo.
+
+23.3  CADEIA ATUALIZADA (como cada peça se encaixa, pelo precedente BatGalaxy)
+  FoxHat (DSL, árvore)            Creator/FoxHat      ConexãoFoxHat.rs
+     │  entrega a árvore
+  LynxLogic (tradutor)            Creator/LynxLogic   ConexãoLynxLogic.rs
+     │  percorre a árvore, chama o gerador por elemento
+  SpiderWeb (gerador)             Creator/SpiderWeb   ConexãoSpiderWeb.rs
+     │  escreve o Rust da fase
+  Worlds/<W>/Levels/<L>/SpiderWeb.rs  →  SpiderWeb.bin  (backend da fase)
+     │  carregado por
+  Orquestrador
+  Ponto a confirmar: LynxLogic e SpiderWeb como duas pastas (tradutor +
+  gerador, como WolfTranslate + DogRock) ou uma só. O texto acima assume
+  duas, pelo paralelo com o WolfStorm.
+
+23.4  VOCABULÁRIO DA FOXHAT — SEGUNDA VERSÃO (PROPOSTA, campos concretos)
+  Só usa tipos que o Hamster já tem (Vec3, Transform, Camera). Tudo é
+  proposta até ser aprovado; nada está implementado.
+
+  Núcleo de todo elemento (como o Core do WolfStorm):
+    id          String, único e estável dentro da fase
+    ref         Subject do Filebox (ex.: "Characters/Hero"), se houver
+    transform   Transform (position, rotation em radianos, scale)
+    logic       a lógica Rust do elemento (ver abaixo)
+
+  World       id, nome, fases (filhos)
+  Level       id, nome, cenário, ponto de partida (id de Spawn), filhos, logic
+  Scene       id, ref (o .glb do cenário), sun (nome de preset: "tarde"),
+              camera (id da Camera usada)
+  Camera      id + os campos da Camera do Hamster: target, distance, yaw,
+              pitch, fovy, znear, zfar, ortho, ortho_height
+  Character   id, ref, transform, atributos (nome -> valor tipado: inteiro,
+              decimal, texto, booleano), logic
+  Item        id, ref, transform, atributos, logic (ex.: ao pegar)
+  Zone        id, caixa (mínimo e máximo, dois Vec3), logic de entrada e saída
+  Spawn       id, transform, quem nasce ali (id de Character)
+
+  Ponte com o 2D: o Viewport do WolfStorm aponta para o id da Scene e o id da
+  Camera (campos scene e camera). Ids da FoxHat precisam ser estáveis.
+
+  Lógica (decisão do autor: em Rust): o campo logic carrega código Rust como
+  texto, e o LynxLogic/SpiderWeb o emitem dentro de funções da fase. Verbos
+  próprios (mover personagem etc.) são funções do orquestrador chamadas pelo
+  código. Como o autor escreve esses blocos (texto livre ou ganchos nomeados,
+  como on_enter, on_frame) fica para a próxima rodada.
+
+  Limites (contrato, como o DefaultSizes do WolfStorm): ainda a definir
+  (filhos por fase, atributos por personagem, tamanho do id...).
+
+23.5  UNIDADE DO 3D: METROS (decisão do autor, 2026-12-04)
+  • 1.0 no mundo 3D = 1 metro. Posição, escala de referência, distância de
+    câmera, alturas e alcances de Zone são todos em metros.
+  • Velocidade em m/s; aceleração em m/s² (gravidade 9,81 m/s²); tempo em
+    segundos. Ângulos continuam em radianos (padrão do Hamster).
+  • Combina com o glTF, cuja especificação usa metros: um modelo exportado
+    do Blender com unidade métrica entra na escala certa, sem conversão.
+  • Combina com os padrões da Camera do Hamster: znear 0,05 m, zfar 200 m,
+    distance 5 m, ortho_height 4 m.
+  • O Length do WolfStorm (px, %, vw, vh, cm) NÃO se aplica ao 3D. O "cm" dele
+    converte para pixels de tela; não é medida de mundo. A FoxHat não usa
+    Length; usa f32 em metros.
+  • Atenção: zfar padrão = 200 m. Fases maiores precisam declarar zfar maior
+    na Camera, senão o fundo é cortado.
+  • Limite prático: f32 perde precisão longe da origem (centenas de metros
+    ficam com milímetros de erro, quilômetros ficam piores). Mundos muito
+    grandes pedem fases separadas ou origem flutuante; decidir quando houver
+    fase grande.
+  • A unidade é convenção do projeto, não está no código do Hamster. Ela
+    deve aparecer nos nomes e comentários da FoxHat (ex.: altura_m,
+    velocidade_m_s) para não haver dúvida.
+
+
+§ 24.00 : 🕰️ HISTÓRICO: PARA ONDE FORAM OS RASCUNHOS DE 2026-12-04
+---------------------------------------------------------------------------
+Os antigos § 24 a § 27 deste documento (rascunho de sintaxe, FoxHat como
+linguagem de texto, editor como jogo e painel, novidades da rodada) foram
+consolidados no README/05 - FoxHat Especificacao da Linguagem (v0.3):
+  rascunho de sintaxe e atributos 3D ........ README/05 § 8.00
+  ida e volta (round-trip) e editor ......... README/05 § 13.00
+  modos do editor, gravação e painel ........ README/05 § 13.00
+  câmeras, câmera de jogo e duas câmeras .... README/05 § 7.00 e § 13.5
+  atributos evoluíveis ...................... README/05 § 11.00
+  física, jogo mínimo e platformer .......... README/05 § 12.00
+  controles (analógico, 8 e 4 direções) ..... README/05 § 10.00
+Os § 21 a § 23 (leituras do WolfStorm e do Hamster e a tabela 2D x 3D)
+continuam valendo aqui.

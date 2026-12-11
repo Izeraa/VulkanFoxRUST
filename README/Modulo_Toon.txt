@@ -1,0 +1,114 @@
+==================================
+🎨 MÓDULO TOON (shader de anime na GPU)
+Anotado em 01/12/2026. Ainda NÃO implementado.
+
+Legenda: [?] = decisão em aberto | [FUTURO] = fica para depois
+==================================
+
+1) OBJETIVO
+  Desenhar a cena 3D (bonecos e casas em glTF/GLB) com visual de anime, em
+  tempo real, na GPU. O que se vê no preview é o que vai para o vídeo:
+  não existe etapa de conversão (SVG, vetorização) entre os dois.
+  O módulo recebe malhas + animação + parâmetros e devolve uma imagem
+  estilizada. Ele NÃO conhece timeline nem gravação.
+
+2) POR QUE NA GPU E NÃO SVG
+  • Converter cada quadro em SVG é trabalho de CPU repetido 24x por segundo
+    de vídeo, e o resultado visual é quase o mesmo de um shader toon.
+  • Sem juntar triângulos: 1 path por triângulo (30.000 paths por boneco).
+    Juntando: o arquivo melhora, mas a velocidade não.
+  • A GPU desenha esses mesmos triângulos em menos de 1 ms.
+  • SVG fica só para elementos estáticos (fundos, arte-chave, logos).
+
+3) PASSES (em ordem)
+  1. Geometria toon   → desenha as malhas com a luz em faixas.
+  2. Contorno         → casco invertido (simples) ou borda por
+                        profundidade + normal (linhas mais limpas).
+  3. Pós-processo     → posterização, granulado, bloom suave, correção
+                        de cor, halftone opcional.
+  4. Saída            → tela (preview) ou readback (gravação).
+
+4) SHADER TOON (núcleo)
+  A luz é quantizada em poucas faixas (luz / meio / sombra):
+
+    float ndl   = dot(normalize(normal), normalize(-luzDir));
+    float t     = ndl * 0.5 + 0.5;                  // 0..1
+    float faixa = floor(t * faixas) / (faixas - 1.0);
+    vec3  cor   = mix(corSombra, corLuz, clamp(faixa, 0.0, 1.0)) * corBase;
+
+  Alternativa melhor para o designer: TEXTURA RAMPA (1D) por material.
+  A luz escolhe a posição na rampa; o look muda sem mexer no código.
+  É o mesmo princípio das faixas luz/meio/sombra do rascunho do SVG.
+
+5) CONTORNO
+  a) Casco invertido (começar por este):
+     segundo draw da malha, descartando a face da frente (cull front) e
+     empurrando os vértices ao longo da normal. Espessura = parâmetro.
+  b) Detecção de borda (se precisar de linhas mais limpas):
+     pós-processo sobre os buffers de profundidade e normal.
+  Observação: normais suaves ajudam o contorno; normais duras deixam o
+  toon facetado (resolver no modelo ou com normais pré-calculadas).
+
+6) PARÂMETROS (nada fixo no código)
+  faixas                 ← 2 ou 3 [?]
+  cor_luz, cor_sombra    ← ou rampa por material
+  sol.direcao, sol.cor
+  contorno.espessura, contorno.cor
+  filtros                ← liga/desliga e valores (posterização, granulado,
+                           bloom, halftone, correção de cor)
+  Tudo guardado no ARQUIVO DE CENA (JSON ou RON), junto com a lista de
+  assets e as trilhas da timeline. Painéis 2D (sliders) alteram esses
+  valores ao vivo.
+
+7) GRAVAÇÃO (como o módulo se liga)
+  • Timeline em PASSO FIXO (1/24 ou 1/30 s por quadro), não pelo relógio.
+  • Cada quadro: render → readback GPU→CPU → pipe para o ffmpeg.
+  • Antisserrilhado: MSAA ou supersampling (renderiza maior e reduz).
+  • Plano B: salvar sequência de PNGs para refazer só os quadros com erro.
+  • O render target tem o MESMO formato no preview e na gravação.
+  • Animação "em dois" (pose a cada 2 quadros = 12 poses/s) dá ritmo de
+    anime e reduz o trabalho de ajuste.
+
+8) TECNOLOGIA
+  • Shaders em GLSL ou Slang, compilados para SPIR-V (glslc ou shaderc).
+  • Recarregar shader sem reiniciar a engine (ajuda muito a acertar o look).
+  • Rust. Fronteira da biblioteca dinâmica em C (Rust não tem ABI estável):
+
+      #[repr(C)]
+      pub struct ParamsToon {
+          pub faixas: u32,
+          pub cor_luz: [f32; 3],
+          pub cor_sombra: [f32; 3],
+      }
+      #[no_mangle]
+      pub extern "C" fn toon_aplicar(p: *const ParamsToon) { /* ... */ }
+
+  • Ligação com a engine: dlopen/dlsym (mesmo padrão do
+    libwolfstorm_gltf.so).
+
+9) LIMITES
+  • O visual fica limitado ao que o shader faz. Iluminação global e
+    sombras muito suaves de render offline só vêm com o Blender
+    (reservar para planos especiais: abertura, cenas de destaque).
+  • Pré-requisito: 3D de verdade na engine (câmera em perspectiva e
+    buffer de profundidade). Hoje o glTF desenha dentro da área 2D.
+
+10) ORDEM DE TRABALHO SUGERIDA
+  1. Passe 1 só: um boneco com 3 faixas de luz (valida se o visual agrada).
+  2. Rampa de luz por material.
+  3. Contorno por casco invertido.
+  4. Pós-processo (posterização, granulado, bloom).
+  5. Painéis 2D com sliders ligados aos parâmetros.
+  6. Gravação em passo fixo + ffmpeg.
+  7. [FUTURO] Contorno por detecção de borda, halftone, scripts.
+  Encaixa na fase 5 do plano, mas vale ADIANTAR logo depois do 3D real
+  e do buffer de profundidade: ver o boneco em toon cedo ajuda a validar
+  o resto.
+
+11) DECISÕES EM ABERTO
+  [?] Número padrão de faixas (2 ou 3) e valores de cor.
+  [?] Contorno: casco invertido basta ou precisa de detecção de borda?
+  [?] GLSL ou Slang.
+  [?] Os programas simples (scripts) serão só seus ou de outras pessoas?
+      Se forem de outras, a linguagem de script (rhai ou Lua) vira prioridade.
+  [?] Gravar em tempo real ou montar a timeline e renderizar depois.

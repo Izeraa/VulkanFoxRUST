@@ -1,0 +1,839 @@
+
+#![allow(dead_code)]
+
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+// ================================================================
+// 🐾 CONEXÕES — cada pasta responde pelo seu arquivo de conexão
+// ================================================================
+
+#[path = "WolfStorm/ConexãoWolfStorm.rs"]
+mod conexao_wolfstorm;
+#[path = "FoxHat/ConexãoFoxHat.rs"]
+mod conexao_foxhat;
+#[path = "Hamster/ConexãoHamster.rs"]
+mod conexao_hamster;
+#[path = "Creator/DogRock/ConexãoDogRock.rs"]
+mod conexao_dogrock;
+#[path = "Creator/BatGalaxy/ConexãoBatGalaxy.rs"]
+mod conexao_batgalaxy;
+#[path = "Creator/GLSL/ConexãoGLSL.rs"]
+mod conexao_glsl;
+#[path = "Creator/GLTF/ConexãoGLTF.rs"]
+mod conexao_gltf;
+#[path = "Creator/UFBX/ConexãoUFBX.rs"]
+mod conexao_ufbx;
+#[path = "Creator/Blender/ConexãoBlender.rs"]
+mod conexao_blender;
+#[path = "Libraries/ConexãoLibraries.rs"]
+mod conexao_libraries;
+#[path = "Libraries/EternalLibraries/ConexãoEternalLibraries.rs"]
+mod conexao_eternal_libraries;
+
+// ============================================================
+// Squirrel UI Build System — VulkanFox
+// ============================================================
+
+const MENU: &str = r#"
+═══════════════════════════════════════════════════════
+🦊 Squirrel UI Build System — VulkanFox
+═══════════════════════════════════════════════════════
+OUTPUTS (linha de ativação enviada ao Hamster)
+
+1) 🖼  2D      Squirrel UI 2D — escolher fonte WolfStorm .rs
+Layers 151-200    2D_Activate()    → Output/2D
+
+2) 📱 1D      MiniApp
+Layers 201-201    1D_Activate()    → Output/1D
+
+3) 💡 9L      LightApps
+Layers 202-210    9L_Activate()    → Output/9L
+
+4) 🎮 3D      Games 3D
+Layers 1-150      3D_Activate()    → Output/3D
+
+5) 🏗 3DMAX   Edição 3D (200L)
+Layers 1-200      200L_Activate()  → Output/3DMAX
+
+UTILITÁRIOS
+
+6) 🔧 Compilar TUDO (5 modos)
+7) 🐿 Runtime da Squirrel UI (Hamster)
+8) ▶ Executar um modo
+9) 🧹 Limpar Output/
+10) 📁 Listar outputs
+11) 🎨 WolfStormGLSL (presets SPIR-V)
+12) ➕ Nova Screen em um modo
+
+DSL
+
+16) 🐺 WolfStorm — escolher .c e gerar .txt
+17) 🐾 Ping — testar conexão
+
+0) Sair
+═══════════════════════════════════════════════════════
+Logs: build.log
+Também aceita: build_tool.bin 2D | 6 | 8 1D
+"#;
+
+// ============================================================
+// Log — build.log
+// Todo erro grande vai para o arquivo, não para o terminal (nem para o syslog).
+// O arquivo é zerado a cada execução e tem limite de tamanho.
+// ============================================================
+
+const LOG_ARQUIVO: &str = "build.log";
+/// Tamanho máximo do build.log por execução
+const LOG_MAX_BYTES: usize = 5 * 1024 * 1024;
+/// Máximo de linhas gravadas por mensagem
+const LOG_MAX_LINHAS: usize = 200;
+/// Máximo de caracteres por linha
+const LOG_MAX_COLUNAS: usize = 500;
+/// Linhas de detalhe mostradas no terminal (o resto fica só no arquivo)
+const TERMINAL_MAX_LINHAS: usize = 5;
+
+static LOG_BYTES: AtomicUsize = AtomicUsize::new(0);
+static LOG_CHEIO: AtomicBool = AtomicBool::new(false);
+
+/// Zera o build.log (chamar uma vez, no início do programa)
+fn init_log() {
+    LOG_BYTES.store(0, Ordering::Relaxed);
+    LOG_CHEIO.store(false, Ordering::Relaxed);
+    if let Ok(mut f) = OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .open(LOG_ARQUIVO)
+    {
+        let _ = writeln!(f, "🦊 Squirrel UI Build System — log iniciado");
+    }
+}
+
+/// Corta a mensagem em número de linhas e de colunas
+fn limitar(msg: &str) -> String {
+    let total = msg.lines().count();
+    let mut saida = String::new();
+    for linha in msg.lines().take(LOG_MAX_LINHAS) {
+        if linha.chars().count() > LOG_MAX_COLUNAS {
+            saida.extend(linha.chars().take(LOG_MAX_COLUNAS));
+            saida.push_str(" […]");
+        } else {
+            saida.push_str(linha);
+        }
+        saida.push('\n');
+    }
+    if total > LOG_MAX_LINHAS {
+        saida.push_str(&format!(
+            "[…] {} linha(s) omitida(s)\n",
+            total - LOG_MAX_LINHAS
+        ));
+    }
+    saida
+}
+
+/// Grava no build.log, respeitando os limites. Nunca grava depois de cheio.
+fn log_write(msg: &str) {
+    if LOG_CHEIO.load(Ordering::Relaxed) {
+        return;
+    }
+    let texto = limitar(msg);
+    if texto.is_empty() {
+        return;
+    }
+    let bytes = LOG_BYTES.load(Ordering::Relaxed);
+    let (texto, cheio) = if bytes + texto.len() > LOG_MAX_BYTES {
+        (
+            format!(
+                "[!] build.log atingiu o limite de {} MB; o restante não será gravado\n",
+                LOG_MAX_BYTES / (1024 * 1024)
+            ),
+            true,
+        )
+    } else {
+        (texto, false)
+    };
+    if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(LOG_ARQUIVO) {
+        if f.write_all(texto.as_bytes()).is_ok() {
+            LOG_BYTES.fetch_add(texto.len(), Ordering::Relaxed);
+        }
+    }
+    if cheio {
+        LOG_CHEIO.store(true, Ordering::Relaxed);
+    }
+}
+
+fn info(msg: impl AsRef<str>) {
+    println!("[✓] {}", msg.as_ref());
+    log_write(&format!("[✓] {}", msg.as_ref()));
+}
+
+fn warn(msg: impl AsRef<str>) {
+    println!("[!] {}", msg.as_ref());
+    log_write(&format!("[!] {}", msg.as_ref()));
+}
+
+fn err(msg: impl AsRef<str>) {
+    println!("[✗] {}", msg.as_ref());
+    log_write(&format!("[✗] {}", msg.as_ref()));
+}
+
+fn log(msg: impl AsRef<str>) {
+    println!("[i] {}", msg.as_ref());
+    log_write(&format!("[i] {}", msg.as_ref()));
+}
+
+/// Erro com saída longa (ex.: stderr do gcc): o terminal mostra só o começo,
+/// e o build.log guarda o texto (limitado).
+fn err_com_detalhes(titulo: &str, detalhes: &str) {
+    err(titulo);
+    let total = detalhes.lines().count();
+    for linha in detalhes.lines().take(TERMINAL_MAX_LINHAS) {
+        let curta: String = linha.chars().take(LOG_MAX_COLUNAS).collect();
+        println!("    {}", curta);
+    }
+    if total > TERMINAL_MAX_LINHAS {
+        println!(
+            "    […] {} linha(s) a mais — veja {}",
+            total - TERMINAL_MAX_LINHAS,
+            LOG_ARQUIVO
+        );
+    }
+    log_write(detalhes);
+}
+
+// ============================================================
+// Entrada do terminal
+// ============================================================
+
+fn ler_entrada(mensagem: &str) -> String {
+    print!("{}", mensagem);
+    io::stdout().flush().unwrap();
+
+    let mut entrada = String::new();
+
+    io::stdin()
+    .read_line(&mut entrada)
+    .expect("Erro ao ler entrada");
+
+    entrada.trim().to_string()
+}
+
+// ============================================================
+// Selecionar arquivo — função reutilizável pelo menu
+// ============================================================
+
+fn selecionar_arquivo(
+    diretorio: &Path,
+    extensao: Option<&str>,
+) -> Option<PathBuf> {
+    let mut arquivos = Vec::new();
+
+    let entradas = match fs::read_dir(diretorio) {
+        Ok(entradas) => entradas,
+        Err(erro) => {
+            err(format!("Erro ao listar arquivos: {}", erro));
+            return None;
+        }
+    };
+
+    for entrada in entradas {
+        let entrada = match entrada {
+            Ok(entrada) => entrada,
+            Err(erro) => {
+                err(format!("Erro ao acessar entrada: {}", erro));
+                continue;
+            }
+        };
+
+        let caminho = entrada.path();
+
+        if !caminho.is_file() {
+            continue;
+        }
+
+        if let Some(extensao) = extensao {
+            let corresponde = caminho
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .map(|ext| ext.eq_ignore_ascii_case(extensao))
+                .unwrap_or(false);
+
+            if !corresponde {
+                continue;
+            }
+        }
+
+        arquivos.push(caminho);
+    }
+
+    arquivos.sort();
+
+    if arquivos.is_empty() {
+        println!("Nenhum arquivo encontrado.");
+        return None;
+    }
+
+    println!("\nARQUIVOS DISPONÍVEIS\n");
+
+    for (indice, arquivo) in arquivos.iter().enumerate() {
+        let nome = arquivo
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy();
+
+        println!("[{}] {} ({})", indice + 1, nome, arquivo.display());
+    }
+
+    loop {
+        let entrada = ler_entrada("\nEscolha um arquivo (0 para voltar): ");
+
+        let numero: usize = match entrada.parse() {
+            Ok(numero) => numero,
+            Err(_) => {
+                println!("Digite um número válido.");
+                continue;
+            }
+        };
+
+        if numero == 0 {
+            return None;
+        }
+
+        if numero <= arquivos.len() {
+            let arquivo = arquivos[numero - 1].clone();
+
+            println!("\nArquivo selecionado: {}\n", arquivo.display());
+
+            return Some(arquivo);
+        }
+
+        println!("Opção inválida.");
+    }
+}
+
+// ============================================================
+// Funções de compilação
+// ============================================================
+
+/// Resolve a raiz do projeto sem depender do diretório usado para iniciar o Build.
+fn raiz_projeto() -> PathBuf {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let raiz_valida = |p: &Path| p.join("WolfStorm/Examples").is_dir() && p.join("Build.rs").is_file();
+    if let Some(p) = cwd.ancestors().find(|p| raiz_valida(p)) { return p.to_path_buf(); }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(p) = exe.ancestors().find(|p| raiz_valida(p)) { return p.to_path_buf(); }
+    }
+    cwd
+}
+
+/// Compila a entrada binária da Squirrel. Um erro aqui é registrado pelo chamador;
+/// não impede as etapas independentes de geração e empacotamento da UI.
+fn compilar_squirrel(root: &Path) -> Option<PathBuf> {
+    let manifest = root.join("Hamster/Cargo.toml");
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("Output/.stage/cargo-target"));
+    let output = match Command::new("cargo")
+        .current_dir(root)
+        .arg("build")
+        .arg("--release")
+        .arg("--manifest-path")
+        .arg(&manifest)
+        .arg("--bin")
+        .arg("squirrel")
+        .env("CARGO_TARGET_DIR", &target_dir)
+        .output()
+    {
+        Ok(output) => output,
+        Err(error) => {
+            err(format!("não consegui iniciar Cargo para compilar squirrel: {error}"));
+            return None;
+        }
+    };
+    if !output.status.success() {
+        err_com_detalhes(
+            "falha ao compilar o executável squirrel",
+            &String::from_utf8_lossy(&output.stderr),
+        );
+        return None;
+    }
+    let executable = target_dir.join("release/squirrel");
+    if !executable.is_file() {
+        err(format!("Cargo terminou, mas não encontrei {}", executable.display()));
+        return None;
+    }
+    info("executável squirrel compilado (release)");
+    Some(executable)
+}
+
+/// Extrai apenas a seção de eventos do arquivo Wayland entregue pelo WolfStorm.
+fn extrair_eventos_wayland(texto: &str) -> String {
+    let mut ativo = false;
+    let mut eventos = Vec::new();
+    for linha in texto.lines() {
+        let secao = linha.trim();
+        if secao.starts_with('[') && secao.ends_with(']') {
+            ativo = secao.eq_ignore_ascii_case("[EVENTS]");
+            continue;
+        }
+        if ativo && !secao.is_empty() && !secao.starts_with('#') {
+            eventos.push(secao.to_string());
+        }
+    }
+    eventos.join("\n")
+}
+
+/// Compila os backends ABI usados pela Screen 0. Cada falha é isolada e logada.
+fn preparar_backends_2d(root: &Path, destino: &Path, frontend_wayland: Option<&Path>) {
+    let backend_comum = destino.join("Libraries/BackEnd");
+    let backend_screen = destino.join("Screen/0/BackEnd");
+    if let Err(e) = fs::create_dir_all(&backend_comum).and_then(|_| fs::create_dir_all(&backend_screen)) {
+        err(format!("não consegui preparar as pastas dos backends: {e}"));
+        return;
+    }
+    for antigo in ["TurtleBackend.bin", "HareBackend.bin"] {
+        if let Err(e) = fs::remove_file(backend_screen.join(antigo)) {
+            if e.kind() != io::ErrorKind::NotFound {
+                warn(format!("não consegui remover cópia antiga de Screen/0/BackEnd/{antigo}: {e}"));
+            }
+        }
+    }
+
+    let turtle_src = root.join("Libraries/Backend/Turtle/TurtleBackend.rs");
+    if turtle_src.is_file() {
+        let output = Command::new("rustc")
+            .current_dir(root).arg("--edition=2021").arg("--crate-type=cdylib")
+            .arg(&turtle_src).arg("-o").arg(backend_comum.join("TurtleBackend.bin")).output();
+        match output {
+            Ok(o) if o.status.success() => info("TurtleBackend compilado para Libraries/BackEnd"),
+            Ok(o) => err_com_detalhes("falha ao compilar TurtleBackend", &String::from_utf8_lossy(&o.stderr)),
+            Err(e) => err(format!("não consegui iniciar rustc para TurtleBackend: {e}")),
+        }
+    } else {
+        warn("fonte TurtleBackend.rs ausente; seguindo sem TurtleBackend");
+    }
+
+    let hare_src = root.join("Libraries/Backend/Hare/HareBackend.rs");
+    if hare_src.is_file() {
+        let output = Command::new("rustc")
+            .current_dir(root).arg("--edition=2021").arg("--crate-type=cdylib")
+            .arg(&hare_src).arg("-o").arg(backend_comum.join("HareBackend.bin")).output();
+        match output {
+            Ok(o) if o.status.success() => info("HareBackend compilado para Libraries/BackEnd"),
+            Ok(o) => err_com_detalhes("falha ao compilar HareBackend", &String::from_utf8_lossy(&o.stderr)),
+            Err(e) => err(format!("não consegui iniciar rustc para HareBackend: {e}")),
+        }
+    } else {
+        warn("fonte HareBackend.rs ausente; seguindo sem HareBackend");
+    }
+
+    let eventos = frontend_wayland
+        .and_then(|p| fs::read_to_string(p).ok())
+        .map(|s| extrair_eventos_wayland(&s))
+        .unwrap_or_default();
+    let eventos_path = backend_screen.join("BatGalaxy.events.txt");
+    if let Err(e) = fs::write(&eventos_path, &eventos) {
+        err(format!("não consegui gravar {}: {e}", eventos_path.display()));
+    }
+    let entradas: Vec<(String, String, String)> = eventos.lines().filter_map(|linha| {
+        let (chave, acao) = linha.split_once('=')?;
+        let (id, evento) = chave.rsplit_once('.')?;
+        Some((id.trim().to_owned(), evento.trim().to_owned(), acao.trim().to_owned()))
+    }).collect();
+    let quantidade = entradas.len();
+    let fonte = backend_screen.join("BatGalaxy.rs");
+    if let Err(e) = fs::write(&fonte, conexao_batgalaxy::fonte_backend(0, &entradas)) {
+        err(format!("não consegui gerar BatGalaxy.rs: {e}"));
+    } else {
+        let output = Command::new("rustc").current_dir(root)
+            .arg("--edition=2021").arg("--crate-type=cdylib").arg(&fonte)
+            .arg("-o").arg(backend_screen.join("BatGalaxy.bin")).output();
+        match output {
+            Ok(o) if o.status.success() => info(format!("BatGalaxy da Screen 0 compilado ({} handlers declarados)", quantidade)),
+            Ok(o) => err_com_detalhes("falha ao compilar BatGalaxy", &String::from_utf8_lossy(&o.stderr)),
+            Err(e) => err(format!("não consegui iniciar rustc para BatGalaxy: {e}")),
+        }
+    }
+}
+
+fn compilar_2d() {
+    let root = raiz_projeto();
+    let exemplos = root.join("WolfStorm/Examples");
+    let Some(fonte) = selecionar_arquivo(&exemplos, Some("rs")) else {
+        warn(format!("nenhuma fonte WolfStorm escolhida em {}; build 2D cancelado", exemplos.display()));
+        return;
+    };
+    log(format!("Compilando fonte WolfStorm 2D: {}", fonte.display()));
+    let stage = root.join("Output/.stage");
+    let gerador = stage.join("wolfstorm_calculadora");
+    let arquivos = stage.join("calculadora");
+    let destino = root.join("Output/2D");
+
+    if let Err(e) = fs::create_dir_all(&stage) {
+        err(format!("não consegui criar staging {}: {}", stage.display(), e));
+        return;
+    }
+    let compilacao = Command::new("rustc")
+        .current_dir(&root)
+        .arg("--edition=2021")
+        .arg(&fonte)
+        .arg("-o")
+        .arg(&gerador)
+        .output();
+    let gerador_ok = match compilacao {
+        Ok(output) if output.status.success() => {
+            info("exemplo WolfStorm compilado");
+            true
+        }
+        Ok(output) => {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            err_com_detalhes("falha ao compilar o exemplo WolfStorm", &stderr);
+            false
+        }
+        Err(e) => {
+            err(format!("não consegui iniciar rustc: {}", e));
+            false
+        }
+    };
+
+    let frontends_ok = if gerador_ok {
+        let _ = fs::remove_dir_all(&arquivos);
+        let geracao = Command::new(&gerador).arg(&arquivos).output();
+        match geracao {
+            Ok(output) if output.status.success() => {
+                info(String::from_utf8_lossy(&output.stdout).trim().to_owned());
+                true
+            }
+            Ok(output) => {
+                err_com_detalhes("WolfStorm não conseguiu gerar os frontends", &String::from_utf8_lossy(&output.stderr));
+                false
+            }
+            Err(e) => {
+                err(format!("não consegui executar o gerador WolfStorm: {}", e));
+                false
+            }
+        }
+    } else {
+        warn("etapa de geração WolfStorm ignorada porque a compilação do exemplo falhou");
+        false
+    };
+
+    // Compilar o runtime não depende da geração do frontend. O build ainda segue
+    // para preparar os demais recursos mesmo se Cargo falhar.
+    let squirrel = compilar_squirrel(&root);
+    match conexao_glsl::ensure_compiled(&root) {
+        Ok(gerados) if gerados.is_empty() => info("SPIR-V existente reutilizado pela conexão GLSL"),
+        Ok(gerados) => info(format!("conexão GLSL gerou {} conjunto(s) de shaders", gerados.len())),
+        Err(e) => err(format!("conexão GLSL: {}; seguindo com os artefatos disponíveis", e)),
+    }
+
+    let frontends_ok = frontends_ok
+        && arquivos.join("FrontEnd_Vulkan.txt").is_file()
+        && arquivos.join("FrontEnd_Wayland.txt").is_file();
+    if !frontends_ok {
+        err("o gerador não entregou os dois arquivos de frontend");
+    }
+
+    let frontend_wayland = frontends_ok.then(|| arquivos.join("FrontEnd_Wayland.txt"));
+    preparar_backends_2d(&root, &destino, frontend_wayland.as_deref());
+
+    let conf = "mode=2d\nactivate=2D\nactivation_call=2D_Activate()\nlayer_min=151\nlayer_max=200\nlayout=libraries\nui_tier=standard\nunits=vw,vh\n";
+    let diretorios_frontend = [
+        destino.join("Libraries/FrontEnd"),
+        destino.join("Screen/0/FrontEnd"),
+    ];
+    for frontend in &diretorios_frontend {
+        if let Err(e) = fs::create_dir_all(frontend.join("shaders/presets")) {
+            err(format!("não consegui preparar {}: {}", frontend.display(), e));
+            continue;
+        }
+        if frontends_ok {
+            for nome in ["FrontEnd_Vulkan.txt", "FrontEnd_Wayland.txt"] {
+                if let Err(e) = fs::copy(arquivos.join(nome), frontend.join(nome)) {
+                    err(format!("falha publicando {}: {}", nome, e));
+                }
+            }
+        }
+
+        // O projeto GLSL já mantém estes SPIR-V compilados. O pós-build precisa
+        // entregá-los junto da interface; criar apenas as pastas deixa a UI sem shaders.
+        for shader in conexao_glsl::SHADERS {
+            let source = root.join(conexao_glsl::PASTA).join(shader.compiled);
+            let target = frontend.join("shaders").join(shader.packaged);
+            if !source.is_file() {
+                warn(format!("SPIR-V ausente para a fonte {}: {}", shader.source, source.display()));
+                continue;
+            }
+            if let Some(parent) = target.parent() {
+                if let Err(e) = fs::create_dir_all(parent) {
+                    err(format!("não consegui preparar pasta de shader {}: {}", parent.display(), e));
+                    continue;
+                }
+            }
+            if let Err(e) = fs::copy(&source, &target) {
+                err(format!("não consegui copiar shader {}: {}", source.display(), e));
+            } else {
+                info(format!("shader empacotado: {}", target.strip_prefix(&destino).unwrap_or(&target).display()));
+            }
+        }
+    }
+    publicar_modelos(&root, &destino);
+    if let Err(e) = fs::create_dir_all(destino.join("Libraries/conf")) {
+        err(format!("não consegui preparar Libraries/conf: {}", e));
+    } else if let Err(e) = fs::write(destino.join("Libraries/conf/mode.conf"), conf) {
+        err(format!("falha gravando mode.conf: {}", e));
+    }
+    if let Err(e) = fs::create_dir_all(destino.join("Screen/0/BackEnd")) {
+        err(format!("não consegui preparar Screen/0/BackEnd: {}", e));
+    }
+    if let Some(executable) = squirrel {
+        let final_path = destino.join("squirrel");
+        let staged_path = destino.join(".squirrel.next");
+        match fs::copy(&executable, &staged_path) {
+            Err(e) => err(format!("falha preparando squirrel para publicação: {}", e)),
+            Ok(_) => match fs::rename(&staged_path, &final_path) {
+                Ok(()) => info(format!("executável publicado em {}", final_path.display())),
+                Err(e) => err(format!("falha publicando squirrel: {}", e)),
+            },
+        }
+    } else {
+        warn("squirrel não foi empacotado; as outras etapas do modo 2D foram mantidas");
+    }
+    if frontends_ok {
+        info(format!("frontends 2D publicados em Libraries/FrontEnd e Screen/0/FrontEnd; ativação Hamster: 2D_Activate() (Layers 151–200) — {}", destino.display()));
+    } else {
+        warn("Output/2D ficou parcial: continuei a montagem, mas os frontends não foram gerados");
+    }
+}
+
+/// Copia uma árvore de arquivos (subpastas inclusive), sem abortar em erro.
+fn copiar_arvore(origem: &Path, destino: &Path, rotulo: &str) {
+    let entradas = match fs::read_dir(origem) {
+        Ok(e) => e,
+        Err(e) => {
+            warn(format!("não consegui ler {} ({}): {e}", origem.display(), rotulo));
+            return;
+        }
+    };
+    if let Err(e) = fs::create_dir_all(destino) {
+        err(format!("não consegui criar {}: {e}", destino.display()));
+        return;
+    }
+    for entrada in entradas.flatten() {
+        let de = entrada.path();
+        let para = destino.join(entrada.file_name());
+        match entrada.file_type() {
+            Ok(tipo) if tipo.is_dir() => copiar_arvore(&de, &para, rotulo),
+            Ok(_) => {
+                if let Err(e) = fs::copy(&de, &para) {
+                    warn(format!("falha copiando {} → {}: {e}", de.display(), para.display()));
+                }
+            }
+            Err(e) => warn(format!("não consegui inspecionar {}: {e}", de.display())),
+        }
+    }
+}
+
+/// Publica os assets 3D (Libraries/data/models) junto do executável.
+/// O runtime resolve `asset_file` relativo à raiz do programa, então o caminho
+/// declarado no exemplo é `Libraries/data/models/<arquivo>`.
+fn publicar_modelos(root: &Path, destino: &Path) {
+    let origem = root.join("Libraries/data/models");
+    if !origem.is_dir() {
+        return;
+    }
+    let alvo = destino.join("Libraries/data/models");
+    copiar_arvore(&origem, &alvo, "modelos 3D");
+    info(format!("modelos 3D publicados em {}", alvo.display()));
+}
+
+fn compilar_1d() {
+    log("Compilando MiniApp 1D...");
+    warn("sem exemplo/gerador WolfStorm 1D; Output/1D não foi produzido");
+}fn compilar_9l() {
+    log("Compilando LightApps...");
+    warn("sem exemplo/gerador WolfStorm 9L; Output/9L não foi produzido");
+}
+
+fn compilar_3d() {
+    log("Compilando Games 3D...");
+    warn("sem exemplo/gerador de cena WolfStorm 3D; Output/3D não foi produzido");
+}
+
+fn compilar_3dmax() {
+    log("Compilando modo 3DMAX...");
+    warn("sem exemplo/gerador WolfStorm 3DMAX; Output/3DMAX não foi produzido");
+}
+
+// ============================================================
+// Utilitários
+// ============================================================
+
+fn compilar_tudo() {
+    compilar_2d();
+    compilar_1d();
+    compilar_9l();
+    compilar_3d();
+    compilar_3dmax();
+}
+
+fn executar_runtime() {
+    log("Iniciando Runtime da Squirrel UI (Hamster)...");
+
+    // TODO: iniciar o executável do Hamster
+}
+
+fn executar_modo() {
+    log("Executar um modo selecionado.");
+
+    // TODO: perguntar qual modo executar
+}
+
+fn limpar_output() {
+    log("Limpando diretório Output/");
+
+    // TODO: remover os arquivos de Output/
+}
+
+fn listar_outputs() {
+    log("Listando outputs disponíveis.");
+
+    // TODO: listar arquivos e diretórios de Output/
+}
+
+fn wolfstorm_glsl() {
+    log("WolfStormGLSL — Presets SPIR-V");
+
+    // TODO: selecionar preset e gerar SPIR-V
+}
+
+fn nova_screen() {
+    log("Criar uma nova Screen.");
+
+    // TODO: selecionar modo e criar Screen
+}
+
+fn wolfstorm_dsl() {
+    log("WolfStorm — selecionar arquivo .c para gerar .txt");
+
+    let diretorio = Path::new(".");
+    let arquivo = match selecionar_arquivo(diretorio, Some("c")) {
+        Some(arquivo) => arquivo,
+        None => {
+            warn("Nenhum arquivo .c selecionado.");
+            return;
+        }
+    };
+
+    log(format!("Arquivo: {}", arquivo.display()));
+
+    // TODO:
+    // 1. Executar o parser WolfStorm
+    // 2. Gerar o arquivo .txt
+}
+
+// ============================================================
+// Comunicação — Ping das conexões
+// ============================================================
+
+fn ping() {
+    log("🐾 Enviando ping para todas as conexões...");
+
+    let respostas = [
+        (conexao_wolfstorm::NOME, conexao_wolfstorm::PASTA, conexao_wolfstorm::PAPEL, conexao_wolfstorm::ping()),
+        (conexao_foxhat::NOME, conexao_foxhat::PASTA, conexao_foxhat::PAPEL, conexao_foxhat::ping()),
+        (conexao_hamster::NOME, conexao_hamster::PASTA, conexao_hamster::PAPEL, conexao_hamster::ping()),
+        (conexao_dogrock::NOME, conexao_dogrock::PASTA, conexao_dogrock::PAPEL, conexao_dogrock::ping()),
+        (conexao_batgalaxy::NOME, conexao_batgalaxy::PASTA, conexao_batgalaxy::PAPEL, conexao_batgalaxy::ping()),
+        (conexao_glsl::NOME, conexao_glsl::PASTA, conexao_glsl::PAPEL, conexao_glsl::ping()),
+        (conexao_gltf::NOME, conexao_gltf::PASTA, conexao_gltf::PAPEL, conexao_gltf::ping()),
+        (conexao_ufbx::NOME, conexao_ufbx::PASTA, conexao_ufbx::PAPEL, conexao_ufbx::ping()),
+        (conexao_blender::NOME, conexao_blender::PASTA, conexao_blender::PAPEL, conexao_blender::ping()),
+        (conexao_libraries::NOME, conexao_libraries::PASTA, conexao_libraries::PAPEL, conexao_libraries::ping()),
+        (conexao_eternal_libraries::NOME, conexao_eternal_libraries::PASTA, conexao_eternal_libraries::PAPEL, conexao_eternal_libraries::ping()),
+    ];
+
+    let mut falhas = 0;
+    for (nome, pasta, papel, resposta) in respostas {
+        if resposta == "pong" {
+            info(format!("{} [{}]: {} — pong", nome, pasta, papel));
+        } else {
+            falhas += 1;
+            err(format!("{}: resposta inesperada ({})", nome, resposta));
+        }
+    }
+
+    if falhas == 0 {
+        info(format!("Todas as {} conexões responderam pong.", respostas.len()));
+    } else {
+        warn(format!("{} conexão(ões) não responderam pong.", falhas));
+    }
+}
+
+// ============================================================
+// Menu principal
+// ============================================================
+
+fn menu_principal() {
+    loop {
+        println!("{}", MENU);
+
+        let entrada = ler_entrada("Escolha uma opção: ");
+        log_write(&format!("Opção: {}", entrada));
+
+        match entrada.as_str() {
+            "1" => compilar_2d(),
+            "2" => compilar_1d(),
+            "3" => compilar_9l(),
+            "4" => compilar_3d(),
+            "5" => compilar_3dmax(),
+            "6" => compilar_tudo(),
+            "7" => executar_runtime(),
+            "8" => executar_modo(),
+            "9" => limpar_output(),
+            "10" => listar_outputs(),
+            "11" => wolfstorm_glsl(),
+            "12" => nova_screen(),
+            "16" => wolfstorm_dsl(),
+            "17" => ping(),
+            "0" => {
+                log("Encerrando Squirrel UI Build System.");
+                break;
+            }
+            _ => println!("Opção inválida."),
+        }
+
+        println!();
+        let _ = ler_entrada("Pressione ENTER para continuar...");
+    }
+}
+
+// ============================================================
+// MAIN
+// ============================================================
+
+fn main() {
+    init_log();
+    println!("Squirrel UI Build System — VulkanFox");
+    if let Some(arg) = std::env::args().nth(1) {
+        match arg.to_ascii_uppercase().as_str() {
+            "2D" | "1" => compilar_2d(),
+            "1D" | "2" => compilar_1d(),
+            "9L" | "3" => compilar_9l(),
+            "3D" | "4" => compilar_3d(),
+            "3DMAX" | "5" => compilar_3dmax(),
+            "6" | "ALL" => compilar_tudo(),
+            "17" | "PING" => ping(),
+            _ => {
+                err(format!("argumento desconhecido: {}", arg));
+                println!("Uso: Build.rs [2D|1D|9L|3D|3DMAX|6|17]");
+            }
+        }
+        return;
+    }
+    menu_principal();
+}

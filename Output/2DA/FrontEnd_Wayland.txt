@@ -1,0 +1,19 @@
+# FrontEnd_Wayland.txt — Gerado pelo exemplo WolfStorm
+
+[EVENTS]
+btn_7.onclick=calculadora.clique('7')
+btn_8.onclick=calculadora.clique('8')
+btn_9.onclick=calculadora.clique('9')
+btn_mais.onclick=calculadora.clique('+')
+btn_4.onclick=calculadora.clique('4')
+btn_5.onclick=calculadora.clique('5')
+btn_6.onclick=calculadora.clique('6')
+btn_menos.onclick=calculadora.clique('−')
+btn_1.onclick=calculadora.clique('1')
+btn_2.onclick=calculadora.clique('2')
+btn_3.onclick=calculadora.clique('3')
+btn_igual.onclick=calculadora.clique('=')
+
+[HANDLERS]
+window.onresize=resize_window()
+window.onclose=exit_app()

@@ -1,0 +1,392 @@
+§ 1.00 : 📁 ESTRUTURA ATUAL DO PROJETO
+===========================================================================
+Atualizado em: 2026-11-30
+Gerado a partir do conteúdo real do repositório.
+Versão anterior preservada em:
+  README/historico/estrutura (2026-11-30).txt
+
+Convenções deste documento:
+  [OK]      fonte/artefato usado pelo fluxo principal
+  [PARCIAL] existe, mas não está totalmente conectado
+  [LEGADO]  referência antiga; não participa do build atual
+  [GERADO]  criado por build/cargo; pode ser apagado e recriado
+  [VAZIO]   pasta sem arquivos
+
+Para atualizar: rodar um `find` excluindo target/, .git/, data/ do UFBX,
+Blender/third_party e Output/.stage.
+
+
+§ 2.00 : 🌳 VISÃO GERAL
+---------------------------------------------------------------------------
+1_Wolf Rust/
+├── Build.rs                         [OK]      ferramenta de build (standalone)
+├── Build                            [GERADO]  binário compilado do Build.rs
+├── build.log                        [GERADO]  log da última execução
+├── FrontEnd_Vulkan_formato.txt      [OK]      especificação do formato .txt
+├── Arquivo de texto.txt             [LEGADO]  dump antigo de atributos/notas
+├── VulkanFox_ Ecossistema Linux...  [OK]      imagem de apresentação
+├── .directory                       [LEGADO]  metadado de gerenciador de arquivos
+│
+├── README/                          documentação (esta pasta)
+├── Hamster/                         engine/runtime Rust
+├── WolfStorm/                       DSL/API de UI + exemplos
+├── Creator/                         geradores, presets e importadores
+├── Libraries/                       backends, fontes, dados, headers
+├── Output/                          artefatos de build
+└── work/                            material legado/experimental
+
+
+§ 3.00 : 🐹 Hamster/ — ENGINE
+---------------------------------------------------------------------------
+Hamster/
+├── Cargo.toml                       [OK] crate hamster_engine, bin squirrel
+├── Cargo.lock                       [OK]
+├── lib.rs                           [OK] raiz da biblioteca
+├── main.rs                          [OK] executável squirrel
+├── ConexãoHamster.rs                [OK] manifesto lido pelo Build.rs
+│
+├── HamsterWindow.rs                 [OK] Wayland + Vulkan-blit + loop
+├── HamsterBackendRuntime.rs         [OK] dlopen/ABI dos backends
+├── HamsterPaths.rs                  [OK] caminhos via /proc/self/exe
+├── HamsterParse.rs                  [OK] parser do FrontEnd_Vulkan.txt
+├── HamsterTypes.rs                  [OK] Element, UiState, Tag, Measure
+├── HamsterLayout.rs                 [OK] layout responsivo
+├── HamsterRender.rs                 [OK] ordem, visibilidade, hit-test
+├── HamsterRaster.rs                 [OK] rasterização CPU + fonte 5x7
+├── HamsterLayers.rs                 [PARCIAL] 210 camadas; runtime fixo 2D
+├── HamsterPipeline.rs               [PARCIAL] planejamento; não usado
+├── HamsterInput.rs                  [PARCIAL] foco/eventos; não conectado
+├── HamsterClock.rs                  [PARCIAL] tempo; não usado
+├── HamsterFont.rs                   [PARCIAL] atlas TTF; não conectado
+├── HamsterPng.rs                    [PARCIAL] encoder PNG; usado no preview
+├── HamsterGltf.rs                   [OK] cena, câmera, controles; preview
+├── HamsterVulkan3D.rs               [OK] pipeline 3D Vulkan (cor + depth)
+├── HamsterAssets.rs                 [OK] carrega asset_file dos body3d
+├── HamsterCamera3D.rs               [OK] câmera/matrizes; usado no 3D
+├── HamsterPresets3D.rs              [PARCIAL] presets 3D; não usados
+├── PreviewCena.rs                   [OK] binário preview-cena (PNG headless)
+├── SyntaxHamster.rs                 [LEGADO] utilitário antigo de build
+├── SyntaxWayland.rs                 [LEGADO] utilitário antigo de build
+├── Engine_e_UI.txt                  [LEGADO] notas
+├── Logo_hamster.png                 [OK]      imagem
+└── target/                          [GERADO] ~579 MB (cargo)
+
+Observação: HamsterInput, Clock, Font, Presets3D e Pipeline não são
+referenciados pelo runtime; HamsterPng só é usado pelo binário preview-cena.
+Estão testados isoladamente. O 3D (HamsterAssets/Gltf/Camera3D/Vulkan3D) é
+usado de verdade pelo run().
+
+
+§ 4.00 : 🐺 WolfStorm/ — DSL/API DE UI
+---------------------------------------------------------------------------
+WolfStorm/
+├── ConexãoWolfStorm.rs              [OK] manifesto (entrega a DogRock/BatGalaxy)
+├── WolfStormElements2D.rs           [OK] structs de todos os elementos
+├── WolfStormAttributes2D.rs         [OK] Core, Html, Style, Script
+├── WolfStormSpecialElements.rs      [OK] BodyApi, Fullscreen, FullscreenApi
+├── WolfStormTree2D.rs               [OK] árvore arena (Tree/TreeNode)
+├── WolfStormTranslate2D.rs          [OK] árvore → .txt
+├── WolfStormLayers.rs               [PARCIAL] faixas/modos de camada
+├── DSL_WolfStorm_Logo.png           [OK]
+├── Engine_e_UI.txt                  [LEGADO] notas
+│
+└── Examples/
+    ├── calculadora.rs               [OK] exemplo 2D com onclick
+    ├── cena3d.rs                    [OK] exemplo 3D com viewport glTF
+    └── menu_hamburguer.rs           [OK] exemplo 2D responsivo/sidebar
+
+Observação: não existe parser de linguagem .wolf. Os exemplos são Rust puro.
+
+
+§ 5.00 : 🎨 Creator/ — GERADORES E IMPORTADORES
+---------------------------------------------------------------------------
+Creator/
+├── BatGalaxy/
+│   ├── ConexãoBatGalaxy.rs          [OK] gera a ABI de eventos por Screen
+│   ├── Generators/{Resources,RS,TXT}        [VAZIO]
+│   ├── OpenGL/{2D,3D}                       [VAZIO]
+│   ├── Vulkan/{2D,3D}                       [VAZIO]
+│   └── Wayland/{Input,Surface,Window}       [VAZIO]
+│
+├── DogRock/
+│   ├── ConexãoDogRock.rs            [OK] manifesto dos presets
+│   └── Presets/
+│       ├── Vulkan/2D/
+│       │   ├── mod.rs               [OK] despacho por tipo de elemento
+│       │   ├── Comum.rs             [OK] emissor base + utilidades
+│       │   ├── Button.rs            [OK] preset de botão
+│       │   ├── Slider.rs            [OK] preset de slider
+│       │   ├── DockPanel.rs         [OK] preset de dock
+│       │   ├── BodyApi.rs           [OK] preset de body API
+│       │   ├── Fullscreen.rs        [OK]
+│       │   └── FullscreenApi.rs     [OK]
+│       ├── Generators/{Resources,TXT}       [VAZIO]
+│       ├── OpenGL/{2D,3D}                   [VAZIO]
+│       ├── Vulkan/3D                        [VAZIO]
+│       └── Wayland/{Input,Surface,Window}   [VAZIO]
+│
+├── GLSL/                            crate Cargo wolfstorm_glsl
+│   ├── Cargo.toml                   [OK] naga 0.19 (glsl-in, spv-out)
+│   ├── Cargo.lock
+│   ├── ConexãoGLSL.rs               [OK] catálogo e ensure_compiled
+│   ├── src/{lib,compiler,emitter,validator,main}.rs   [OK]
+│   ├── src/presets/mod.rs           [OK]
+│   ├── shaders/base/{vertex,button.vert}.glsl         [OK]
+│   ├── shaders/presets/{button.vert,button.frag,image.frag,text.frag}.glsl
+│   ├── shaders/3d/{mesh3d.vert,unlit.frag}            [PARCIAL]
+│   ├── output/presets/*.spv         [GERADO] 6 presets
+│   ├── mesh3d.vert.spv, unlit.frag.spv                [GERADO]
+│   ├── presets/, tests/             [VAZIO]
+│   ├── .git/                        [LEGADO] repositório sem commits
+│   └── target/                      [GERADO] ~214 MB
+│
+├── GLTF/                            crate Cargo wolfstorm_gltf (rlib+cdylib)
+│   ├── Cargo.toml                   [OK] crate gltf 1.4
+│   ├── Cargo.lock
+│   ├── ConexãoGLTF.rs               [OK] estado: importa malhas estáticas
+│   ├── README.md
+│   ├── src/lib.rs                   [OK] API Rust import_scene + ABI C
+│   └── target/                      [GERADO] ~126 MB
+│
+├── UFBX/                            [LEGADO/PARCIAL] ufbx vendorizado
+│   ├── ufbx.c, ufbx.h, LICENSE, README.md
+│   ├── ConexãoUFBX.rs               [OK] estado: incompleto
+│   ├── bindgen/, examples/, extra/, misc/, test/, data/
+│   └── .github/, .gitignore, .gitattributes
+│
+├── Blender/                         [PARCIAL] cblend (leitor .blend)
+│   ├── include/*.hpp, source/*.cpp
+│   ├── CMakeLists.txt, CMakePresets.json, Taskfile.yml
+│   ├── tests/, third_party/ (vazios/submódulos)
+│   └── ConexãoBlender.rs
+│
+└── EeagleHeart/                     [VAZIO]
+
+Observação: 3D em Creator é biblioteca/importador; o GLTF é ligado ao
+runtime Hamster via HamsterAssets. Os diretórios OpenGL/Vulkan de editor
+continuam vazios.
+
+
+§ 6.00 : 🦊 FoxHat/
+---------------------------------------------------------------------------
+FoxHat/
+├── ConexãoFoxHat.rs                 [PARCIAL] estado: planejado
+├── DSL_FoxHat_logo.png              [OK]
+└── .directory                       [LEGADO]
+
+Papel previsto: DSL de lógica/backend. Sem implementação no fluxo atual.
+
+
+§ 7.00 : 📚 Libraries/ — RECURSOS E BACKENDS
+---------------------------------------------------------------------------
+Libraries/
+├── ConexãoLibraries.rs              [OK] manifesto
+├── .directory                       [LEGADO]
+│
+├── Backend/
+│   ├── Turtle/
+│   │   ├── TurtleBackend.rs         [OK] backend de arquivos (compilado)
+│   │   ├── TurtleBackend.c/.h       [LEGADO] referência C
+│   │   └── TurtleBackendCLI.c       [LEGADO]
+│   ├── Hare/
+│   │   ├── HareBackend.rs           [OK] Filebox/classes (compilado)
+│   │   └── Nova pasta/              [LEGADO] versões C de Hare
+│   ├── DataRabbits.rs               [PARCIAL] banco texto; não integrado
+│   ├── DataRabbit.h                 [LEGADO/PARCIAL]
+│   ├── datarabbit_arraydynamic.h    [LEGADO]
+│   ├── backend.h, Basic.h, Extras.h,
+│   │   DBHEART.h, EagleHeart.h,
+│   │   Module_ONE/TWO/THREE.h,
+│   │   SyntaxDynamite.h             [LEGADO/PARCIAL] headers de referência
+│   └── Arquivo de texto.txt         [LEGADO]
+│
+├── EternalLibraries/
+│   ├── stb_truetype.h               [PARCIAL] previsto para fontes
+│   ├── xdg-shell-client-protocol.h  [OK] protocolo Wayland
+│   ├── xdg-shell-protocol.c         [OK]
+│   └── ConexãoEternalLibraries.rs   [OK]
+│
+├── Fonts/
+│   ├── Comfortaa-Bold.ttf           [OK] fonte prevista
+│   └── Emoji.ttf                    [OK]
+│
+└── data/
+    ├── models/                      [OK] assets 3D de exemplo
+    │   ├── cubo.gltf                cubo com normais, cores e índices
+    │   ├── cubo_texturizado.gltf    cubo com textura de cor base
+    │   ├── xadrez.png               textura do cubo/coluna
+    │   ├── coluna_animada.gltf      skin + animação (coluna texturizada)
+    │   └── morph.gltf               morph targets com pesos animados
+    ├── rabbit.txt                   [LEGADO/PARCIAL] dados
+    └── juca.sqlite                  [LEGADO] artefato a confirmar
+
+
+§ 8.00 : 📦 Output/ — ARTEFATOS DE BUILD
+---------------------------------------------------------------------------
+Output/
+├── .stage/                          [GERADO] área temporária do Build
+│   ├── wolfstorm_calculadora        binário gerador
+│   ├── calculadora/                 FrontEnd_Vulkan.txt + Wayland
+│   └── cargo-target/                target Cargo do Build (persistente)
+│
+├── preview-cena.png                 [GERADO] saída do binário preview-cena
+│
+├── 2D/                              [GERADO] saída oficial do Build
+│   ├── squirrel                     executável release do runtime
+│   ├── FrontEnd_Vulkan.txt
+│   ├── FrontEnd_Wayland.txt
+│   ├── mode.conf
+│   ├── Libraries/
+│   │   ├── FrontEnd/                .txt + shaders/
+│   │   ├── BackEnd/                 TurtleBackend.bin, HareBackend.bin
+│   │   ├── data/models/             modelos 3D copiados (.gltf/.glb)
+│   │   └── conf/mode.conf
+│   └── Screen/0/
+│       ├── FrontEnd/                .txt + shaders
+│       └── BackEnd/
+│           ├── BatGalaxy.rs
+│           ├── BatGalaxy.bin
+│           └── BatGalaxy.events.txt
+│
+└── 2DA/                             [GERADO] renomeado manualmente de 2D
+    ├── squirrel                     executável do runtime
+    ├── FrontEnd_Vulkan.txt
+    ├── FrontEnd_Wayland.txt
+    ├── mode.conf
+    ├── Libraries/
+    │   ├── FrontEnd/
+    │   │   ├── FrontEnd_Vulkan.txt
+    │   │   ├── FrontEnd_Wayland.txt
+    │   │   └── shaders/
+    │   │       ├── ghost.vert.spv
+    │   │       ├── ghost.frag.spv
+    │   │       ├── ghost.textfrag.spv
+    │   │       ├── mesh3d.vert.spv
+    │   │       ├── unlit.frag.spv
+    │   │       └── presets/*.spv
+    │   ├── BackEnd/
+    │   │   ├── TurtleBackend.bin
+    │   │   └── HareBackend.bin
+    │   └── conf/mode.conf
+    └── Screen/0/
+        ├── FrontEnd/                .txt + shaders
+        └── BackEnd/
+            ├── BatGalaxy.rs
+            ├── BatGalaxy.bin
+            └── BatGalaxy.events.txt
+
+O nome oficial produzido pelo Build.rs é `Output/2D`. A pasta `2DA` é um
+estado local renomeado; não trate como padrão.
+
+Observação sobre shaders: o Build.rs cria `shaders/presets/` nos dois
+diretórios de FrontEnd e copia ali todos os SPIR-V do catálogo. A cópia
+atual em `Output/2DA` foi feita por uma versão anterior e só tem os
+`presets/` em `Screen/0/FrontEnd`; ao rodar `./Build 2D` de novo, ambos
+ficam completos.
+
+Não gerados hoje: Screen/1, Libraries/fonts, Filebox, Music, VulkanFox.bin.
+
+
+§ 9.00 : 🗂️ README/ — DOCUMENTAÇÃO
+---------------------------------------------------------------------------
+README/
+├── 01 - Arquitetura.txt             [OK] arquitetura atual
+├── 02 - Contexto para IA.txt        [OK] referência operacional para agentes
+├── 03 - Guia de Código (Humanos).txt[OK] tutorial de programação
+├── estrutura.txt                    [OK] este arquivo
+├── historico/
+│   ├── 01 - Arquitetura (2026-11-30).txt   versão anterior
+│   └── estrutura (2026-11-30).txt          versão anterior
+├── Nova pasta/                      [LEGADO] header com nome corrompido
+├── Arquivo de texto.txt             [LEGADO]
+├── Arquivo de textosxasaxasx.txt    [LEGADO] glossário PT/EN
+└── asxsax                           [LEGADO] tabela de comandos DataRabbit
+
+
+§ 10.00 : 🧪 work/ — MATERIAL LEGADO E EXPERIMENTAL
+---------------------------------------------------------------------------
+work/
+├── calculadora-gen                  [GERADO] gerador antigo
+├── old-engine/                      [LEGADO] engine em C (Hamster_*.c/.h)
+├── old-rust-engine/                 [LEGADO] protótipos Wayland/Vulkan
+└── preview-calculadora/             [LEGADO] FrontEnd de teste
+
+Não participa do build. Candidato a arquivamento/remoção.
+
+
+§ 11.00 : 📄 ARQUIVOS SOLTOS NA RAIZ
+---------------------------------------------------------------------------
+Build.rs                   ferramenta de build; compilar com rustc
+Build                      binário compilado (pode estar defasado)
+build.log                  log da última execução
+build.log                  (limite de 5 MB; zerado a cada build)
+FrontEnd_Vulkan_formato.txt especificação do formato consumido pelo Hamster
+Arquivo de texto.txt       dump antigo de atributos (não é documentação viva)
+Screen_New/                [VAZIO]
+.directory                 [LEGADO] metadado KDE
+
+
+§ 12.00 : 💾 TAMANHOS E SAÚDE DO REPOSITÓRIO
+---------------------------------------------------------------------------
+Medido em 2026-11-30 (aprox.):
+  Hamster/            582 MB   (579 MB de target/)
+  Creator/GLSL/       214 MB   (target/)
+  Creator/GLTF/       126 MB   (target/)
+  Creator/UFBX/        68 MB   (vendor + dados de teste)
+  Output/              63 MB
+  work/                11 MB
+  Build                10 MB
+  WolfStorm/          2,3 MB
+  FoxHat/             1,7 MB
+  Libraries/          1,1 MB
+
+Total do projeto: ~1,1 GB em btrfs com ~9,4 GB livres (80% de uso).
+Ações recomendadas:
+  • apagar/regerar targets e Output/ antes de publicar;
+  • adicionar .gitignore para target/, Output/, work/, Build;
+  • remover .git vazio de Creator/GLSL;
+  • decidir o destino de work/ e das pastas vazias.
+
+
+§ 13.00 : ✅ ESSENCIAL x DESCARTÁVEL
+---------------------------------------------------------------------------
+ESSENCIAL PARA O BUILD 2D:
+  Build.rs
+  WolfStorm/*.rs + WolfStorm/Examples/*.rs
+  Creator/DogRock/Presets/Vulkan/2D/*
+  Creator/GLSL (Cargo.toml, src/, shaders/, output/)
+  Hamster/*.rs + Cargo.toml
+  Libraries/Backend/Turtle/TurtleBackend.rs
+  Libraries/Backend/Hare/HareBackend.rs
+  Libraries/EternalLibraries/*
+
+NECESSÁRIO PARA O RUNTIME:
+  Output/2D/squirrel
+  Output/2D/Libraries/FrontEnd/* (txt + shaders)
+  Output/2D/Libraries/BackEnd/*.bin
+  Output/2D/Screen/0/BackEnd/*.bin
+  Output/2D/Libraries/conf/mode.conf
+
+PODE SER ARQUIVADO:
+  work/, Output/.stage, Output/2DA, Build, *.target, .directory,
+  Creator/GLSL/.git, Libraries/Backend/*.c antigos, "Nova pasta".
+
+
+§ 14.00 : 🔄 COMO REGERAR ESTA ESTRUTURA
+---------------------------------------------------------------------------
+Exemplo de comando (Linux), a partir da raiz:
+
+  find . \
+    -path './Hamster/target' -prune -o \
+    -path './Creator/GLSL/target' -prune -o \
+    -path './Creator/GLTF/target' -prune -o \
+    -path './Creator/UFBX/data' -prune -o \
+    -path './Creator/UFBX/test' -prune -o \
+    -path './Creator/UFBX/misc' -prune -o \
+    -path './Creator/GLSL/.git' -prune -o \
+    -path './Output/.stage' -prune -o \
+    -path './work' -prune -o \
+    -print | sort
+
+Depois, atualizar as anotações [OK]/[PARCIAL]/[LEGADO]/[GERADO] conforme o
+código.

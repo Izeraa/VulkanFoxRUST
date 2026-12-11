@@ -1,0 +1,15 @@
+[package]
+name = "wolfstorm_gltf"
+version = "0.1.0"
+edition = "2021"
+description = "glTF 2.0 and GLB importer bridge for VulkanFox"
+license = "MIT"
+
+[lib]
+name = "wolfstorm_gltf"
+# rlib: usado pelo Hamster como biblioteca Rust.
+# cdylib: mantém a ABI C (vfox_gltf_*) para quem carregar por dlopen.
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+gltf = { version = "1.4.1", features = ["import", "utils", "names"] }

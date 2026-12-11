@@ -1,0 +1,139 @@
+ENGINE HAMSTER E UI SQUIRREL — NOTAS GRAVADAS
+=============================================
+Fonte: documentação passada enviada pelo autor (tratada como sugestão, não como regra)
+e decisões tomadas durante a conversa. Onde o texto original era incerto ou
+inconsistente, está marcado com [?].
+
+
+1. FAMÍLIA DE MÓDULOS
+---------------------
+- Hamster ........ família dos módulos da engine
+- squirrel ....... nome do executável principal (a UI)
+- DataRabbit ..... banco de dados, em C, com armazenamento em arquivos .txt.
+                   Guarda texto, números e informações de localização.
+                   NÃO é repositório de arquivos binários.
+- TurtleBackend .. backend estático (principal 1). Trabalha ao lado da engine, na raiz,
+                   pós-build. Cuida de arquivos e diretórios do sistema:
+                   lista arquivos e pastas e entrega o resultado ao resto do projeto.
+                   A UI e o Hamster delegam a listagem a ele; a engine não duplica isso.
+                   Arquivos conhecidos: TurtleBackend.c, TurtleBackend.h, TurtleBackendCLI.c
+- HareBackend .... backend dinâmico (principal 2), feito em Rust. Trabalha ao lado da
+                   engine, na raiz, pós-build. Cuida de classes, objetos e propriedades.
+                   NÃO lista arquivos (isso é do TurtleBackend).
+                   [?] A relação exata entre HareBackend e Filebox precisa ser confirmada
+                   pela API real; não presumir acoplamento direto sem evidência no código.
+- EagleHeart ..... módulo secreto (ffmpeg)
+
+
+2. ENGINE HAMSTER — MÓDULOS
+---------------------------
+  Hamster_Window.c/h    Contexto central e loop principal
+  Hamster_Parse.c/h     Lê o .txt, carrega shaders e blobs
+  Hamster_Vulkan.c/h    Renderização Vulkan (pipelines)
+  Hamster_Wayland.c/h   Janela Wayland e input
+  Hamster_Render.c/h    Transforma elementos em vértices
+  Hamster_Input.c/h     Despacho de eventos, foco, animações
+  Hamster_Font.c/h      Carrega TTF e gera o atlas de glifos [?] (na lista de arquivos
+                        aparece só Hamster_Font.h, "single-header")
+  Hamster_Paths.c/h     Caminhos dinâmicos via /proc/self/exe
+
+Outros arquivos da engine: Hamster_EntryPoint.c (main), Hamster_Types.h (tipos e
+constantes), Hamster_Parse_internal.h (HwParseState), Hamster_Vulkan_internal.h
+(HwVulkanState), Hamster_Wayland_internal.h (HwWaylandState) e SyntaxHamster.rs
+(compilador Rust da engine).
+
+
+3. SISTEMA DE SCREENS (SPA)
+---------------------------
+O projeto usa Single Page Application com várias telas. A UI já lê as screens 0 e 1.
+
+  Screen/
+  ├── 0/   Tela inicial
+  │   ├── FrontEnd/
+  │   │   ├── FrontEnd_Vulkan.txt
+  │   │   ├── FrontEnd_Wayland.txt
+  │   │   └── shaders/
+  │   │       ├── ghost.vert.spv, ghost.frag.spv, ghost.textfrag.spv
+  │   │       └── presets/ (button.vert/frag, image.frag, text.frag .spv)
+  │   └── BackEnd/
+  │       ├── BatGalaxy.rs, Basic.h, DataRabbit.h, Extras.h
+  └── 1/   Tela 2: Configurações
+      ├── FrontEnd/ (mesma estrutura da tela 0)
+      └── BackEnd/
+          ├── Backend.h, Basic.h, DataRabbit.h, Extras.h
+
+- FrontEnd_Vulkan.txt ..... schema dos elementos (o que desenhar)
+- FrontEnd_Wayland.txt .... handlers de eventos
+- BatGalaxy.rs ............ backend pesado, em Rust, para o que o preset em texto não cobre
+- A UI pode usar main_menus(): mantém só o menu da screen [0] e troca o body.
+- Configurações da UI: Libraries/conf/conf.txt
+
+
+4. MODOS DE OPERAÇÃO E CAMADAS
+------------------------------
+Cada elemento tem uma camada. O modo ativo define quais camadas são renderizadas,
+para economizar recursos de FrontEnd e BackEnd.
+
+  Modo   Camadas   Uso           Ativação          Recursos
+  3D     1-150     Games 3D      3D_Activate()     100% backend
+  2D     151-200   Apps HTML     2D_Activate()     100% backend
+  200L   1-200     Edição 3D     200L_Activate()   100% backend
+  1D     201       MiniApp       1D_Activate()     TurtleBackend.h, DataRabbit.h, stb_truetype.h
+  9L     202-210   LightApp      9L_Activate()     TurtleBackend.h, DataRabbit.h
+
+- São 210 posições/camadas SEMÂNTICAS de organização (arrays). Controlam a ordem de
+  desenho e separam responsabilidades (3D, 2D, overlay, texto...).
+- NÃO são 210 VkRenderPass, 210 pipelines nem 210 camadas físicas da GPU.
+- O build tool também ativa o quanto de recursos a UI vai usar.
+- [?] Nomes variam nos documentos: 200L = 3DMAX = EDIT3D; 9L = LightApp;
+  1D = MiniApp; "_Activate" e "_Active" aparecem os dois.
+- As camadas do programa ficam para ser tratadas depois; no editor de vídeo 3D elas
+  podem ser declaradas como blocos e reorganizadas em runtime.
+
+
+5. FILEBOX
+----------
+Sistema de organização de objetos e classes: árvore de diretórios + banco de metadados.
+
+  Filebox/ -> Category/ -> Subject/ -> { Models/, SRC/, 3D/, Music/ }
+
+- Category = classe; Subject = objeto. Ambos são entidades de primeira classe, com
+  propriedades próprias.
+- Models (SRC, 3D, Music) são os arquivos pesados, binários ou texto, que ficam no disco
+  e são referenciados pelo Subject.
+- O Filebox fica no pacote Output.
+
+
+6. DECISÕES TOMADAS NA CONVERSA
+-------------------------------
+Linguagem WolfStorm
+- WolfStorm é a linguagem frontend (HTML-like). A linguagem manda; a engine e o resto
+  se adaptam a ela, não o contrário.
+- Arquivos: WolfStormAttributes2D.rs, WolfStormElements2D.rs, WolfStormLayers.rs,
+  WolfStormTree2D.rs, WolfStormTranslate2D.rs, mais ConexãoWolfStorm.rs.
+- 102 elementos; todo elemento tem `core` (id + html + style + script). Blocos têm
+  `children` e aceitam qualquer elemento; não há tags nem validação de hierarquia.
+- WolfTree: árvore DOM-like que monta as peças. WolfTranslate junta os pedaços no .txt.
+- No 2D as medidas são definidas principalmente em vw e vh.
+
+Build e conexões
+- Build.rs na raiz é o maestro. Cada pasta tem um Conexão<Nome>.rs que responde ao
+  ping (pong), lista os arquivos que oferece (OFERECE) e serve de ponte para o
+  compilador da pasta (ex.: GLSL).
+- Conexões existentes: WolfStorm, FoxHat, Hamster, DogRock, BatGalaxy, GLSL, GLTF,
+  UFBX, Blender (mais ConexãoEternalLibraries em Libraries/).
+- build.log é zerado a cada execução e tem limite (5 MB; 200 linhas por mensagem),
+  para não encher o disco/syslog.
+
+Backends de tradução
+- DogRock: presets de tradução para Vulkan. São arquivos Rust (um por elemento) que
+  geram o pedaço de .txt Vulkan a partir dos atributos (raio, cor, tamanho...).
+- BatGalaxy: backend pesado em Rust (Viewport, NodeEditor, Timeline com vídeo...).
+- Cada backend tem o seu tradutor: Vulkan, Wayland, OpenGL ou o próprio Rust.
+
+Bibliotecas
+- Libraries/ fica na raiz (Backend, data, EternalLibraries, Fonts).
+- A engine usa xdg-shell (janela no Wayland) e stb_truetype (fontes).
+- Versão em C funcionava, mas sem interações; uma tentativa em Rust demorou demais.
+  Objetivo: tudo em Rust se for viável, C onde for melhor.
+- A pasta Fonts/ está vazia: o texto ainda não tem fonte.

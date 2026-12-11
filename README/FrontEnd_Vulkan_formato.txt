@@ -1,0 +1,145 @@
+FRONTEND_VULKAN.TXT — FORMATO
+=============================
+Quem escreve: o WolfTranslate (WolfStormTranslate2D.rs), chamando os presets do DogRock.
+Quem lê:      a engine Hamster (HamsterParse.rs), que depois calcula o layout (HamsterLayout.rs).
+Onde fica:    Screen/<n>/FrontEnd/FrontEnd_Vulkan.txt   (layout plano: Libraries/FrontEnd/)
+
+A linguagem manda: a engine entende ESTE formato. Se o formato mudar, muda-se a engine.
+
+
+1. ESTRUTURA
+------------
+  # comentário (linhas que começam com # são ignoradas)
+
+  [ELEMENT_0]            <- uma seção por elemento, em ordem de percurso (pai antes dos filhos)
+  chave=valor
+  chave=valor
+
+  [ELEMENT_1]
+  ...
+
+- Uma chave por linha. Espaços ao redor de "=" são ignorados.
+- Chave repetida: vale a primeira. Chave desconhecida: ignorada (o formato pode crescer).
+- Linha ou valor inválido: ignorado, e a engine guarda um aviso (a UI nunca para).
+- Limite: 256 elementos, 64 filhos por elemento, 50 avisos.
+
+
+2. MEDIDAS: vw e vh
+-------------------
+Todo tamanho e posição é uma MEDIDA: número + unidade.
+
+  vw   % da LARGURA da janela      (8vw  em 1000 px = 80 px)
+  vh   % da ALTURA da janela       (5vh  em  500 px = 25 px)
+  %    % do tamanho do PAI         (50%  de um pai de 860 px = 430 px)
+  px   pixels da "vista de projeto" (o tamanho da janela quando a UI abriu); acompanha o resize
+  cm   centímetros (96 dpi), tratados como px
+
+Sem unidade, o padrão depende do eixo:
+  vw: width, left, border_radius, gap, padding         vh: height, top, font_size
+
+A engine recalcula tudo a cada mudança de tamanho a partir destas medidas. Por isso o que cabia
+antes continua cabendo, e nada passa a ficar em cima de nada.
+
+
+3. CHAVES
+---------
+Comuns (escritas pelo preset de todo elemento):
+
+  tag            nome do elemento em minúsculas (window, head, button, divbox...)
+  id             identificador (core.id)
+  label          texto do elemento (html.text)
+  parent_index   índice do pai; tem de ser de um elemento ANTERIOR (senão vira raiz)
+  parent_id      id do pai (informativo)
+  depth          profundidade na árvore (informativo)
+  child_count    quantidade de filhos (informativo)
+  left, top      posição ABSOLUTA dentro do pai (se faltarem, o elemento entra no fluxo)
+  width, height  tamanho (se faltar a altura, vale a altura do conteúdo; sem largura, a do pai)
+  border_radius  raio dos cantos
+  font_size      tamanho da fonte
+  fg_rgba        cor do texto: r,g,b,a de 0 a 1 (padrão: preto)
+  bg_rgba        cor de fundo: r,g,b,a de 0 a 1 (padrão: transparente)
+  text_align     left | center | right
+  flex_direction column (padrão) | row   como os filhos do fluxo são arrumados
+  gap            espaço entre os filhos do fluxo
+  padding        folga interna, nos quatro lados
+
+Por grupo de atributos (só nos elementos que os têm):
+
+  dock_*         region (top|bottom|left|right|center|head|foot|special|none), orientation,
+                 enabled, movable, resizable, accepts_panels, target_area,
+                 width/height/min_*/max_* (em vw/vh), rotation_degrees
+  widget_*       value, min, max, step, precision, drag_to_change
+  viewport_*     scene, camera, render_target, render_mode, show_grid, show_gizmo, background
+  timeline_*, track_*, keyframe_*, record_*, layer_*, selection_*, edit_*, pointer_*,
+  gesture_*, theme_*, mobile_*, sensor_*   (lidos quando a engine souber usá-los)
+
+Opcionais, lidos pela engine quando existirem:
+
+  layer            camada 1..210 (padrão: pela tag)
+  onclick          ação do clique, ex.: screen:2
+  engine_action    ex.: layer:toggle:157, ui_mode:pc, timeline:add_video
+  mobile_left, mobile_top, mobile_width, mobile_height   medidas só do modo mobile
+  asset_file, asset_format   fonte externa de um modelo 3D (ex.: gltf2)
+
+
+4. TAGS
+-------
+  head, foot, body, sidebar, dropdown, dockarea, dockpanel, specialdock, timeline, layer
+                                     -> regiões e containers da engine
+  hamburger                          -> botão que abre uma sidebar
+  viewport                           -> área 3D (body3d)
+  button, link, input, searchbox, textarea, editor, checkbox, radiobutton, toggle, slider,
+  spinner, select, selectoption, progress, knob, colorpicker, datepicker, fileinput,
+  scrollbar, menuitem                -> desenhados como botão
+  text, label, tooltip, toast        -> texto
+  message                            -> mensagem
+  window, divbox e todas as outras   -> bloco genérico (container)
+
+
+5. COMO O LAYOUT FUNCIONA
+-------------------------
+- Regiões dividem a janela sem se sobrepor: Head (topo), Foot (base), docks de baixo, sidebars e
+  docks laterais; o Body fica com o que sobrar. No mobile, as sidebars viram painéis de até 82%
+  da largura e o Body ocupa a janela toda.
+- Os demais elementos fluem dentro do pai: um embaixo do outro, ou lado a lado com
+  flex_direction=row, separados por gap. Filhos diretos do window fluem dentro do Body.
+- left/top tiram o elemento do fluxo (posição absoluta dentro do pai).
+- % e px não passam do pai; vw e vh seguem a janela.
+
+
+6. EXEMPLO
+----------
+  # FrontEnd_Vulkan.txt — Gerado pelo WolfTranslate
+  # Elementos: 3
+
+  [ELEMENT_0]
+  depth=0
+  child_count=2
+  tag=window
+  id=janela
+
+  [ELEMENT_1]
+  parent_index=0
+  parent_id=janela
+  depth=1
+  child_count=0
+  tag=head
+  id=topo
+  width=100.00vw
+  height=6.00vh
+
+  [ELEMENT_2]
+  parent_index=0
+  parent_id=janela
+  depth=1
+  child_count=0
+  tag=button
+  id=salvar
+  label=Salvar
+  width=8.00vw
+  height=5.00vh
+  border_radius=0.50vw
+  font_size=2.00vh
+  fg_rgba=1.0000,1.0000,1.0000,1.0000
+  bg_rgba=0.2314,0.5098,0.9647,1.0000
+  text_align=center

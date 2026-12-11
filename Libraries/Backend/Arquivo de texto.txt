@@ -1,0 +1,14 @@
+# 1. Criar pasta data/
+mkdir -p data
+
+# 2. Criar placeholders vazios
+touch data/BackEnD.bin
+touch data/Extras.bin
+touch data/Basic.bin
+touch data/egleheart.bin
+touch data/DBHEART.bin
+touch data/rabbit.txt
+touch data/rabbit.sqlite
+touch data/Module_ONE.bin
+touch data/Module_TWO.bin
+touch data/Module_TREE.bin

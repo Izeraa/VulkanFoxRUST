@@ -1,0 +1,786 @@
+
+
+// ============================================================================
+// < Tamanhos padrão >
+// ============================================================================
+
+/// DPI padrão do sistema (usado para conversão de unidades físicas como cm/mm)
+pub const DEFAULT_DPI: f32 = 300.0;
+
+/// Constantes e dimensões padrão da DSL
+pub struct DefaultSizes {
+    // ─── Limites da DSL ───
+    pub max_children: usize,
+    pub max_items: usize,
+    pub max_layers: usize,
+    pub max_id: usize,
+    pub max_text: usize,
+    pub max_action: usize,
+
+    // ─── Tamanhos de buffers de atributos (em bytes/caracteres) ───
+    pub attr_small: usize,
+    pub attr_medium: usize,
+    pub attr_large: usize,
+    pub attr_xlarge: usize,
+
+    // ─── Tamanhos de buffers CSS ───
+    pub css_small: usize,
+    pub css_medium: usize,
+    pub css_large: usize,
+    pub css_xlarge: usize,
+
+    // ─── Dimensões padrão de elementos (valores base para o layout) ───
+    pub default_button_width: f32,
+    pub default_button_height: f32,
+    pub default_font_size: f32,
+    pub default_sidebar_width: f32,
+    pub default_head_height: f32,
+    pub default_foot_height: f32,
+    pub default_gap: f32,
+    pub default_padding: f32,
+}
+
+impl Default for DefaultSizes {
+    fn default() -> Self {
+        Self {
+            // Limites da DSL (espelho dos #define do C)
+            max_children: 64,
+            max_items: 64,
+            max_layers: 16,
+            max_id: 128,
+            max_text: 256,
+            max_action: 256,
+
+            // Tamanhos de atributos
+            attr_small: 16,
+            attr_medium: 32,
+            attr_large: 64,
+            attr_xlarge: 128,
+
+            // Tamanhos CSS
+            css_small: 16,
+            css_medium: 32,
+            css_large: 64,
+            css_xlarge: 128,
+
+            // Dimensões padrão de elementos (usadas pelo WolfTranslate quando não especificado)
+            default_button_width: 120.0,
+            default_button_height: 40.0,
+            default_font_size: 14.0,
+            default_sidebar_width: 200.0,
+            default_head_height: 48.0,
+            default_foot_height: 32.0,
+            default_gap: 8.0,
+            default_padding: 8.0,
+        }
+    }
+}
+
+/// Instância global imutável para acesso rápido (zero overhead em tempo de compilação)
+pub const DEFAULT_SIZES: DefaultSizes = DefaultSizes {
+    max_children: 64,
+    max_items: 64,
+    max_layers: 16,
+    max_id: 128,
+    max_text: 256,
+    max_action: 256,
+    attr_small: 16,
+    attr_medium: 32,
+    attr_large: 64,
+    attr_xlarge: 128,
+    css_small: 16,
+    css_medium: 32,
+    css_large: 64,
+    css_xlarge: 128,
+    default_button_width: 120.0,
+    default_button_height: 40.0,
+    default_font_size: 14.0,
+    default_sidebar_width: 200.0,
+    default_head_height: 48.0,
+    default_foot_height: 32.0,
+    default_gap: 8.0,
+    default_padding: 8.0,
+};
+
+// ============================================================================
+// < /Tamanhos padrão >
+// ============================================================================
+
+
+// ============================================================================
+// < Medidas e Unidades (Length) >
+// ============================================================================
+
+/// Unidade de medida para layout e posicionamento
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LengthUnit {
+    Px,       // Pixels absolutos
+    Percent,  // Percentual do container pai
+    Vw,       // Percentual da largura da viewport (padrão 2D)
+    Vh,       // Percentual da altura da viewport (padrão 2D)
+    Cm,       // Centímetros (físico, usado em games 3D e impressão)
+}
+
+/// Medida com valor e unidade
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Length {
+    pub value: f32,
+    pub unit: LengthUnit,
+}
+
+impl Length {
+    pub fn px(value: f32) -> Self { Self { value, unit: LengthUnit::Px } }
+    pub fn percent(value: f32) -> Self { Self { value, unit: LengthUnit::Percent } }
+    pub fn vw(value: f32) -> Self { Self { value, unit: LengthUnit::Vw } }
+    pub fn vh(value: f32) -> Self { Self { value, unit: LengthUnit::Vh } }
+    pub fn cm(value: f32) -> Self { Self { value, unit: LengthUnit::Cm } }
+
+    /// Resolve para pixels absolutos na tela
+    pub fn to_pixels(&self, parent_size: f32, viewport_w: f32, viewport_h: f32, dpi: f32) -> f32 {
+        match self.unit {
+            LengthUnit::Px => self.value,
+            LengthUnit::Percent => parent_size * self.value / 100.0,
+            LengthUnit::Vw => viewport_w * self.value / 100.0,
+            LengthUnit::Vh => viewport_h * self.value / 100.0,
+            LengthUnit::Cm => self.value * dpi / 2.54,
+        }
+    }
+
+    /// Resolve para pixels com DPI padrão (300)
+    pub fn resolve(&self, parent_size: f32, viewport_w: f32, viewport_h: f32) -> f32 {
+        self.to_pixels(parent_size, viewport_w, viewport_h, DEFAULT_DPI)
+    }
+
+    pub fn unit_str(&self) -> &'static str {
+        match self.unit {
+            LengthUnit::Px => "px",
+            LengthUnit::Percent => "%",
+            LengthUnit::Vw => "vw",
+            LengthUnit::Vh => "vh",
+            LengthUnit::Cm => "cm",
+        }
+    }
+}
+
+impl Default for Length {
+    /// Padrão: 0vw (unidade padrão 2D)
+    fn default() -> Self {
+        Self::vw(0.0)
+    }
+}
+
+// ============================================================================
+// < /Medidas e Unidades (Length) >
+// ============================================================================
+
+
+/* ===================================================================
+Struct — HTML-like (wfHtmlATT)
+✅ CORRIGIDO: adicionado campo 'alt'
+=================================================================== */
+typedef struct {
+    char type[WF_ATTR_SMALL];
+    char text[WF_ATTR_XLARGE];
+    char name[WF_ATTR_MEDIUM];
+    char id[WF_ATTR_MEDIUM];
+    char cssClass[WF_ATTR_MEDIUM];
+    char style[WF_ATTR_XLARGE];
+    char title[WF_ATTR_XLARGE];
+    char lang[WF_ATTR_SMALL];
+    char dir[WF_ATTR_SMALL];
+    char hidden[WF_ATTR_SMALL];
+    char tabindex[WF_ATTR_SMALL];
+    char accesskey[WF_ATTR_SMALL];
+    char contenteditable[WF_ATTR_SMALL];
+    char draggable[WF_ATTR_SMALL];
+    char spellcheck[WF_ATTR_SMALL];
+    char translate[WF_ATTR_SMALL];
+    char inert[WF_ATTR_SMALL];
+    char inputmode[WF_ATTR_SMALL];
+    char enterkeyhint[WF_ATTR_SMALL];
+    char popover[WF_ATTR_SMALL];
+    char slot[WF_ATTR_MEDIUM];
+    char part[WF_ATTR_MEDIUM];
+    char slimeElement[WF_ATTR_MEDIUM];
+    char value[WF_ATTR_XLARGE];
+    char placeholder[WF_ATTR_XLARGE];
+    char readonly[WF_ATTR_SMALL];
+    char checked[WF_ATTR_SMALL];
+    char multiple[WF_ATTR_SMALL];
+    char minValor[WF_ATTR_SMALL];
+    char maxValor[WF_ATTR_SMALL];
+    char step[WF_ATTR_SMALL];
+    char minlength[WF_ATTR_SMALL];
+    char maxlength[WF_ATTR_SMALL];
+    char pattern[WF_ATTR_XLARGE];
+    char accept[WF_ATTR_XLARGE];
+    char capture[WF_ATTR_MEDIUM];
+    char list[WF_ATTR_MEDIUM];
+    char size[WF_ATTR_SMALL];
+    char form[WF_ATTR_MEDIUM];
+    char dirname[WF_ATTR_MEDIUM];
+    char href[WF_ATTR_XLARGE];
+    char target[WF_ATTR_SMALL];
+    char rel[WF_ATTR_MEDIUM];
+    char download[WF_ATTR_MEDIUM];
+    char hreflang[WF_ATTR_SMALL];
+    char referrerpolicy[WF_ATTR_SMALL];
+    char src[WF_ATTR_XLARGE];
+    char alt[WF_ATTR_XLARGE];        /* ✅ NOVO: texto alternativo para imagens */
+    char width[WF_ATTR_SMALL];
+    char height[WF_ATTR_SMALL];
+    char loading[WF_ATTR_SMALL];
+    char decoding[WF_ATTR_SMALL];
+    char fetchpriority[WF_ATTR_SMALL];
+    char crossorigin[WF_ATTR_SMALL];
+    char usemap[WF_ATTR_MEDIUM];
+    char ismap[WF_ATTR_SMALL];
+    char srcset[WF_ATTR_XLARGE];
+    char sizes[WF_ATTR_MEDIUM];
+    char controls[WF_ATTR_SMALL];
+    char preload[WF_ATTR_SMALL];
+    char poster[WF_ATTR_XLARGE];
+    char colspan[WF_ATTR_SMALL];
+    char rowspan[WF_ATTR_SMALL];
+    char scope[WF_ATTR_SMALL];
+    char headers[WF_ATTR_MEDIUM];
+    char role[WF_ATTR_SMALL];
+    char ariaAttrs[WF_ATTR_LARGE];
+    char dataAttrs[WF_ATTR_LARGE];
+} Html_Attributes;
+
+/* ===================================================================
+Struct — Style (WFStyleATT)
+=================================================================== */
+typedef struct {
+    char fontFamily[WF_CSS_LARGE];
+    char fontSize[WF_CSS_SMALL];
+    char fontWeight[WF_CSS_SMALL];
+    char fontStyle[WF_CSS_SMALL];
+    char fontVariant[WF_CSS_MEDIUM];
+    char fontStretch[WF_CSS_SMALL];
+    char font[WF_CSS_XLARGE];
+    char lineHeight[WF_CSS_SMALL];
+    char letterSpacing[WF_CSS_SMALL];
+    char wordSpacing[WF_CSS_SMALL];
+    char textAlign[WF_CSS_SMALL];
+    char textAlignLast[WF_CSS_SMALL];
+    char textIndent[WF_CSS_SMALL];
+    char textJustify[WF_CSS_SMALL];
+    char textTransform[WF_CSS_SMALL];
+    char textWrap[WF_CSS_SMALL];
+    char fontVariantCaps[WF_CSS_SMALL];
+    char fontKerning[WF_CSS_SMALL];
+    char fontFeatureSettings[WF_CSS_LARGE];
+    char fontDisplay[WF_CSS_SMALL];
+    char textRendering[WF_CSS_SMALL];
+    char verticalAlign[WF_CSS_SMALL];
+    char color[WF_CSS_SMALL];
+    char textDecoration[WF_CSS_LARGE];
+    char textDecorationColor[WF_CSS_SMALL];
+    char textDecorationStyle[WF_CSS_SMALL];
+    char textDecorationThickness[WF_CSS_SMALL];
+    char textShadow[WF_CSS_LARGE];
+    char textEmphasis[WF_CSS_MEDIUM];
+    char textOverflow[WF_CSS_SMALL];
+    char webkitTextStroke[WF_CSS_MEDIUM];
+    char webkitTextFillColor[WF_CSS_SMALL];
+    char display[WF_CSS_SMALL];
+    char position[WF_CSS_SMALL];
+    char top[WF_CSS_SMALL];
+    char right[WF_CSS_SMALL];
+    char bottom[WF_CSS_SMALL];
+    char left[WF_CSS_SMALL];
+    int  zIndex;
+    char floatDir[WF_CSS_SMALL];
+    char clear[WF_CSS_SMALL];
+    char boxSizing[WF_CSS_SMALL];
+    char flexDirection[WF_CSS_SMALL];
+    char flexWrap[WF_CSS_SMALL];
+    char justifyContent[WF_CSS_SMALL];
+    char alignItems[WF_CSS_SMALL];
+    char alignContent[WF_CSS_SMALL];
+    char alignSelf[WF_CSS_SMALL];
+    char flexGrow[WF_CSS_SMALL];
+    char flexShrink[WF_CSS_SMALL];
+    char flexBasis[WF_CSS_SMALL];
+    char flex[WF_CSS_SMALL];
+    char order[WF_CSS_SMALL];
+    char gap[WF_CSS_SMALL];
+    char rowGap[WF_CSS_SMALL];
+    char columnGapCSS[WF_CSS_SMALL];
+    char gridTemplateColumns[WF_CSS_LARGE];
+    char gridTemplateRows[WF_CSS_LARGE];
+    char gridTemplateAreas[WF_CSS_LARGE];
+    char gridColumn[WF_CSS_SMALL];
+    char gridRow[WF_CSS_SMALL];
+    char gridArea[WF_CSS_SMALL];
+    char gridAutoFlow[WF_CSS_SMALL];
+    char gridAutoColumns[WF_CSS_SMALL];
+    char gridAutoRows[WF_CSS_SMALL];
+    char justifyItems[WF_CSS_SMALL];
+    char placeItems[WF_CSS_SMALL];
+    char placeContent[WF_CSS_SMALL];
+    char placeSelf[WF_CSS_SMALL];
+    char width[WF_CSS_SMALL];
+    char height[WF_CSS_SMALL];
+    char minWidth[WF_CSS_SMALL];
+    char maxWidth[WF_CSS_SMALL];
+    char minHeight[WF_CSS_SMALL];
+    char maxHeight[WF_CSS_SMALL];
+    char aspectRatio[WF_CSS_SMALL];
+    char padding[WF_CSS_SMALL];
+    char paddingTop[WF_CSS_SMALL];
+    char paddingRight[WF_CSS_SMALL];
+    char paddingBottom[WF_CSS_SMALL];
+    char paddingLeft[WF_CSS_SMALL];
+    char margin[WF_CSS_SMALL];
+    char marginTop[WF_CSS_SMALL];
+    char marginRight[WF_CSS_SMALL];
+    char marginBottom[WF_CSS_SMALL];
+    char marginLeft[WF_CSS_SMALL];
+    char border[WF_CSS_LARGE];
+    char borderTop[WF_CSS_MEDIUM];
+    char borderRight[WF_CSS_MEDIUM];
+    char borderBottom[WF_CSS_MEDIUM];
+    char borderLeft[WF_CSS_MEDIUM];
+    char borderColor[WF_CSS_SMALL];
+    char borderWidth[WF_CSS_SMALL];
+    char borderStyle[WF_CSS_SMALL];
+    char borderRadius[WF_CSS_SMALL];
+    char borderTopLeftRadius[WF_CSS_SMALL];
+    char borderTopRightRadius[WF_CSS_SMALL];
+    char borderBottomLeftRadius[WF_CSS_SMALL];
+    char borderBottomRightRadius[WF_CSS_SMALL];
+    char outline[WF_CSS_MEDIUM];
+    char outlineOffset[WF_CSS_SMALL];
+    char boxShadow[WF_CSS_LARGE];
+    char backgroundColor[WF_CSS_SMALL];
+    char background[WF_CSS_XLARGE];
+    char backgroundImage[WF_CSS_XLARGE];
+    char backgroundSize[WF_CSS_SMALL];
+    char backgroundPosition[WF_CSS_SMALL];
+    char backgroundRepeat[WF_CSS_SMALL];
+    char backgroundClip[WF_CSS_SMALL];
+    char opacity[WF_CSS_SMALL];
+    char transform[WF_CSS_LARGE];
+    char transformOrigin[WF_CSS_SMALL];
+    char rotate[WF_CSS_SMALL];
+    char scale[WF_CSS_SMALL];
+    char translateX[WF_CSS_SMALL];
+    char translateY[WF_CSS_SMALL];
+    char perspective[WF_CSS_SMALL];
+    char backfaceVisibility[WF_CSS_SMALL];
+    char transition[WF_CSS_LARGE];
+    char transitionProperty[WF_CSS_MEDIUM];
+    char transitionDuration[WF_CSS_SMALL];
+    char transitionTimingFunction[WF_CSS_MEDIUM];
+    char transitionDelay[WF_CSS_SMALL];
+    char animation[WF_CSS_LARGE];
+    char animationName[WF_CSS_MEDIUM];
+    char animationDuration[WF_CSS_SMALL];
+    char animationTimingFunction[WF_CSS_MEDIUM];
+    char animationDelay[WF_CSS_SMALL];
+    char animationIterationCount[WF_CSS_SMALL];
+    char animationDirection[WF_CSS_SMALL];
+    char animationFillMode[WF_CSS_SMALL];
+    char animationPlayState[WF_CSS_SMALL];
+    char overflow[WF_CSS_SMALL];
+    char overflowX[WF_CSS_SMALL];
+    char overflowY[WF_CSS_SMALL];
+    char overflowWrap[WF_CSS_SMALL];
+    char wordBreak[WF_CSS_SMALL];
+    char whiteSpace[WF_CSS_SMALL];
+    int  webkitLineClamp;
+    char cursor[WF_CSS_SMALL];
+    bool userSelectEnabled;
+    char userSelect[WF_CSS_SMALL];
+    char caretColor[WF_CSS_SMALL];
+    char pointerEvents[WF_CSS_SMALL];
+    char resize[WF_CSS_SMALL];
+    char listStyleType[WF_CSS_MEDIUM];
+    char listStylePosition[WF_CSS_SMALL];
+    char listStyleImage[WF_CSS_LARGE];
+    int  columnCount;
+    char columnWidth[WF_CSS_SMALL];
+    char columnGap[WF_CSS_SMALL];
+    char columnRule[WF_CSS_LARGE];
+    char columnSpan[WF_CSS_SMALL];
+    char visibility[WF_CSS_SMALL];
+    char content[WF_CSS_XLARGE];
+    char filter[WF_CSS_LARGE];
+    char backdropFilter[WF_CSS_LARGE];
+    char mixBlendMode[WF_CSS_SMALL];
+    char isolation[WF_CSS_SMALL];
+    char willChange[WF_CSS_MEDIUM];
+    char direction[WF_CSS_SMALL];
+    char writingMode[WF_CSS_SMALL];
+    char unicodeBidi[WF_CSS_SMALL];
+    char hyphens[WF_CSS_SMALL];
+} WFStyleATT;
+
+/* ===================================================================
+Struct — Script (WFScriptATT)
+=================================================================== */
+typedef struct {
+    char onclick[WF_ATTR_XLARGE];
+    char ondblclick[WF_ATTR_XLARGE];
+    char onmousedown[WF_ATTR_XLARGE];
+    char onmouseup[WF_ATTR_XLARGE];
+    char onmousemove[WF_ATTR_XLARGE];
+    char onmouseover[WF_ATTR_XLARGE];
+    char onmouseout[WF_ATTR_XLARGE];
+    char onmouseenter[WF_ATTR_XLARGE];
+    char onmouseleave[WF_ATTR_XLARGE];
+    char oncontextmenu[WF_ATTR_XLARGE];
+    char onwheel[WF_ATTR_XLARGE];
+    char onpointerdown[WF_ATTR_XLARGE];
+    char onpointerup[WF_ATTR_XLARGE];
+    char onpointermove[WF_ATTR_XLARGE];
+    char onpointerover[WF_ATTR_XLARGE];
+    char onpointerout[WF_ATTR_XLARGE];
+    char onpointerenter[WF_ATTR_XLARGE];
+    char onpointerleave[WF_ATTR_XLARGE];
+    char onpointercancel[WF_ATTR_XLARGE];
+    char ontouchstart[WF_ATTR_XLARGE];
+    char ontouchend[WF_ATTR_XLARGE];
+    char ontouchmove[WF_ATTR_XLARGE];
+    char ontouchcancel[WF_ATTR_XLARGE];
+    char onkeydown[WF_ATTR_XLARGE];
+    char onkeyup[WF_ATTR_XLARGE];
+    char onkeypress[WF_ATTR_XLARGE];
+    char oninput[WF_ATTR_XLARGE];
+    char onchange[WF_ATTR_XLARGE];
+    char onsubmit[WF_ATTR_XLARGE];
+    char onreset[WF_ATTR_XLARGE];
+    char onfocus[WF_ATTR_XLARGE];
+    char onblur[WF_ATTR_XLARGE];
+    char onfocusin[WF_ATTR_XLARGE];
+    char onfocusout[WF_ATTR_XLARGE];
+    char onselect[WF_ATTR_XLARGE];
+    char oninvalid[WF_ATTR_XLARGE];
+    char onsearch[WF_ATTR_XLARGE];
+    char onload[WF_ATTR_XLARGE];
+    char onerror[WF_ATTR_XLARGE];
+    char onscroll[WF_ATTR_XLARGE];
+    char onresize[WF_ATTR_XLARGE];
+    char onbeforeunload[WF_ATTR_XLARGE];
+    char onunload[WF_ATTR_XLARGE];
+    char onhashchange[WF_ATTR_XLARGE];
+    char onpopstate[WF_ATTR_XLARGE];
+    char onabort[WF_ATTR_XLARGE];
+    char oncopy[WF_ATTR_XLARGE];
+    char oncut[WF_ATTR_XLARGE];
+    char onpaste[WF_ATTR_XLARGE];
+    char ondrag[WF_ATTR_XLARGE];
+    char ondragstart[WF_ATTR_XLARGE];
+    char ondragend[WF_ATTR_XLARGE];
+    char ondragenter[WF_ATTR_XLARGE];
+    char ondragleave[WF_ATTR_XLARGE];
+    char ondragover[WF_ATTR_XLARGE];
+    char ondrop[WF_ATTR_XLARGE];
+    char onanimationstart[WF_ATTR_XLARGE];
+    char onanimationend[WF_ATTR_XLARGE];
+    char onanimationiteration[WF_ATTR_XLARGE];
+    char onanimationcancel[WF_ATTR_XLARGE];
+    char ontransitionstart[WF_ATTR_XLARGE];
+    char ontransitionrun[WF_ATTR_XLARGE];
+    char ontransitionend[WF_ATTR_XLARGE];
+    char ontransitioncancel[WF_ATTR_XLARGE];
+    char onplay[WF_ATTR_XLARGE];
+    char onpause[WF_ATTR_XLARGE];
+    char onended[WF_ATTR_XLARGE];
+    char onvolumechange[WF_ATTR_XLARGE];
+    char ontimeupdate[WF_ATTR_XLARGE];
+    char oncanplay[WF_ATTR_XLARGE];
+    char oncanplaythrough[WF_ATTR_XLARGE];
+    char onloadeddata[WF_ATTR_XLARGE];
+    char onloadedmetadata[WF_ATTR_XLARGE];
+    char onwaiting[WF_ATTR_XLARGE];
+    char onseeking[WF_ATTR_XLARGE];
+    char onseeked[WF_ATTR_XLARGE];
+} WFScriptATT;
+
+typedef struct {
+    float  x, y;
+    float  offset_x, offset_y;
+    float  width, height;
+    void  *wl_surface;
+    void  *xdg_positioner;
+    int    anchor;
+} Wayland_Attributes;
+
+typedef struct {
+    float  z;
+    float  scale_x, scale_y;
+    float  rotation;
+    float  viewport_x, viewport_y, viewport_w, viewport_h;
+    int    rect_x, rect_y, rect_w, rect_h;
+    int    offset_x, offset_y;
+    int    extent_w, extent_h;
+} Vulkan_Attributes;
+
+/* ===================================================================
+FoxDock — regiões e atributos de encaixe (metadados de autoria 2D)
+=================================================================== */
+typedef enum {
+    WF_DOCK_NONE = 0,
+    WF_DOCK_TOP,
+    WF_DOCK_BOTTOM,
+    WF_DOCK_LEFT,
+    WF_DOCK_RIGHT,
+    WF_DOCK_CENTER,
+    WF_DOCK_HEAD,
+    WF_DOCK_FOOT,
+    WF_DOCK_SPECIAL
+} WfDockRegion;
+
+
+
+typedef enum {
+    mover
+    arrastar
+    rezize
+    DockPaste
+    DockCut
+} Action_Attributes;
+
+typedef enum {
+    rotate
+    inverte
+} XTransform_Attributes;
+
+
+typedef enum {
+    WF_DOCK_HORIZONTAL = 0,
+    WF_DOCK_VERTICAL
+} WfDockOrientation;
+
+typedef struct {
+    WfDockRegion      region;
+    WfDockOrientation orientation;
+    float             width;
+    float             height;
+    float             min_width;
+    float             max_width;
+    float             min_height;
+    float             max_height;
+    float             rotation_degrees;
+    bool              enabled;
+    bool              movable;
+    bool              resizable;
+    bool              accepts_panels;
+    char              target_area[WF_MAX_ID];
+} WfDockATT;
+
+typedef struct {
+    float x, y, width, height;
+    bool enabled;
+
+2. Atributos para gestos feitos com a mão
+Estes são os que eu considero mais importantes para aplicativos de celular.
+Toque simples e prolongado
+Tap, double tap e long press
+- ontap
+- ondoubletap
+- onlongpress
+- onlongpressend
+Para abrir botões, selecionar itens e exibir menus de contexto.
+Deslizar e arrastar
+Swipe e drag
+- onswipe
+- onswipeleft
+- onswiperight
+- onswipeup
+- onswipedown
+- ondragstart
+- ondragmove
+- ondragend
+Para trocar páginas, mover cartões e abrir menus laterais.
+Pinçar e ampliar
+
+Pinch e spread
+- onpinch
+- onpinchin
+- onpinchout
+- onzoomstart
+- onzoom
+- onzoomend
+Para ampliar imagens, mapas, documentos e cenas 3D.
+
+Rotação e gestos com vários dedos
+
+Rotate e multitouch
+- onrotate
+- onrotatestart
+- onrotateend
+- onmultitouchstart
+- onmultitouchmove
+- onmultitouchend
+Para girar objetos 3D, imagens e elementos de edição.
+
+
+
+
+7. Minha recomendação de arquitetura para o WolfStorm
+Eu não colocaria todos esses novos atributos diretamente dentro de WFScriptATT.
+
+Seu arquivo já possui muitos eventos de mouse, ponteiro, toque, teclado e multimídia. Arquivo de texto.txt
+
+
+Para evitar que essa estrutura fique ainda maior, eu criaria módulos separados:
+WolfStorm — DSL
+
+Declaração dos elementos e atributos
+WFPointerATT
+Mouse, ponteiro, toque e pressão
+WFGestureATT
+
+Swipe, pinch, rotate e multitouch
+
+
+WFSensorATT
+
+Acelerômetro, giroscópio e sensores
+
+
+WFMobileATT
+
+Tela, orientação, teclado e área segura
+
+
+
+
+Hamster Runtime
+
+Reconhecimento dos gestos, integração com o sistema e execução dos eventos
+
+
+O que eu implementaria primeiro
+Minha ordem de prioridade seria:
+1. Toque e gestos: tap, long press, swipe, drag, pinch e rotate.
+2. Multitouch: reconhecer quantos dedos estão tocando a tela e suas posições.
+3. Layout móvel: orientação, área segura, teclado virtual e dimensões disponíveis.
+4. Interação física: vibração, acelerômetro e giroscópio.
+5. Integração com o sistema: botão voltar, ciclo de vida do aplicativo e permissões.
+Isso permite começar com recursos úteis para aplicativos comuns e depois avançar para editores gráficos, jogos e aplicativos 3D.
+
+Uma última recomendação: para gestos, eu usaria WFGestureATT como configuração e deixaria os eventos reconhecidos serem enviados ao WFScriptATT. Assim, você mantém a separação entre configurar um gesto, reconhecer o gesto e executar a ação.
+
+Esse modelo combina bem com a arquitetura declarativa do WolfStorm e com o runtime da Hamster.
+
+
+} WfMobileATT;
+
+
+typedef struct {
+
+Esses nomes são sugestões para a sua DSL, não eventos que necessariamente já existam no sistema operacional.
+
+Uma observação importante: ontouchmove informa que o dedo se movimentou, mas onswipe representa um gesto reconhecido. São coisas diferentes. O ideal é a Hamster interpretar os movimentos e gerar os eventos de gesto.
+3. Atributos para reconhecer como a pessoa usa a mão
+Além dos eventos, recomendo criar atributos que permitam configurar o comportamento dos gestos.
+Atributo	Função
+touchAction	Define quais gestos são permitidos em um elemento.
+gestureEnabled	Ativa ou desativa o reconhecimento de gestos.
+gestureThreshold	Distância mínima para reconhecer um gesto.
+gestureVelocity	Velocidade mínima de um movimento.
+gestureDirection	Direção permitida: horizontal, vertical ou todas.
+gestureTimeout	Tempo máximo para reconhecer um gesto.
+touchSlop	Distância que o dedo pode se mover sem ser considerado um arrasto.
+touchCount	Quantidade de dedos necessária para um gesto.
+touchPressure	Intensidade da pressão detectada.
+touchRadius	Área aproximada de contato do dedo.
+touchEnabled	Permite ou bloqueia interação por toque.
+palmRejection	Tenta ignorar contatos acidentais da palma da mão.
+hapticFeedback	Ativa resposta tátil, como uma vibração curta.
+
+Exemplo de uso na sua DSL
+wfButton(btn_zoom)
+    .id("btn_zoom")
+    .touchAction("manipulation")
+    .gestureEnabled(true)
+    .gestureThreshold(20)
+    .touchCount(2)
+    .onpinch("zoom_scene")
+    .onrotate("rotate_scene")
+    .hapticFeedback("light")
+END
+
+
+Esse exemplo é uma proposta de sintaxe. Os atributos ainda precisariam ser implementados no WolfStorm.
+4. Atributos para sensores do celular
+Aqui começa uma parte muito interessante para o WolfStorm: permitir que os aplicativos utilizem os sensores físicos do aparelho.
+Atributo ou evento	Função
+onaccelerometer	Detecta aceleração e movimentos do aparelho.
+ongyroscope	Detecta rotação física do celular.
+onorientationchange	Detecta mudança de orientação da tela.
+oncompass	Detecta direção magnética, quando disponível.
+onproximity	Detecta proximidade de objetos, quando disponível.
+onlightchange	Detecta mudanças de luminosidade, quando disponível.
+onmotion	Evento genérico para movimentação física.
+onshake	Reconhece o gesto de sacudir o celular.
+
+Também recomendo criar uma estrutura própria:
+typedef struct {
+    bool enabled;
+    bool accelerometer;
+    bool gyroscope;
+    bool compass;
+    bool proximity;
+    bool light;
+    float update_rate;
+} WFSensorATT;
+
+
+Isso permitiria que o aplicativo declarasse quais sensores deseja utilizar, sem precisar ativar todos.
+
+Importante: a disponibilidade dos sensores depende do aparelho e do sistema operacional. A Hamster precisaria verificar quais estão disponíveis.
+
+5. Atributos para adaptar a interface ao celular
+Você já tem WfMobileATT, com posição, largura, altura e ativação do modo celular. Arquivo de texto.txt
+
+
+Eu ampliaria essa estrutura para incluir:
+Atributo	Função
+mobileEnabled	Ativa o comportamento específico de celular.
+orientation	Define orientação retrato ou paisagem.
+screenRotation	Rotação da tela em graus.
+safeAreaTop	Espaço reservado na parte superior.
+safeAreaBottom	Espaço reservado na parte inferior.
+safeAreaLeft	Espaço seguro à esquerda.
+safeAreaRight	Espaço seguro à direita.
+screenWidth	Largura disponível para a interface.
+screenHeight	Altura disponível para a interface.
+devicePixelRatio	Relação entre pixels físicos e lógicos.
+keyboardVisible	Informa se o teclado virtual está aberto.
+keyboardHeight	Altura ocupada pelo teclado virtual.
+onkeyboardshow	Evento de abertura do teclado.
+onkeyboardhide	Evento de fechamento do teclado.
+
+Um detalhe importante para o seu motor de layout: o teclado virtual não deve ser tratado como parte fixa da altura da tela.
+
+Quando ele aparece, a área disponível para o aplicativo pode diminuir. O WolfStorm precisa recalcular o layout para evitar que botões e campos de texto fiquem escondidos.
+
+6. Atributos para interação com recursos físicos do aparelho
+Para aplicativos mais completos, também vale considerar:
+Atributo ou evento	Função
+onbackbutton	Detecta o botão de voltar do sistema.
+onappresume	Detecta quando o aplicativo volta ao primeiro plano.
+onappbackground	Detecta quando o aplicativo vai para segundo plano.
+onbatterychange	Detecta mudanças no estado da bateria.
+onnetworkchange	Detecta mudanças na conexão de rede.
+onfullscreenchange	Detecta mudanças no modo de tela cheia.
+onpermissionschange	Detecta mudanças nas permissões.
+ondeviceconnect	Detecta conexão de dispositivos externos.
+ondeviceorientation	Detecta a orientação física do dispositivo.
+
+Para câmera, microfone, localização e notificações, eu recomendaria uma API própria de permissões, em vez de tratar tudo como um simples atributo visual.
+
+
+
+
+
+
+
+Action_ATT

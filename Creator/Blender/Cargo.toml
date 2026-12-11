@@ -1,0 +1,17 @@
+[package]
+name = "wolfstorm_blender"
+version = "0.1.0"
+edition = "2021"
+description = "Bridge that imports .blend files into VulkanFox through a headless Blender glTF export"
+license = "MIT"
+
+[lib]
+name = "wolfstorm_blender"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+# O .blend é convertido para GLB pelo próprio Blender e lido pelo importador
+# glTF já existente — assim herdamos skinning, morph targets, animação e PBR
+# sem reimplementar o formato binário do Blender.
+wolfstorm_gltf = { path = "../GLTF" }

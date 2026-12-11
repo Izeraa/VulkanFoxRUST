@@ -1,0 +1,40 @@
+name: clang-tidy
+
+on: [pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        submodules: recursive
+
+    - name: Setup Cpp
+      id: setup_cpp
+      uses: aminya/setup-cpp@v1
+      with:
+        compiler: gcc
+        cmake: true
+        ninja: true
+        ccache: true
+
+    - name: Cleanup Conan system packages (they are not properly cached)
+      if: steps.setup_cpp.with.conan == true
+      run: |
+        conan remove -f '*/system'
+
+    - name: Configure CMake
+      run: |
+        cmake -S . -B ./build -G "Ninja Multi-Config" -DCMAKE_BUILD_TYPE:STRING=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE
+
+    - uses: SK83RJOSH/clang-tidy-review@v0.0.1
+      id: review
+      with:
+        build_dir: './build'
+        exclude: 'third_party/*,external/*'
+        config_file: '.clang-tidy'
+
+    - if: steps.review.outputs.total_comments > 0
+      run: exit 1
