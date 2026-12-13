@@ -459,3 +459,31 @@ Tutorial humano:        README/03 - Guia de Código (Humanos).txt
 Inventário de pastas:   README/estrutura.txt
 Formato do .txt:        FrontEnd_Vulkan_formato.txt
 Histórico:              README/historico/
+
+
+============================================================
+ATUALIZACAO 2026-12-13 — decisoes de hoje (valem sobre o texto acima)
+============================================================
+
+- Sintaxe: declarar por struct com blocos { }, propriedades
+  agrupadas (core.htmlatt { .text = "..." }), nomes em ingles.
+  Simples para quem escreve, classico para quem compila.
+- JS e so formato de transicao: provar sintaxe e traducao.
+  Forma final e Rust. Conexoes em Rust, porque Rust conversa
+  com o terminal.
+- Familias: WolfStorm (visual) -> DogRock traduz ->
+  AnubisStage responde (substitui BatGalaxy).
+  FoxHat (backend e 3D) -> LynxLogic traduz ->
+  SpiderWeb monta cenarios, LeopardSkate e o backend.
+- 3D: nao modelar. Bonecos andando e animando, animacoes
+  talvez baixadas, organizadas pelo Filebox. glib e Rust em
+  camadas. worlds/ e assets/ nascem na documentacao e no
+  build, nao no repositorio.
+- Banco: motor rusqlite. No Filebox, nome.txt e banco SQLite.
+  DataRabbit e DBHeart ficam como historia (filhos da
+  EagleHeart).
+- Lei vw/vh sem excecoes no frontend: largura/x em vw,
+  altura/y em vh. Sem px, sem cm, sem %.
+- Build: primeiro listar e escolher o arquivo JS
+  [1] nome [2] nome para compilar.
+- Hamster e o coracao: o que importa e o Hamster.
