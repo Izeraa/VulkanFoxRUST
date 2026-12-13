@@ -37,7 +37,7 @@ pub const UTILITARIOS_COMPILACAO: &[&str] = &[
 pub mod syntax_hamster;
 #[path = "SyntaxWayland.rs"]
 pub mod syntax_wayland;
-pub const RECEBE_DE: &[&str] = &["DogRock", "BatGalaxy", "GLSL", "GLTF", "UFBX", "Blender"];
+pub const RECEBE_DE: &[&str] = &["DogRock", "AnubisStage", "GLSL", "GLTF", "UFBX", "Blender"];
 pub const ENTREGA_PARA: &[&str] = &["Build"];
 
 /// Responde ao ping do Build.rs

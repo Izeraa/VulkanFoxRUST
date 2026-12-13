@@ -65,7 +65,7 @@ like a C designated initializer.
   hierarchy validation.
 - Sizes and positions follow the WolfStorm law: width/x in vw,
   height/y in vh. Without vw/vh there is no responsiveness.
-- onclick declares the action as text; BatGalaxy answers it.
+- onclick declares the action as text; AnubisStage answers it.
   Actions seen in the code: `screen:N` (switch screen),
   `window:close`, `layer:...` commands (see Architecture.md), and the
   ready answers `toggle_sidebar`, `toggle_sidebar_right`,
@@ -126,12 +126,13 @@ only the extension changes:
     WolfStorm/WolfStormElements2D.(rs|h|js)
     WolfStorm/WolfStormLayers.(rs|h|js)
     WolfStorm/WolfStormSpecialElements.(rs|h|js)
-    WolfStorm/WolfStormTree2D.(rs|h|js)
+    WolfStorm/WolfStormTree2D.(rs|h|js)    (the .rs reads the syntax)
     WolfStorm/WolfStormTranslate2D.(rs|h|js)
     WolfStorm/ConexãoWolfStorm.rs   (Rust: Build.rs imports it, with tilde)
     WolfStorm/ConexaoWolfStorm.js   (JS: no tilde)
 
-In this snapshot only the `.js` versions of the first six exist.
+In this snapshot the `.js` versions of the first six exist, plus
+`WolfStormTree2D.rs`, which the Build uses to read the syntax.
 `WolfStormLayers.js` holds the same four ranges as Hamster
 (1–150, 151–200, 201, 202–210); `WolfStormSpecialElements.js` is an
 empty list.

@@ -10,10 +10,11 @@ arguments. Each folder answers through its own connection file.
     ./Build 2D           (also: 1) build the 2D output
     ./Build 6            (also: ALL) build everything
     ./Build 13           (also: CARGO) cargo build via Hamster, GLSL, GLTF
+    ./Build 14           (also: BAIXAR) download UFBX, Blender, Blender MCP
     ./Build 17           (also: PING) ping all connections
 
 Accepted arguments: `2D|1`, `1D|2`, `9L|3`, `3D|4`, `3DMAX|5`,
-`6|ALL`, `13|CARGO`, `17|PING`. Anything else prints the usage line.
+`6|ALL`, `13|CARGO`, `14|BAIXAR`, `17|PING`. Anything else prints the usage line.
 Build.rs must find the project root: it walks up from the current
 directory (then from the executable) until it finds a folder that
 has both `Build.rs` and `WolfStorm/Examples/`.
@@ -22,7 +23,7 @@ has both `Build.rs` and `WolfStorm/Examples/`.
 
 | Option | Action | State |
 |---|---|---|
-| 1 | 2D — choose a WolfStorm `.rs` from WolfStorm/Examples, build Output/2D | **implemented** |
+| 1 | 2D — choose a WolfStorm `.js` from WolfStorm/Examples, build Output/2D | **implemented** |
 | 2 | 1D MiniApp | stub: warns "no generator", produces nothing |
 | 3 | 9L LightApps | stub |
 | 4 | 3D games | stub |
@@ -35,7 +36,8 @@ has both `Build.rs` and `WolfStorm/Examples/`.
 | 11 | WolfStormGLSL presets | TODO (GLSL runs inside option 1) |
 | 12 | New Screen in a mode | TODO |
 | 13 | Compile everything: `cargo build` on the Hamster, GLSL and GLTF connections | **implemented** |
-| 16 | WolfStorm: choose file and generate .txt | stale: asks for a `.c` file, does nothing after choosing |
+| 14 | Download UFBX, Blender and Blender MCP | **implemented** |
+| 16 | WolfStorm: choose a `.js` and generate the two `.txt` into Output/.stage/<name>/ | **implemented** |
 | 17 | Ping all connections | implemented |
 
 ## What option 13 (Compile everything) does
@@ -49,20 +51,47 @@ not in Build.rs. A failure is logged (details in build.log) and the
 next connection still runs; the last line reports how many succeeded.
 It does not copy anything to Output/ (that is option 1).
 
+## What option 14 (download) does
+
+Build.rs asks each connection to create its folder and download its
+project (`baixar(root)`, shared code in `Libraries/BaixarRepositorio.rs`):
+
+| Connection | Folder created | Source |
+|---|---|---|
+| ConexãoUFBX.rs | `Creator/UFBX/UFBX` | https://github.com/ufbx/ufbx |
+| ConexãoBlender.rs | `Creator/Blender/blender` | https://projects.blender.org/blender/blender.git, then the GitHub mirror https://github.com/blender/blender.git |
+| ConexãoMcpBlender.rs | `Creator/RustBlenderMcp/rust-blender-mcp` | https://github.com/EL4CTEO/rust-blender-mcp |
+
+It runs `git clone --depth 1`; without git, GitHub addresses are
+downloaded as a tarball with curl and tar. A folder that already has
+files is left alone. A failure is logged and the next one still runs.
+The Blender source is large, so Build asks `[s/N]` before it
+downloads. The addresses and folders are the constants `DESTINO` and
+`REPOSITORIOS` at the top of each connection.
+
 ## What option 1 (2D) does, in order
 
-1. Lists `WolfStorm/Examples/*.rs`; you pick one.
-2. `rustc` compiles it to `Output/.stage/wolfstorm_calculadora`.
-3. Runs that generator with `Output/.stage/calculadora` as argument;
-   it must write `FrontEnd_Vulkan.txt` and `FrontEnd_Wayland.txt`.
+1. Lists `WolfStorm/Examples/*.js`; you pick one. (If the folder has
+   no `.js`, the old path is used: `.rs` examples compiled with rustc
+   that write the two files themselves.)
+2. The Build chooses the DSL: the FoxHat connection recognizes
+   `layer N { Time (...) }`; today it only warns, because only
+   WolfStorm generates output.
+3. WolfStorm reads the syntax into a tree (`WolfStormTree2D.rs`) and
+   DogRock translates it into `FrontEnd_Vulkan.txt` and
+   `FrontEnd_Wayland.txt` (`Output/.stage/calculadora/`). A syntax
+   error stops this step with the line number; unknown elements,
+   fields and bad values are warnings.
 4. `cargo build --release --manifest-path Hamster/Cargo.toml --bin
    squirrel` (target dir: `$CARGO_TARGET_DIR` or
    `Output/.stage/cargo-target`). This step does not depend on step 3.
 5. GLSL connection: reuses existing SPIR-V or runs the GLSL crate.
 6. Backends: compiles TurtleBackend and HareBackend to
-   `Output/2D/Libraries/BackEnd/*.bin`; extracts `[EVENTS]` into
-   `Output/2D/Screen/0/BackEnd/BatGalaxy.events.txt`, generates
-   `BatGalaxy.rs` and compiles `BatGalaxy.bin`.
+   `Output/2D/Libraries/BackEnd/*.bin`. If any element declares an
+   action, it extracts `[EVENTS]` into
+   `Output/2D/Screen/0/BackEnd/AnubisStage.events.txt`, generates
+   `AnubisStage.rs` and compiles `AnubisStage.bin`. With no actions
+   there is no AnubisStage in the output.
 7. Publishes the two frontend files and the shaders to both
    `Libraries/FrontEnd` and `Screen/0/FrontEnd`, copies
    `Libraries/data/models` to `Output/2D/Libraries/data/models`,
@@ -85,7 +114,7 @@ If the frontends were not generated the output is reported as
         data/models/
       Screen/0/
         FrontEnd/       same files and shaders
-        BackEnd/        BatGalaxy.rs, BatGalaxy.bin, BatGalaxy.events.txt
+        BackEnd/        AnubisStage.rs, AnubisStage.bin, AnubisStage.events.txt
     Output/.stage/      temporary build files (generator, cargo target)
 
 `mode.conf` written for 2D:
@@ -114,21 +143,21 @@ Each folder has a `Conexão<Name>.rs` that answers `ping()` with
 `"pong"` and exposes constants: `NOME`, `PASTA`, `PAPEL`, plus
 whatever applies (`RECEBE_DE`, `ENTREGA_PARA`, `OFERECE`, `ESTADO`,
 `MANIFEST`...). The GLSL connection also does work
-(`ensure_compiled`, the `SHADERS` catalog), and BatGalaxy's generates
-the backend source (`fonte_backend`).
+(`ensure_compiled`, the `SHADERS` catalog), and AnubisStage's generates
+the backend source (`fonte_backend`); WolfStorm's reads the syntax
+(`ler`) and DogRock's translates it (`traduzir`).
 
 Registered in Build.rs (11): WolfStorm, FoxHat, Hamster, DogRock,
-BatGalaxy, GLSL, GLTF, UFBX, Blender, Libraries, EternalLibraries.
+AnubisStage, GLSL, GLTF, UFBX, Blender, Libraries, EternalLibraries.
 
-Not registered: DogHat, AnubisStage, LeopardSkate, LynxLogic,
+Not registered: BatGalaxy (replaced), DogHat, LeopardSkate, LynxLogic,
 SpiderWeb, EeagleHeart. Their connection files exist but Build.rs
 does not import them.
 
-Files named by Build.rs that are **missing in this snapshot**:
-`FoxHat/ConexãoFoxHat.rs` (the folder has `ConexaoFoxHat.rs`, with
-English constant names), `Creator/UFBX/ConexãoUFBX.rs` and
-`Creator/Blender/ConexãoBlender.rs`. Until they exist, Build.rs does
-not compile. See Status.md.
+The connections for FoxHat, UFBX and Blender that Build.rs imports
+now exist (`FoxHat/ConexãoFoxHat.rs`, `Creator/UFBX/ConexãoUFBX.rs`,
+`Creator/Blender/ConexãoBlender.rs`). UFBX and Blender only declare
+their state (plan); their crates are still not written.
 
 ## The JS connections
 

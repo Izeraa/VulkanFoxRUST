@@ -12,11 +12,11 @@ const ABI_VERSION: u32 = 1;
 pub struct Backends {
     _turtle: Option<Library>,
     _hare: Option<Library>,
-    _batgalaxy: Option<Library>,
+    _anubisstage: Option<Library>,
     hare_instance: *mut c_void,
     hare_free: Option<unsafe extern "C" fn(*mut c_void)>,
-    batgalaxy_stop: Option<unsafe extern "C" fn()>,
-    batgalaxy_action_for: Option<unsafe extern "C" fn(*const c_char, *const c_char) -> *const c_char>,
+    anubisstage_stop: Option<unsafe extern "C" fn()>,
+    anubisstage_action_for: Option<unsafe extern "C" fn(*const c_char, *const c_char) -> *const c_char>,
 }
 
 impl Backends {
@@ -24,11 +24,11 @@ impl Backends {
         let mut loaded = Self {
             _turtle: None,
             _hare: None,
-            _batgalaxy: None,
+            _anubisstage: None,
             hare_instance: std::ptr::null_mut(),
             hare_free: None,
-            batgalaxy_stop: None,
-            batgalaxy_action_for: None,
+            anubisstage_stop: None,
+            anubisstage_action_for: None,
         };
         let dir = root.join("Libraries/BackEnd");
         let screen_dir = root.join("Screen").join(screen.to_string()).join("BackEnd");
@@ -69,28 +69,28 @@ impl Backends {
             }
         }
 
-        loaded._batgalaxy = Self::open(&screen_dir.join("BatGalaxy.bin"), "BatGalaxy");
-        if let Some(lib) = loaded._batgalaxy.as_ref() {
+        loaded._anubisstage = Self::open(&screen_dir.join("AnubisStage.bin"), "AnubisStage");
+        if let Some(lib) = loaded._anubisstage.as_ref() {
             unsafe {
-                let abi = lib.get::<unsafe extern "C" fn() -> u32>(b"batgalaxy_abi_version\0");
-                let start = lib.get::<unsafe extern "C" fn(u32) -> i32>(b"batgalaxy_start\0");
-                let action_for = lib.get::<unsafe extern "C" fn(*const c_char, *const c_char) -> *const c_char>(b"batgalaxy_action_for\0");
-                let stop = lib.get::<unsafe extern "C" fn()>(b"batgalaxy_stop\0");
+                let abi = lib.get::<unsafe extern "C" fn() -> u32>(b"anubisstage_abi_version\0");
+                let start = lib.get::<unsafe extern "C" fn(u32) -> i32>(b"anubisstage_start\0");
+                let action_for = lib.get::<unsafe extern "C" fn(*const c_char, *const c_char) -> *const c_char>(b"anubisstage_action_for\0");
+                let stop = lib.get::<unsafe extern "C" fn()>(b"anubisstage_stop\0");
                 match (abi, start, action_for, stop) {
                     (Ok(abi), Ok(start), Ok(action_for), Ok(stop)) if abi() == ABI_VERSION => {
                         let handlers = start(screen);
                         if handlers < 0 {
-                            eprintln!("[Hamster] warning: BatGalaxy recusou a Screen {screen}");
-                            loaded._batgalaxy = None;
+                            eprintln!("[Hamster] warning: AnubisStage recusou a Screen {screen}");
+                            loaded._anubisstage = None;
                         } else {
-                            loaded.batgalaxy_stop = Some(*stop);
-                            loaded.batgalaxy_action_for = Some(*action_for);
-                            eprintln!("[Hamster] BatGalaxy ativo na Screen {screen} ({handlers} handlers declarados)");
+                            loaded.anubisstage_stop = Some(*stop);
+                            loaded.anubisstage_action_for = Some(*action_for);
+                            eprintln!("[Hamster] AnubisStage ativo na Screen {screen} ({handlers} handlers declarados)");
                         }
                     }
                     _ => {
-                        eprintln!("[Hamster] warning: contrato ABI do BatGalaxy inválido; módulo ignorado");
-                        loaded._batgalaxy = None;
+                        eprintln!("[Hamster] warning: contrato ABI do AnubisStage inválido; módulo ignorado");
+                        loaded._anubisstage = None;
                     }
                 }
             }
@@ -114,7 +114,7 @@ impl Backends {
 
     /// Resolve o callback que o WolfStorm declarou para um elemento/evento.
     pub fn action_for(&self, id: &str, event: &str) -> Option<String> {
-        let resolver = self.batgalaxy_action_for?;
+        let resolver = self.anubisstage_action_for?;
         let id = CString::new(id).ok()?;
         let event = CString::new(event).ok()?;
         let action = unsafe { resolver(id.as_ptr(), event.as_ptr()) };
@@ -130,7 +130,7 @@ impl Drop for Backends {
                 if let Some(free) = self.hare_free { free(self.hare_instance); }
                 self.hare_instance = std::ptr::null_mut();
             }
-            if let Some(stop) = self.batgalaxy_stop { stop(); }
+            if let Some(stop) = self.anubisstage_stop { stop(); }
         }
     }
 }

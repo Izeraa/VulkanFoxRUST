@@ -19,8 +19,8 @@ mod conexao_foxhat;
 mod conexao_hamster;
 #[path = "Creator/DogRock/ConexãoDogRock.rs"]
 mod conexao_dogrock;
-#[path = "Creator/BatGalaxy/ConexãoBatGalaxy.rs"]
-mod conexao_batgalaxy;
+#[path = "Creator/AnubisStage/ConexãoAnubisStage.rs"]
+mod conexao_anubisstage;
 #[path = "Creator/GLSL/ConexãoGLSL.rs"]
 mod conexao_glsl;
 #[path = "Creator/GLTF/ConexãoGLTF.rs"]
@@ -29,6 +29,10 @@ mod conexao_gltf;
 mod conexao_ufbx;
 #[path = "Creator/Blender/ConexãoBlender.rs"]
 mod conexao_blender;
+#[path = "Creator/RustBlenderMcp/ConexãoMcpBlender.rs"]
+mod conexao_mcpblender;
+#[path = "Libraries/BaixarRepositorio.rs"]
+mod baixar;
 #[path = "Libraries/ConexãoLibraries.rs"]
 mod conexao_libraries;
 #[path = "Libraries/EternalLibraries/ConexãoEternalLibraries.rs"]
@@ -44,7 +48,7 @@ const MENU: &str = r#"
 ═══════════════════════════════════════════════════════
 OUTPUTS (linha de ativação enviada ao Hamster)
 
-1) 🖼  2D      Squirrel UI 2D — escolher fonte WolfStorm .rs
+1) 🖼  2D      Squirrel UI 2D — escolher fonte WolfStorm .js
 Layers 151-200    2D_Activate()    → Output/2D
 
 2) 📱 1D      MiniApp
@@ -69,16 +73,17 @@ UTILITÁRIOS
 11) 🎨 WolfStormGLSL (presets SPIR-V)
 12) ➕ Nova Screen em um modo
 13) 🦀 Compile everything (cargo build: Hamster, GLSL, GLTF)
+14) ⬇ Baixar UFBX, Blender e Blender MCP
 
 DSL
 
-16) 🐺 WolfStorm — escolher .c e gerar .txt
+16) 🐺 WolfStorm — escolher .js e gerar os .txt
 17) 🐾 Ping — testar conexão
 
 0) Sair
 ═══════════════════════════════════════════════════════
 Logs: build.log
-Também aceita: Build 2D | 6 | 8 1D | 13
+Também aceita: Build 2D | 6 | 8 1D | 13 | 14
 "#;
 
 // ============================================================
@@ -436,54 +441,101 @@ fn preparar_backends_2d(root: &Path, destino: &Path, frontend_wayland: Option<&P
         .and_then(|p| fs::read_to_string(p).ok())
         .map(|s| extrair_eventos_wayland(&s))
         .unwrap_or_default();
-    let eventos_path = backend_screen.join("BatGalaxy.events.txt");
-    if let Err(e) = fs::write(&eventos_path, &eventos) {
-        err(format!("não consegui gravar {}: {e}", eventos_path.display()));
-    }
+    // Só os elementos que declaram ação precisam de backend: eles passam pelo AnubisStage.
     let entradas: Vec<(String, String, String)> = eventos.lines().filter_map(|linha| {
         let (chave, acao) = linha.split_once('=')?;
         let (id, evento) = chave.rsplit_once('.')?;
         Some((id.trim().to_owned(), evento.trim().to_owned(), acao.trim().to_owned()))
     }).collect();
+    for antigo in ["AnubisStage.rs", "AnubisStage.bin", "AnubisStage.events.txt"] {
+        let _ = fs::remove_file(backend_screen.join(antigo));
+    }
+    if entradas.is_empty() {
+        info("nenhum elemento declara ação: a Screen 0 não precisa do AnubisStage");
+        return;
+    }
     let quantidade = entradas.len();
-    let fonte = backend_screen.join("BatGalaxy.rs");
-    if let Err(e) = fs::write(&fonte, conexao_batgalaxy::fonte_backend(0, &entradas)) {
-        err(format!("não consegui gerar BatGalaxy.rs: {e}"));
+    let eventos_path = backend_screen.join("AnubisStage.events.txt");
+    if let Err(e) = fs::write(&eventos_path, &eventos) {
+        err(format!("não consegui gravar {}: {e}", eventos_path.display()));
+    }
+    let fonte = backend_screen.join("AnubisStage.rs");
+    if let Err(e) = fs::write(&fonte, conexao_anubisstage::fonte_backend(0, &entradas)) {
+        err(format!("não consegui gerar AnubisStage.rs: {e}"));
     } else {
         let output = Command::new("rustc").current_dir(root)
             .arg("--edition=2021").arg("--crate-type=cdylib").arg(&fonte)
-            .arg("-o").arg(backend_screen.join("BatGalaxy.bin")).output();
+            .arg("-o").arg(backend_screen.join("AnubisStage.bin")).output();
         match output {
-            Ok(o) if o.status.success() => info(format!("BatGalaxy da Screen 0 compilado ({} handlers declarados)", quantidade)),
-            Ok(o) => err_com_detalhes("falha ao compilar BatGalaxy", &String::from_utf8_lossy(&o.stderr)),
-            Err(e) => err(format!("não consegui iniciar rustc para BatGalaxy: {e}")),
+            Ok(o) if o.status.success() => info(format!("AnubisStage da Screen 0 compilado ({} handlers declarados)", quantidade)),
+            Ok(o) => err_com_detalhes("falha ao compilar AnubisStage", &String::from_utf8_lossy(&o.stderr)),
+            Err(e) => err(format!("não consegui iniciar rustc para AnubisStage: {e}")),
         }
     }
 }
 
-fn compilar_2d() {
-    let root = raiz_projeto();
-    let exemplos = root.join("WolfStorm/Examples");
-    let Some(fonte) = selecionar_arquivo(&exemplos, Some("rs")) else {
-        warn(format!("nenhuma fonte WolfStorm escolhida em {}; build 2D cancelado", exemplos.display()));
-        return;
-    };
-    log(format!("Compilando fonte WolfStorm 2D: {}", fonte.display()));
-    let stage = root.join("Output/.stage");
-    let gerador = stage.join("wolfstorm_calculadora");
-    let arquivos = stage.join("calculadora");
-    let destino = root.join("Output/2D");
+/// Extensão das fontes WolfStorm: .js (o caminho atual); .rs só se não houver nenhum .js.
+fn extensao_fonte(pasta: &Path) -> &'static str {
+    let tem_js = fs::read_dir(pasta).map_or(false, |d| {
+        d.flatten().any(|e| e.path().extension().map_or(false, |x| x == "js"))
+    });
+    if tem_js { "js" } else { "rs" }
+}
 
-    if let Err(e) = fs::create_dir_all(&stage) {
-        err(format!("não consegui criar staging {}: {}", stage.display(), e));
-        return;
+/// A pessoa escreve um .js. O Build passa pelo WolfStorm (sintaxe) ou pelo FoxHat (3D);
+/// hoje só o WolfStorm gera saída. A tradução para Vulkan.txt e Wayland.txt é do DogRock.
+fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
+    let texto = match fs::read_to_string(fonte) {
+        Ok(t) => t,
+        Err(e) => {
+            err(format!("não consegui ler {}: {e}", fonte.display()));
+            return false;
+        }
+    };
+    if conexao_foxhat::reconhece(&texto) {
+        warn("fonte reconhecida como FoxHat (3D): o FoxHat ainda não gera saída; hoje só o WolfStorm");
+        return false;
     }
+    log("WolfStorm: lendo a sintaxe");
+    let arvore = match conexao_wolfstorm::ler(&texto) {
+        Ok(a) => a,
+        Err(e) => {
+            err_com_detalhes("WolfStorm: sintaxe inválida", &e);
+            return false;
+        }
+    };
+    log("DogRock: traduzindo para FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
+    let t = conexao_dogrock::traduzir(&arvore);
+    for aviso in &t.avisos {
+        warn(aviso);
+    }
+    let _ = fs::remove_dir_all(arquivos);
+    if let Err(e) = fs::create_dir_all(arquivos) {
+        err(format!("não consegui criar {}: {e}", arquivos.display()));
+        return false;
+    }
+    for (nome, conteudo) in [("FrontEnd_Vulkan.txt", &t.vulkan), ("FrontEnd_Wayland.txt", &t.wayland)] {
+        if let Err(e) = fs::write(arquivos.join(nome), conteudo) {
+            err(format!("não consegui gravar {nome}: {e}"));
+            return false;
+        }
+    }
+    info(format!(
+        "frontends gerados: {} elemento(s), {} ação(ões) para o AnubisStage",
+        t.vulkan.matches("[ELEMENT_").count(),
+        t.eventos.len()
+    ));
+    true
+}
+
+/// Caminho antigo: exemplo .rs compilado com rustc que escreve os frontends sozinho.
+fn gerar_frontends_rs_legado(root: &Path, fonte: &Path, gerador: &Path, arquivos: &Path) -> bool {
     let compilacao = Command::new("rustc")
-        .current_dir(&root)
+        .current_dir(root)
         .arg("--edition=2021")
-        .arg(&fonte)
+        .arg(fonte)
         .arg("-o")
-        .arg(&gerador)
+        .arg(gerador)
         .output();
     let gerador_ok = match compilacao {
         Ok(output) if output.status.success() => {
@@ -502,8 +554,8 @@ fn compilar_2d() {
     };
 
     let frontends_ok = if gerador_ok {
-        let _ = fs::remove_dir_all(&arquivos);
-        let geracao = Command::new(&gerador).arg(&arquivos).output();
+        let _ = fs::remove_dir_all(arquivos);
+        let geracao = Command::new(gerador).arg(arquivos).output();
         match geracao {
             Ok(output) if output.status.success() => {
                 info(String::from_utf8_lossy(&output.stdout).trim().to_owned());
@@ -521,6 +573,32 @@ fn compilar_2d() {
     } else {
         warn("etapa de geração WolfStorm ignorada porque a compilação do exemplo falhou");
         false
+    };
+
+    frontends_ok
+}
+
+fn compilar_2d() {
+    let root = raiz_projeto();
+    let exemplos = root.join("WolfStorm/Examples");
+    let Some(fonte) = selecionar_arquivo(&exemplos, Some(extensao_fonte(&exemplos))) else {
+        warn(format!("nenhuma fonte WolfStorm escolhida em {}; build 2D cancelado", exemplos.display()));
+        return;
+    };
+    log(format!("Compilando fonte WolfStorm 2D: {}", fonte.display()));
+    let stage = root.join("Output/.stage");
+    let gerador = stage.join("wolfstorm_calculadora");
+    let arquivos = stage.join("calculadora");
+    let destino = root.join("Output/2D");
+
+    if let Err(e) = fs::create_dir_all(&stage) {
+        err(format!("não consegui criar staging {}: {}", stage.display(), e));
+        return;
+    }
+    let frontends_ok = if fonte.extension().map_or(false, |e| e == "js") {
+        gerar_frontends_js(&fonte, &arquivos)
+    } else {
+        gerar_frontends_rs_legado(&root, &fonte, &gerador, &arquivos)
     };
 
     // Compilar o runtime não depende da geração do frontend. O build ainda segue
@@ -735,6 +813,40 @@ fn compile_everything() {
     }
 }
 
+/// Pede a cada conexão (UFBX, Blender, McpBlender) que crie a sua pasta e baixe o projeto.
+/// Cada falha é registrada e não impede as outras.
+fn baixar_dependencias() {
+    let root = raiz_projeto();
+    log("Baixar UFBX, Blender e Blender MCP: cada conexão cria a sua pasta");
+    type Baixar = fn(&Path) -> Result<String, String>;
+    let alvos: [(&str, &str, Baixar, bool); 3] = [
+        (conexao_ufbx::NOME, conexao_ufbx::DESTINO, conexao_ufbx::baixar, false),
+        (conexao_blender::NOME, conexao_blender::DESTINO, conexao_blender::baixar, conexao_blender::DOWNLOAD_GRANDE),
+        (conexao_mcpblender::NOME, conexao_mcpblender::DESTINO, conexao_mcpblender::baixar, false),
+    ];
+    let mut falhas = 0;
+    for (nome, destino, baixar, grande) in alvos {
+        if grande && !root.join(destino).is_dir() {
+            let resposta = ler_entrada(&format!("[{nome}] o download é grande (pode passar de centenas de MB). Baixar agora? [s/N] "));
+            if !resposta.eq_ignore_ascii_case("s") {
+                warn(format!("[{nome}] download ignorado a pedido"));
+                continue;
+            }
+        }
+        log(format!("[{nome}] baixando para {destino} (pode demorar)"));
+        match baixar(&root) {
+            Ok(msg) => info(format!("[{nome}] {msg}")),
+            Err(e) => {
+                falhas += 1;
+                err_com_detalhes(&format!("[{nome}] falha no download"), &e);
+            }
+        }
+    }
+    if falhas > 0 {
+        warn(format!("{falhas} download(s) falharam — veja {}", LOG_ARQUIVO));
+    }
+}
+
 fn compilar_tudo() {
     compilar_2d();
     compilar_1d();
@@ -780,22 +892,18 @@ fn nova_screen() {
 }
 
 fn wolfstorm_dsl() {
-    log("WolfStorm — selecionar arquivo .c para gerar .txt");
-
-    let diretorio = Path::new(".");
-    let arquivo = match selecionar_arquivo(diretorio, Some("c")) {
-        Some(arquivo) => arquivo,
-        None => {
-            warn("Nenhum arquivo .c selecionado.");
-            return;
-        }
+    log("WolfStorm — escolher um .js e gerar FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
+    let root = raiz_projeto();
+    let exemplos = root.join("WolfStorm/Examples");
+    let Some(fonte) = selecionar_arquivo(&exemplos, Some("js")) else {
+        warn("Nenhum arquivo .js selecionado.");
+        return;
     };
-
-    log(format!("Arquivo: {}", arquivo.display()));
-
-    // TODO:
-    // 1. Executar o parser WolfStorm
-    // 2. Gerar o arquivo .txt
+    let nome = fonte.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "saida".into());
+    let destino = root.join("Output/.stage").join(nome);
+    if gerar_frontends_js(&fonte, &destino) {
+        info(format!("arquivos em {}", destino.display()));
+    }
 }
 
 // ============================================================
@@ -810,10 +918,11 @@ fn ping() {
         (conexao_foxhat::NOME, conexao_foxhat::PASTA, conexao_foxhat::PAPEL, conexao_foxhat::ping()),
         (conexao_hamster::NOME, conexao_hamster::PASTA, conexao_hamster::PAPEL, conexao_hamster::ping()),
         (conexao_dogrock::NOME, conexao_dogrock::PASTA, conexao_dogrock::PAPEL, conexao_dogrock::ping()),
-        (conexao_batgalaxy::NOME, conexao_batgalaxy::PASTA, conexao_batgalaxy::PAPEL, conexao_batgalaxy::ping()),
+        (conexao_anubisstage::NOME, conexao_anubisstage::PASTA, conexao_anubisstage::PAPEL, conexao_anubisstage::ping()),
         (conexao_glsl::NOME, conexao_glsl::PASTA, conexao_glsl::PAPEL, conexao_glsl::ping()),
         (conexao_gltf::NOME, conexao_gltf::PASTA, conexao_gltf::PAPEL, conexao_gltf::ping()),
         (conexao_ufbx::NOME, conexao_ufbx::PASTA, conexao_ufbx::PAPEL, conexao_ufbx::ping()),
+        (conexao_mcpblender::NOME, conexao_mcpblender::PASTA, conexao_mcpblender::PAPEL, conexao_mcpblender::ping()),
         (conexao_blender::NOME, conexao_blender::PASTA, conexao_blender::PAPEL, conexao_blender::ping()),
         (conexao_libraries::NOME, conexao_libraries::PASTA, conexao_libraries::PAPEL, conexao_libraries::ping()),
         (conexao_eternal_libraries::NOME, conexao_eternal_libraries::PASTA, conexao_eternal_libraries::PAPEL, conexao_eternal_libraries::ping()),
@@ -861,6 +970,7 @@ fn menu_principal() {
             "11" => wolfstorm_glsl(),
             "12" => nova_screen(),
             "13" => compile_everything(),
+            "14" => baixar_dependencias(),
             "16" => wolfstorm_dsl(),
             "17" => ping(),
             "0" => {
@@ -891,10 +1001,11 @@ fn main() {
             "3DMAX" | "5" => compilar_3dmax(),
             "6" | "ALL" => compilar_tudo(),
             "13" | "CARGO" => compile_everything(),
+            "14" | "BAIXAR" => baixar_dependencias(),
             "17" | "PING" => ping(),
             _ => {
                 err(format!("argumento desconhecido: {}", arg));
-                println!("Uso: Build [2D|1D|9L|3D|3DMAX|6|13|17]");
+                println!("Uso: Build [2D|1D|9L|3D|3DMAX|6|13|14|17]");
             }
         }
         return;

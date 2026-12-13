@@ -20,9 +20,9 @@ Ladder: JS to design and prove, Rust to stay.
 
 | Piece | JS (prototype) | Rust (final) |
 |---|---|---|
-| WolfStorm | library: WolfStorm/*.js | Build compiles WolfStorm/Examples/*.rs; library not in snapshot |
-| WolfStorm translator | DogHat (doghat.js) | DogRock presets (Vulkan 2D partial) |
-| WolfStorm backend | BatGalaxy (batgalaxy.js), AnubisStage | BatGalaxy generator in ConexãoBatGalaxy.rs |
+| WolfStorm | library: WolfStorm/*.js | syntax reader WolfStormTree2D.rs; the creator's file is a .js |
+| WolfStorm translator | DogHat (doghat.js) | DogRock.rs (used by the Build) |
+| WolfStorm backend | AnubisStage.js | generator in ConexãoAnubisStage.rs |
 | FoxHat | FoxHat/*.js (parse layer/Time) | not started |
 | FoxHat translator / generator | — | LynxLogic / SpiderWeb (connections only) |
 | FoxHat backend | LeopardSkate (stub) | LeopardSkate connection |

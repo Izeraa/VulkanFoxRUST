@@ -1189,9 +1189,9 @@ impl CalculatorState {
     }
 }
 
-fn process_batgalaxy_action(action: &str, elements: &mut [Element], calculator: &mut CalculatorState) {
+fn process_anubisstage_action(action: &str, elements: &mut [Element], calculator: &mut CalculatorState) {
     let Some(argument) = action.strip_prefix("calculadora.clique(").and_then(|s| s.strip_suffix(')')) else {
-        eprintln!("[BatGalaxy] warning: ação ainda sem handler Hamster: {action}");
+        eprintln!("[AnubisStage] warning: ação ainda sem handler Hamster: {action}");
         return;
     };
     let argument = argument.trim().trim_matches(['\'', '"']);
@@ -1460,7 +1460,7 @@ pub fn run(title: &str, app_id: &str, width: u32, height: u32, clear: [f32; 4]) 
                 }
                 let element_id = elements[idx].id.clone();
                 if let Some(action) = _backends.action_for(&element_id, "onclick") {
-                    process_batgalaxy_action(&action, &mut elements, &mut calculator);
+                    process_anubisstage_action(&action, &mut elements, &mut calculator);
                 }
             }
         }

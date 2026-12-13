@@ -12,11 +12,10 @@ PLAN = idea or decision without code.
 | Wayland window + Vulkan present | PARTIAL | UI is rasterized on CPU (HamsterRaster) and copied to the swapchain; the GPU pipeline for 2D is not connected yet (HamsterPipeline only plans) |
 | 3D viewport (glTF/GLB) | PARTIAL | offscreen Vulkan with depth, composed into the viewport area; `preview-cena` makes a PNG without a window |
 | FBX and .blend import | PLAN | Cargo.toml depends on `wolfstorm_fbx` and `wolfstorm_blender`; those folders only have run.sh |
-| WolfStorm (2D DSL) | PARTIAL | only the JS library and the connection are in the snapshot; the Rust sources (Attributes2D, Elements2D, Layers, Tree2D, Translate2D) and WolfStorm/Examples are not |
-| DogRock presets | PARTIAL | 8 files: Comum, BodyApi, Button, DockPanel, Fullscreen(+Api), Slider, mod; other elements use the common serialization. Wayland presets absent |
+| WolfStorm (2D DSL) | PARTIAL | the syntax reader `WolfStormTree2D.rs` works on `.js` files (Examples/menu.js); the Rust Attributes2D, Elements2D, Layers, Translate2D are not in the snapshot |
+| DogRock | PARTIAL | `DogRock.rs` translates the WolfStorm tree into Vulkan.txt and Wayland.txt (checked against the real HamsterParse: 0 warnings). The old per-element presets (Presets/Vulkan/2D) need the Rust WolfStorm library and are not used |
 | DogHat (JS translator) | PARTIAL | flat element list only; output does not match what the Hamster reads (see below) |
-| BatGalaxy | OK | generated per Screen from `[EVENTS]`; the "heavy" version (Viewport, NodeEditor, Timeline) is a plan |
-| AnubisStage | PLAN | README and a JS stub |
+| AnubisStage | OK | the WolfStorm backend: generated per Screen from the actions DogRock translated; the Hamster loads `AnubisStage.bin`. Replaced BatGalaxy (kept as history) |
 | Turtle / Hare backends | OK | Rust, C ABI, loaded by the Hamster |
 | Filebox | PARTIAL | file side in Turtle and Hare; no component on top |
 | GLSL crate | OK | naga, GLSL to SPIR-V; 2D presets and 3D shaders |
@@ -24,31 +23,29 @@ PLAN = idea or decision without code.
 | FoxHat | PLAN | JS prototype parses layer/Time; the Rust parser does not exist |
 | LynxLogic, SpiderWeb | PLAN | connections only; all 32 preset files are empty |
 | LeopardSkate | PLAN | empty |
-| Build 2D | OK | see BuildSystem.md |
+| Build 2D | OK | `.js` -> `Output/2D`, see BuildSystem.md |
 | Build 1D, 9L, 3D, 3DMAX | PLAN | stubs |
 | worlds/ and assets/ | PLAN | not created by any code |
 | rusqlite | PLAN | not in any Cargo.toml |
 
-## Blockers: the snapshot does not build as it is
+## Blockers
 
-1. `Build.rs` imports three files that do not exist:
-   `FoxHat/ConexãoFoxHat.rs`, `Creator/UFBX/ConexãoUFBX.rs`,
-   `Creator/Blender/ConexãoBlender.rs`.
-   Likely cause for the first: the FoxHat connection content was
-   saved as `Creator/EeagleHeart/ConexãoEeagleHeart.rs` (it declares
-   `NOME = "FoxHat"`, `PASTA = "FoxHat"`). FoxHat/ has instead
-   `ConexaoFoxHat.rs` with English names (`NAME`, `OFFERS`) and no
-   `PASTA`/`PAPEL`, which `ping()` in Build.rs needs.
-2. `Hamster/Cargo.toml` declares binary `squirrel` with
+Build.rs itself now compiles with no extra files, and the 2D flow
+(.js -> WolfStorm -> DogRock -> .txt -> AnubisStage.bin) was run end
+to end. What still prevents a complete output:
+
+1. `Hamster/Cargo.toml` declares binary `squirrel` with
    `path = "src/main.rs"`, and there is no `src/main.rs`
    (the C version had Hamster_EntryPoint.c). Only `preview-cena`
-   has a `main`.
-3. `Hamster/Cargo.toml` depends on `../Creator/UFBX` and
-   `../Creator/Blender`, which have no Cargo.toml.
-4. `Build.rs` only accepts a project root that has
-   `WolfStorm/Examples/`, which is missing.
-5. `Creator/GLSL/output/` (cache of SPIR-V presets) is empty; the
-   GLSL connection regenerates it by running the crate.
+   has a `main`. `HamsterWindow::run(title, app_id, w, h, clear)`
+   is the function such an entry point would call.
+2. `Hamster/Cargo.toml` depends on `../Creator/UFBX` and
+   `../Creator/Blender`, which have no Cargo.toml, and
+   HamsterAssets calls `wolfstorm_fbx` / `wolfstorm_blender`
+   (`import_scene`, `FbxScene`, `FbxVertex`, `FbxPrimitiveView`).
+3. `Creator/GLSL/output/` (cache of SPIR-V presets) is empty; the
+   GLSL connection regenerates it by running the crate, which needs
+   a Cargo that reads lock file version 4.
 
 `build.log` in the repository comes from the author's full tree
 (path `/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/`), which has
@@ -115,12 +112,15 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 
 ## Suggested next steps, in order
 
-1. Restore the three missing connections and `src/main.rs` (or point
-   Cargo.toml at the real entry point). Add stub crates for UFBX and
-   Blender, or make those dependencies optional.
-2. Make DogHat emit the real format (parent_index, measures,
-   `[EVENTS]`), or declare DogHat as a pure syntax checker.
-3. Register the six unregistered connections in Build.rs.
-4. Decide BatGalaxy versus AnubisStage, and LeopardSkate versus
-   SpiderWeb as the FoxHat backend.
-5. Add rusqlite to the crate that will own the database.
+1. Add `Hamster/src/main.rs` (entry point of `squirrel`, calling
+   `HamsterWindow::run`) and the UFBX/Blender crates, or make those
+   dependencies optional, so the Hamster compiles and option 1 can
+   pack the executable.
+2. Port the elements the Hamster knows beyond the 38 accepted by the
+   WolfStorm reader, and give each element its default look in
+   DogRock (today only `button` has defaults).
+3. Wire DogHat to the same format, or declare it a syntax checker.
+4. Register DogHat, LeopardSkate, LynxLogic, SpiderWeb and
+   EeagleHeart in Build.rs when they have something to do.
+5. Decide LeopardSkate versus SpiderWeb as the FoxHat backend.
+6. Add rusqlite to the crate that will own the database.

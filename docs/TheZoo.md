@@ -26,17 +26,17 @@ Legend: **[OK]** has working code, **[PARTIAL]**, **[PLAN]**.
 
 - WolfStorm [PARTIAL] — the visual DSL, HTML-like, generalist purpose
   focused on creating programs and what people see.
-- DogRock [PARTIAL] — translator of WolfStorm in Rust: presets that
-  turn elements and attributes into FrontEnd_Vulkan.txt
-  (Wayland presets still missing).
+- DogRock [PARTIAL] — translator of WolfStorm in Rust: turns the
+  WolfStorm tree into FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt.
 - DogHat [PARTIAL] — the JS translator of WolfStorm. It receives the
   struct-block syntax and generates the two frontend files.
-- BatGalaxy [OK] — WolfStorm backend; answers clicks, id -> action.
-  Generated per Screen from the `[EVENTS]` section.
-- AnubisStage [PLAN] — announced replacement of BatGalaxy. The jackal
-  weighs the heart and decides the answer: table id -> action,
-  ready responses. The stage shows, Anubis decides. Today a README
-  and a JS stub.
+- AnubisStage [OK] — the WolfStorm backend. The jackal weighs the
+  heart and decides the answer: table id + event -> action. The stage
+  shows, Anubis decides. Elements that declare an action pass through
+  it: the build generates AnubisStage.rs and the output gets
+  AnubisStage.bin.
+- BatGalaxy [history] — the previous WolfStorm backend, replaced by
+  AnubisStage (kept in Creator/BatGalaxy).
 
 Per LeopardSkate's README, the WolfStorm family has three elements:
 WolfStorm, DogRock, AnubisStage.

@@ -8,7 +8,7 @@ pub const NOME: &str = "DogRock";
 /// Pasta desta conexão, relativa à raiz do projeto
 pub const PASTA: &str = "Creator/DogRock";
 pub const PAPEL: &str = "frontend WolfStorm: traduz elementos e atributos para Vulkan/Wayland";
-pub const ESTADO: &str = "presets Vulkan 2D parciais; presets Wayland ainda ausentes";
+pub const ESTADO: &str = "traduz a árvore WolfStorm (.js) em Vulkan.txt e Wayland.txt; presets por elemento ainda parciais";
 pub const PRODUZ: &[&str] = &["FrontEnd_Vulkan.txt", "FrontEnd_Wayland.txt"];
 pub const RECEBE_DE: &[&str] = &["WolfStorm"];
 pub const ENTREGA_PARA: &[&str] = &["Build", "Hamster"];
@@ -19,6 +19,14 @@ pub const ENTREGA_PARA: &[&str] = &["Build", "Hamster"];
 pub const OFERECE: &[(&str, &str)] = &[
     ("Presets", "rs"),
 ];
+
+#[path = "DogRock.rs"]
+pub mod tradutor;
+
+/// Traduz a árvore do WolfStorm em FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt.
+pub fn traduzir(arvore: &crate::conexao_wolfstorm::tree::Arvore) -> tradutor::Traducao {
+    tradutor::traduzir(arvore)
+}
 
 /// Responde ao ping do Build.rs
 pub fn ping() -> &'static str {

@@ -2,17 +2,22 @@
 
 ## The whole pipeline (2D, the only mode implemented)
 
-    WolfStorm source (.rs)        written by the creator
-            |  rustc (Build.rs)
+    source file (.js)             written by the creator
+            |  Build.rs picks the DSL: WolfStorm or FoxHat
+            |  (today only WolfStorm generates output)
             v
-    generator executable          prints the two frontend files
+    WolfStorm                     reads the syntax -> tree
+            |                     (WolfStormTree2D.rs)
+            v
+    DogRock                       translates the tree
             |
             v
     FrontEnd_Vulkan.txt           what to draw (elements, measures)
     FrontEnd_Wayland.txt          what to do ([EVENTS] id.event=action)
             |                              |
-            |                              +--> BatGalaxy.rs -> .bin
-            v                                   (click -> action)
+            |                              +--> AnubisStage.rs -> .bin
+            v                                   (only if some element
+                                                 declares an action)
     Hamster (executable "squirrel")  reads the .txt, lays out in
             |                        vw/vh, rasterizes, presents
             v                        through Wayland + Vulkan
@@ -44,7 +49,7 @@ are PascalCase and need `#[path]`.
 | HamsterCamera3D | Camera math (column-major, right-handed, looks to -Z) |
 | HamsterAssets / HamsterGltf | Load glTF/GLB, FBX, .blend into body3d scenes |
 | HamsterInput | Clicks, keys, focus, animation state, actions |
-| HamsterBackendRuntime | dlopen of Turtle, Hare and BatGalaxy per Screen |
+| HamsterBackendRuntime | dlopen of Turtle, Hare and AnubisStage per Screen |
 | HamsterPaths | Finds paths from the executable; works from any cwd |
 | HamsterFont / HamsterPng / HamsterClock | Font atlas, PNG writer, fixed-step clock |
 | HamsterTypes | Shared types (`Element`, `UiState`, `Module`) |
@@ -73,7 +78,7 @@ grow). 3D scenes are declared on `body3d`/`viewport` elements with
 
 Section `[EVENTS]`, one line per event: `element_id.event = action`
 (example: `btn_fechar.onclick = window:close`). Build.rs extracts only
-this section to build BatGalaxy.
+this section to build AnubisStage.
 
 ## Backends (dynamic libraries with a C ABI)
 
@@ -84,7 +89,7 @@ into `.bin` files and loaded by the Hamster with `libloading`.
 |---|---|---|---|
 | TurtleBackend | Libraries/Backend/Turtle/TurtleBackend.rs | `turtle_abi_version` | Screen and Filebox structure: folders and files. Never reads or edits properties; for each Subject only prepares an empty Properties.txt. Does not exit: failure becomes a code. |
 | HareBackend | Libraries/Backend/Hare/HareBackend.rs | `hare_abi_version`, `hare_new`, `hare_free` | Classes, objects, properties. Reads Class.txt and Properties.txt, validates type and range, keeps extra fields, writes Properties.txt. Does not list files. |
-| BatGalaxy | generated per Screen (Build.rs + ConexãoBatGalaxy.rs) | `batgalaxy_abi_version`, `batgalaxy_start`, `batgalaxy_action_for`, `batgalaxy_stop` | Answers (element id, event) with the declared action. |
+| AnubisStage | generated per Screen (Build.rs + ConexãoAnubisStage.rs) | `anubisstage_abi_version`, `anubisstage_start`, `anubisstage_action_for`, `anubisstage_stop` | Answers (element id, event) with the declared action. |
 
 A missing or failing backend is logged and the UI continues without it.
 The old C sources of Turtle and Hare are kept only as migration
@@ -116,7 +121,7 @@ commands: `layer:mode:2d|3d|3dmax|1d|9l`, `layer:range:MIN:MAX`,
 One program, several screens, each with its own folder in the output:
 
     Screen/N/FrontEnd/   FrontEnd_Vulkan.txt, FrontEnd_Wayland.txt, shaders/
-    Screen/N/BackEnd/    BatGalaxy.rs, BatGalaxy.bin, BatGalaxy.events.txt
+    Screen/N/BackEnd/    AnubisStage.rs, AnubisStage.bin, AnubisStage.events.txt
 
 Build.rs currently generates only Screen/0. The `screen:N` action is
 handled by the Hamster; creating Screen N from the build menu

@@ -52,22 +52,24 @@ final truth and the disagreement is listed in Status.md.
 - Translators (DogRock in Rust, DogHat in JS) turn WolfStorm into
   FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt. The translator
   language is a choice; the Hamster engine is what matters most.
-- Backend names are still being settled: BatGalaxy is the
-  implemented WolfStorm backend; AnubisStage is the announced
-  replacement (JS prototype only). See TheZoo.md.
+- The WolfStorm backend is AnubisStage. It replaced BatGalaxy,
+  which stays in Creator/BatGalaxy only as history. Elements that
+  declare an action pass through AnubisStage: the build generates
+  AnubisStage.rs and the output gets AnubisStage.bin.
 
 ## Repository map
 
     Build.rs            the maestro (menu + 2D build)
     Build               compiled binary of Build.rs (committed)
-    WolfStorm/          2D DSL: JS library + Rust connection
+    WolfStorm/          2D DSL: syntax reader (WolfStormTree2D.rs),
+                        JS library, connection, Examples/*.js
     FoxHat/             3D/backend DSL: JS prototype + examples
     Hamster/            engine/runtime (Rust crate, bin "squirrel")
     Creator/            translators, backends, compilers
-      DogRock/          WolfStorm -> Vulkan .txt presets (Rust)
+      DogRock/          translator: WolfStorm tree -> Vulkan/Wayland .txt
       DogHat/           same idea, JS
-      BatGalaxy/        click backend (Rust generator + JS)
-      AnubisStage/      planned BatGalaxy replacement (JS)
+      AnubisStage/      WolfStorm backend: generates AnubisStage.rs/.bin
+      BatGalaxy/        previous backend (history)
       GLSL/             GLSL -> SPIR-V crate (naga)
       GLTF/             glTF/GLB importer crate
       LynxLogic/        FoxHat translator (presets still empty)
