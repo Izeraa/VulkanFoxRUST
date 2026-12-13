@@ -1,7 +1,0 @@
-# FrontEnd_Wayland.txt — Gerado pelo exemplo WolfStorm
-
-[EVENTS]
-
-[HANDLERS]
-window.onresize=resize_window()
-window.onclose=exit_app()

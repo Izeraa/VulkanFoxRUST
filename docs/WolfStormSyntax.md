@@ -4,6 +4,13 @@ The syntax Anderson wants for WolfStorm, in every project
 (VulkanFoxC, VulkanFoxRUST, VulkanFoxJS): simple to write,
 classic to compile, and as compatible as possible with C and Rust.
 
+State: the form below is the **target syntax** and works in the JS
+prototype (DogHat). The Rust library that the build compiles
+(`WolfStorm/Examples/*.rs`) is not in this snapshot, and older
+examples (see Creator/GLTF/README.md) still use a C-macro form
+(`static body3d(scene) ... END`). Treat the struct-block form as the
+decision and the macro form as the older draft.
+
 ## Principles
 
 - Syntax is very important. It is the door: if writing scares
@@ -48,12 +55,21 @@ like a C designated initializer.
         }
     }
 
-- Element inside element becomes a child in the tree.
+- Element inside element is meant to become a child in the tree.
+  (The JS translator DogHat currently returns a flat list; the
+  parent link is not emitted yet. The Hamster needs `parent_index`.)
 - Property groups: core.htmlatt, core.styleatt,
   core.scriptatt, core.dockatt.
+- Every element has `core` (id + html + style + script). Blocks have
+  children and accept any element; there are no tags and no
+  hierarchy validation.
 - Sizes and positions follow the WolfStorm law: width/x in vw,
   height/y in vh. Without vw/vh there is no responsiveness.
 - onclick declares the action as text; BatGalaxy answers it.
+  Actions seen in the code: `screen:N` (switch screen),
+  `window:close`, `layer:...` commands (see Architecture.md), and the
+  ready answers `toggle_sidebar`, `toggle_sidebar_right`,
+  `toggle_menu_baixo`, `toggle_dropdown`.
 
 ## Why it translates well
 
@@ -64,6 +80,16 @@ grouped fields, children, action. Nothing to guess.
 - To Rust: struct with fields (.field = value becomes
   field: value).
 - To JS: the library checks the writing and builds the tree.
+- To the Hamster: FrontEnd_Vulkan.txt (what to draw) and
+  FrontEnd_Wayland.txt (`[EVENTS]`, what to do). See Architecture.md.
+
+## The tree and the translation (WolfTree, WolfTranslate)
+
+WolfTree is the DOM-like tree that assembles the pieces.
+WolfTranslate walks it and writes the .txt files. In JS this is
+`WolfStormTree2D.js` (`child`, `walk`) and `WolfStormTranslate2D.js`
+(`translate` returns `{ elements, events }`, taking events from every
+element that has `scriptatt.onclick`).
 
 ## The JS entry syntax
 
@@ -72,9 +98,24 @@ is to use JS so people do not have the problem of declaring
 main, and so it is not a loose .txt written without help.
 Each module has its own JS library, and in the end everything
 is united in a single library to help whoever is writing.
+`WolfStorm/wolfstorm.js` already does this: `elemento(tag, nome,
+corpo)` rejects unknown tags, and `htmlatt`, `styleatt`, `scriptatt`
+and `dockatt` fill the groups.
 Many AIs and environments compile and test C and JS; Rust is
 heavier. A syntax that translates to C or JS can be proven
 anywhere.
+
+## Elements
+
+The JS library knows 27: div, span, head, foot, header, footer, main,
+section, article, aside, nav, h1, h2, h3, p, ul, li, form, input,
+select, button, label, a, img, canvas, dockarea, dockpanel
+(`WolfStormElements2D.js`; `wolfstorm.js` writes them in PascalCase).
+The Rust WolfStorm is documented by the author as having 102
+elements; that file is not in this snapshot, so the number is not
+verified here. DogRock has its own emitter only for body3d
+(BodyApi), button, dockpanel, fullscreen and slider; the rest use the
+common serialization.
 
 ## Organization and standard
 
@@ -87,7 +128,13 @@ only the extension changes:
     WolfStorm/WolfStormSpecialElements.(rs|h|js)
     WolfStorm/WolfStormTree2D.(rs|h|js)
     WolfStorm/WolfStormTranslate2D.(rs|h|js)
-    WolfStorm/ConexaoWolfStorm.(rs|h|js)
+    WolfStorm/ConexãoWolfStorm.rs   (Rust: Build.rs imports it, with tilde)
+    WolfStorm/ConexaoWolfStorm.js   (JS: no tilde)
+
+In this snapshot only the `.js` versions of the first six exist.
+`WolfStormLayers.js` holds the same four ranges as Hamster
+(1–150, 151–200, 201, 202–210); `WolfStormSpecialElements.js` is an
+empty list.
 
 Organization and standard are what let three projects in three
 languages be one project.
@@ -97,7 +144,7 @@ languages be one project.
 The same writing grows into 3D scenes and editing (3DMAX):
 layers organize the interface and the scene, Time says when
 things happen, and the same code moves several characters at
-once, each in its own layer.
+once, each in its own layer. See FoxHatSyntax.md.
 
     layer 5 {
       Time (00:05) {
@@ -106,5 +153,6 @@ once, each in its own layer.
     }
 
 Classes and properties will be the hard part — in Rust and JS
-they are native; in C they are built with glibc. The syntax
-hides that pain in the translator, not in the creator's hands.
+they are native; in C they are built with glibc (or with the Hare
+backend). The syntax hides that pain in the translator, not in the
+creator's hands.

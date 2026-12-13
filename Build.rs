@@ -68,6 +68,7 @@ UTILITÁRIOS
 10) 📁 Listar outputs
 11) 🎨 WolfStormGLSL (presets SPIR-V)
 12) ➕ Nova Screen em um modo
+13) 🦀 Compile everything (cargo build: Hamster, GLSL, GLTF)
 
 DSL
 
@@ -77,7 +78,7 @@ DSL
 0) Sair
 ═══════════════════════════════════════════════════════
 Logs: build.log
-Também aceita: build_tool.bin 2D | 6 | 8 1D
+Também aceita: Build 2D | 6 | 8 1D | 13
 "#;
 
 // ============================================================
@@ -673,6 +674,67 @@ fn compilar_3dmax() {
 // Utilitários
 // ============================================================
 
+/// Envia `cargo build` ao manifest que a conexão declara (MANIFEST).
+/// O caminho vem da conexão, não do Build: se a pasta mudar, muda só na conexão.
+/// Retorna true se o Cargo terminou com sucesso.
+fn cargo_build_conexao(root: &Path, nome: &str, manifest: &str) -> bool {
+    let manifest_path = root.join(manifest);
+    if !manifest_path.is_file() {
+        err(format!("[{nome}] manifest ausente: {}", manifest_path.display()));
+        return false;
+    }
+    log(format!("[{nome}] cargo build --manifest-path {manifest}"));
+    let resultado = Command::new("cargo")
+        .current_dir(root)
+        .arg("build")
+        .arg("--manifest-path")
+        .arg(&manifest_path)
+        .output();
+    match resultado {
+        Ok(o) if o.status.success() => {
+            info(format!("[{nome}] cargo build concluído"));
+            true
+        }
+        Ok(o) => {
+            err_com_detalhes(
+                &format!("[{nome}] falha no cargo build"),
+                &String::from_utf8_lossy(&o.stderr),
+            );
+            false
+        }
+        Err(e) => {
+            err(format!("[{nome}] não consegui iniciar o Cargo: {e}"));
+            false
+        }
+    }
+}
+
+/// Compile everything: cada conexão (Hamster, GLSL, GLTF) recebe um `cargo build`.
+/// Uma falha é registrada e não impede as demais.
+fn compile_everything() {
+    let root = raiz_projeto();
+    let alvos: [(&str, &str); 3] = [
+        (conexao_hamster::NOME, conexao_hamster::MANIFEST),
+        (conexao_glsl::NOME, conexao_glsl::MANIFEST),
+        (conexao_gltf::NOME, conexao_gltf::MANIFEST),
+    ];
+    log("Compile everything: cargo build via conexões Hamster, GLSL e GLTF");
+    let mut falhas = 0;
+    for (nome, manifest) in alvos {
+        if !cargo_build_conexao(&root, nome, manifest) {
+            falhas += 1;
+        }
+    }
+    if falhas == 0 {
+        info(format!("Compile everything: {} de {} conexões compiladas.", alvos.len(), alvos.len()));
+    } else {
+        warn(format!(
+            "Compile everything: {} de {} conexões falharam — veja {}",
+            falhas, alvos.len(), LOG_ARQUIVO
+        ));
+    }
+}
+
 fn compilar_tudo() {
     compilar_2d();
     compilar_1d();
@@ -798,6 +860,7 @@ fn menu_principal() {
             "10" => listar_outputs(),
             "11" => wolfstorm_glsl(),
             "12" => nova_screen(),
+            "13" => compile_everything(),
             "16" => wolfstorm_dsl(),
             "17" => ping(),
             "0" => {
@@ -827,10 +890,11 @@ fn main() {
             "3D" | "4" => compilar_3d(),
             "3DMAX" | "5" => compilar_3dmax(),
             "6" | "ALL" => compilar_tudo(),
+            "13" | "CARGO" => compile_everything(),
             "17" | "PING" => ping(),
             _ => {
                 err(format!("argumento desconhecido: {}", arg));
-                println!("Uso: Build.rs [2D|1D|9L|3D|3DMAX|6|17]");
+                println!("Uso: Build [2D|1D|9L|3D|3DMAX|6|13|17]");
             }
         }
         return;
