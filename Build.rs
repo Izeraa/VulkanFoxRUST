@@ -837,3 +837,32 @@ fn main() {
     }
     menu_principal();
 }
+
+// ============================================================
+// Escolher arquivo JS para compilar: lista [1] nome [2] nome
+// ============================================================
+fn escolher_arquivo_js(pasta: &Path) -> Option<PathBuf> {
+    let mut arquivos: Vec<PathBuf> = Vec::new();
+    if let Ok(entradas) = fs::read_dir(pasta) {
+        for entrada in entradas.flatten() {
+            let caminho = entrada.path();
+            if caminho.extension().map(|e| e == "js").unwrap_or(false) {
+                arquivos.push(caminho);
+            }
+        }
+    }
+    arquivos.sort();
+    if arquivos.is_empty() {
+        println!("Nenhum arquivo .js em {}", pasta.display());
+        return None;
+    }
+    for (i, caminho) in arquivos.iter().enumerate() {
+        println!("[{}] {}", i + 1, caminho.file_name().unwrap().to_string_lossy());
+    }
+    print!("Escolha o arquivo JS para compilar: ");
+    let _ = io::stdout().flush();
+    let mut linha = String::new();
+    if io::stdin().read_line(&mut linha).is_err() { return None; }
+    let escolha: usize = linha.trim().parse().ok()?;
+    arquivos.get(escolha - 1).cloned()
+}
