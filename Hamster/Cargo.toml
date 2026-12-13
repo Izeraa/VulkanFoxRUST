@@ -4,16 +4,16 @@ version = "0.1.0"
 edition = "2021"
 
 [lib]
-path = "lib.rs"
+path = "src/lib.rs"
 crate-type = ["rlib"]
 
 [[bin]]
 name = "squirrel"
-path = "main.rs"
+path = "src/main.rs"
 
 [[bin]]
 name = "preview-cena"
-path = "PreviewCena.rs"
+path = "src/PreviewCena.rs"
 
 [dependencies]
 ash = "0.38"
