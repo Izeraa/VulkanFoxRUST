@@ -4,6 +4,33 @@ Build.rs is the maestro: one Rust file at the root, compiled to the
 `Build` executable, with an interactive menu and command-line
 arguments. Each folder answers through its own connection file.
 
+## prebuild/ — where the creator's .js files live
+
+`prebuild/` is a folder in the project root. It holds the `.js`
+files written by whoever uses the engine, and it is the only place
+the Build reads sources from (options 1 and 16).
+
+    prebuild/
+      menu_jogo.js        one file = one program (WolfStorm syntax)
+      outro_app.js
+      README.md           short note (the Build ignores it)
+
+Rules:
+
+- Only `.js` files directly inside `prebuild/` are listed; the Build
+  does not look in subfolders. If the folder has no `.js` at all, the
+  old `.rs` examples are listed instead (legacy path).
+- The Build creates `prebuild/` when it does not exist and warns
+  when it is empty. The project root is found without it, so
+  deleting the folder is safe.
+- The engine's own ready-made examples stay in `WolfStorm/Examples/`
+  (not read by the Build): copy one into `prebuild/` to build it.
+- The Build never writes into `prebuild/`; everything it produces
+  goes to `Output/`.
+- Which DSL a file belongs to is decided by the Build: a file with
+  `layer N { Time (...) }` is FoxHat (not generating output yet),
+  a file with `Type name() { ... }` is WolfStorm.
+
 ## Running
 
     ./Build              interactive menu
@@ -17,13 +44,13 @@ Accepted arguments: `2D|1`, `1D|2`, `9L|3`, `3D|4`, `3DMAX|5`,
 `6|ALL`, `13|CARGO`, `14|BAIXAR`, `17|PING`. Anything else prints the usage line.
 Build.rs must find the project root: it walks up from the current
 directory (then from the executable) until it finds a folder that
-has both `Build.rs` and `WolfStorm/Examples/`.
+has both `Build.rs` and `WolfStorm/`.
 
 ## Menu: what exists today
 
 | Option | Action | State |
 |---|---|---|
-| 1 | 2D — choose a WolfStorm `.js` from WolfStorm/Examples, build Output/2D | **implemented** |
+| 1 | 2D — choose a `.js` from prebuild/, build Output/2D | **implemented** |
 | 2 | 1D MiniApp | stub: warns "no generator", produces nothing |
 | 3 | 9L LightApps | stub |
 | 4 | 3D games | stub |
@@ -37,24 +64,23 @@ has both `Build.rs` and `WolfStorm/Examples/`.
 | 12 | New Screen in a mode | TODO |
 | 13 | Compile everything: `cargo build` on the Hamster, GLSL and GLTF connections | **implemented** |
 | 14 | Download UFBX, Blender and Blender MCP | **implemented** |
-| 16 | WolfStorm: choose a `.js` and generate the two `.txt` into Output/.stage/<name>/ | **implemented** |
+| 16 | WolfStorm: choose a `.js` from prebuild/ and generate the two `.txt` into Output/.stage/<name>/ | **implemented** |
 | 17 | Ping all connections | implemented |
 
 ## What option 13 (Compile everything) does
 
-Build.rs calls the connections:
+Build.rs calls one function in each of the three connections:
+`conexao_hamster::cargo_build_release(root)`,
+`conexao_glsl::cargo_build_release(root)` and
+`conexao_gltf::cargo_build_release(root)`.
 
-- `conexao_glsl::cargo_build_release(root)` and
-  `conexao_gltf::cargo_build_release(root)`: the function lives inside
-  each connection and runs `cargo build --release --manifest-path
-  <MANIFEST>` (`Creator/GLSL/Cargo.toml`, `Creator/GLTF/Cargo.toml`).
-  It returns a sentence on success or the Cargo error output.
-- Hamster: Build.rs runs `cargo build` (debug) with the `MANIFEST`
-  the Hamster connection declares (`Hamster/Cargo.toml`).
-
-A failure is logged (details in build.log) and the next one still
-runs; the last line reports how many succeeded. It does not copy
-anything to Output/ (that is option 1).
+Each function lives inside its connection and runs
+`cargo build --release --manifest-path <MANIFEST>`
+(`Hamster/Cargo.toml`, `Creator/GLSL/Cargo.toml`,
+`Creator/GLTF/Cargo.toml`). It returns a sentence on success or the
+Cargo error output. A failure is logged (details in build.log) and
+the next one still runs; the last line reports how many succeeded.
+It does not copy anything to Output/ (that is option 1).
 
 ## What option 14 (download) does
 
@@ -77,7 +103,7 @@ downloads. The addresses and folders are the constants `DESTINO` and
 
 ## What option 1 (2D) does, in order
 
-1. Lists `WolfStorm/Examples/*.js`; you pick one. (If the folder has
+1. Lists `prebuild/*.js`; you pick one. (If the folder has
    no `.js`, the old path is used: `.rs` examples compiled with rustc
    that write the two files themselves.)
 2. The Build chooses the DSL: the FoxHat connection recognizes

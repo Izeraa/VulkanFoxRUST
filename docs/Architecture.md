@@ -2,7 +2,8 @@
 
 ## The whole pipeline (2D, the only mode implemented)
 
-    source file (.js)             written by the creator
+    source file (.js)             written by the creator,
+                                  kept in prebuild/
             |  Build.rs picks the DSL: WolfStorm or FoxHat
             |  (today only WolfStorm generates output)
             v

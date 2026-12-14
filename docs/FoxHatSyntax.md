@@ -62,6 +62,32 @@ The JS library knows: animation, movex, movey, movez, run, jump, idle
 - alice.movex(0.5)m — move the subject 0.5 meters in x.
   The unit is written with the number.
 
+## Libfoxhat.js — the single library that helps the writer
+
+`FoxHat/Libfoxhat.js` joins in one file what is spread over
+`FoxHatTypes.js`, `FoxHatAttributes3D.js`, `FoxHatTree.js`,
+`FoxHatLexer.js` and `FoxHatParser.js`. Joining does not delete
+anything: those files stay where they are (same names as Rust), and
+`FoxHat.js` still gathers them with `require`. The lib is only a
+helper for the person who writes FoxHat: commands, attribute groups,
+the scene tree and the reader, in one `require`, with no `require`
+of its own.
+
+    const F = require('../FoxHat/Libfoxhat.js');
+
+| Group | Exports |
+|---|---|
+| Types | `COMMANDS` |
+| Attributes | `transformatt`, `animationatt` |
+| Tree | `layer`, `time`, `subject` |
+| Lexer | `tokenize` |
+| Parser | `parse` (the layer / Time form above) |
+
+It behaves exactly like the separate files (same exports, same
+`parse` and `tokenize` results), so the parser limits listed above
+apply to it too. The Build does not run it; FoxHat does not generate
+output yet.
+
 ## Form 2 — scene (examples in FoxHat/Exemplos, not parsed yet)
 
     foxhat! {

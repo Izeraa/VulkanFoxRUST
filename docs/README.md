@@ -16,7 +16,7 @@ final truth and the disagreement is listed in Status.md.
 |---|---|
 | Architecture.md | How the pieces fit: pipeline, Hamster, backends, layers |
 | Connections.md | The telephone rule: only the Build knows the map |
-| BuildSystem.md | What Build.rs does today, Output/ layout, connections |
+| BuildSystem.md | What Build.rs does today, prebuild/, Output/ layout, connections |
 | Status.md | What works, what is partial, what is plan, known problems |
 | WolfStormSyntax.md | The 2D DSL: syntax and organization |
 | FoxHatSyntax.md | The 3D/backend DSL: syntax and prototype state |
@@ -62,9 +62,12 @@ final truth and the disagreement is listed in Status.md.
 
     Build.rs            the maestro (menu + 2D build)
     Build               compiled binary of Build.rs (committed)
+    prebuild/           the creator's .js files: what the Build reads
     WolfStorm/          2D DSL: syntax reader (WolfStormTree2D.rs),
-                        JS library, connection, Examples/*.js
-    FoxHat/             3D/backend DSL: JS prototype + examples
+                        JS library (LibWolffStorm.js joins the pieces),
+                        connection, Examples/*.js (samples)
+    FoxHat/             3D/backend DSL: JS prototype (Libfoxhat.js joins
+                        the pieces) + examples
     Hamster/            engine/runtime (Rust crate, bin "squirrel")
     Creator/            translators, backends, compilers
       DogRock/          translator: WolfStorm tree -> Vulkan/Wayland .txt

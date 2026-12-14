@@ -65,7 +65,8 @@ like a C designated initializer.
   hierarchy validation.
 - Position and size go in `core.layoutatt { .x, .y, .width, .height }`
   (DogRock also accepts them in styleatt, plus `.left`/`.top`).
-  Example: WolfStorm/Examples/menu_jogo.js.
+  Example: WolfStorm/Examples/menu_jogo.js (copy it to prebuild/ to
+  build it).
 - Sizes and positions follow the WolfStorm law: width/x in vw,
   height/y in vh. Without vw/vh there is no responsiveness.
 - onclick declares the action as text; AnubisStage answers it.
@@ -107,6 +108,32 @@ and `dockatt` fill the groups.
 Many AIs and environments compile and test C and JS; Rust is
 heavier. A syntax that translates to C or JS can be proven
 anywhere.
+
+## LibWolffStorm.js — the single library that helps the writer
+
+`WolfStorm/LibWolffStorm.js` joins in one file what is spread over
+`WolfStormElements2D.js`, `WolfStormLayers.js`,
+`WolfStormSpecialElements.js`, `WolfStormAttributes2D.js`,
+`WolfStormTree2D.js`, `WolfStormTranslate2D.js` and `wolfstorm.js`.
+Joining does not delete anything: those files stay where they are
+(same names as Rust and C). The lib is only a helper for the person
+who writes in `prebuild/`: element names, attribute groups, layer
+ranges and the tree, in one `require`.
+
+    const W = require('../WolfStorm/LibWolffStorm.js');
+
+| Group | Exports |
+|---|---|
+| Lists | `ELEMENTS` (lowercase), `ELEMENTOS` (as written: Button, Main), `SPECIAL_ELEMENTS`, `LAYERS` |
+| Attributes | `htmlatt`, `styleatt`, `layoutatt`, `scriptatt`, `dockatt` |
+| Elements | `elemento(tag, nome, corpo)` rejects unknown tags |
+| Tree | `child`, `walk` |
+| Translation | `translate(root)` returns `{ elements, events }` |
+
+It has no `require` of its own, so it runs on its own with Node. The
+Build does not run it: the Build reads the text of the file in
+`prebuild/`. `layoutatt` is new in the lib and matches the syntax
+(`.x`, `.y`, `.width`, `.height`).
 
 ## Elements
 

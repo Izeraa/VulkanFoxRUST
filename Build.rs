@@ -48,7 +48,7 @@ const MENU: &str = r#"
 ═══════════════════════════════════════════════════════
 OUTPUTS (linha de ativação enviada ao Hamster)
 
-1) 🖼  2D      Squirrel UI 2D — escolher fonte WolfStorm .js
+1) 🖼  2D      Squirrel UI 2D — escolher fonte .js em prebuild/
 Layers 151-200    2D_Activate()    → Output/2D
 
 2) 📱 1D      MiniApp
@@ -328,7 +328,7 @@ fn selecionar_arquivo(
 /// Resolve a raiz do projeto sem depender do diretório usado para iniciar o Build.
 fn raiz_projeto() -> PathBuf {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let raiz_valida = |p: &Path| p.join("WolfStorm/Examples").is_dir() && p.join("Build.rs").is_file();
+    let raiz_valida = |p: &Path| p.join("WolfStorm").is_dir() && p.join("Build.rs").is_file();
     if let Some(p) = cwd.ancestors().find(|p| raiz_valida(p)) { return p.to_path_buf(); }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(p) = exe.ancestors().find(|p| raiz_valida(p)) { return p.to_path_buf(); }
@@ -583,11 +583,26 @@ fn gerar_frontends_rs_legado(root: &Path, fonte: &Path, gerador: &Path, arquivos
     frontends_ok
 }
 
+/// Pasta onde ficam os .js escritos por quem usa a engine; o Build lê as fontes daqui.
+const PASTA_PREBUILD: &str = "prebuild";
+
+/// Devolve `<raiz>/prebuild`, criando a pasta se não existir.
+fn pasta_prebuild(root: &Path) -> PathBuf {
+    let pasta = root.join(PASTA_PREBUILD);
+    if !pasta.is_dir() {
+        match fs::create_dir_all(&pasta) {
+            Ok(()) => info(format!("pasta {PASTA_PREBUILD}/ criada: coloque nela os seus arquivos .js")),
+            Err(e) => err(format!("não consegui criar {}: {e}", pasta.display())),
+        }
+    }
+    pasta
+}
+
 fn compilar_2d() {
     let root = raiz_projeto();
-    let exemplos = root.join("WolfStorm/Examples");
-    let Some(fonte) = selecionar_arquivo(&exemplos, Some(extensao_fonte(&exemplos))) else {
-        warn(format!("nenhuma fonte WolfStorm escolhida em {}; build 2D cancelado", exemplos.display()));
+    let prebuild = pasta_prebuild(&root);
+    let Some(fonte) = selecionar_arquivo(&prebuild, Some(extensao_fonte(&prebuild))) else {
+        warn(format!("nenhuma fonte WolfStorm (.js) escolhida em {}; build 2D cancelado", prebuild.display()));
         return;
     };
     log(format!("Compilando fonte WolfStorm 2D: {}", fonte.display()));
@@ -757,63 +772,20 @@ fn compilar_3dmax() {
 // Utilitários
 // ============================================================
 
-/// Envia `cargo build` ao manifest que a conexão declara (MANIFEST).
-/// O caminho vem da conexão, não do Build: se a pasta mudar, muda só na conexão.
-/// Retorna true se o Cargo terminou com sucesso.
-fn cargo_build_conexao(root: &Path, nome: &str, manifest: &str) -> bool {
-    let manifest_path = root.join(manifest);
-    if !manifest_path.is_file() {
-        err(format!("[{nome}] manifest ausente: {}", manifest_path.display()));
-        return false;
-    }
-    log(format!("[{nome}] cargo build --manifest-path {manifest}"));
-    let resultado = Command::new("cargo")
-        .current_dir(root)
-        .arg("build")
-        .arg("--manifest-path")
-        .arg(&manifest_path)
-        .output();
-    match resultado {
-        Ok(o) if o.status.success() => {
-            info(format!("[{nome}] cargo build concluído"));
-            true
-        }
-        Ok(o) => {
-            err_com_detalhes(
-                &format!("[{nome}] falha no cargo build"),
-                &String::from_utf8_lossy(&o.stderr),
-            );
-            false
-        }
-        Err(e) => {
-            err(format!("[{nome}] não consegui iniciar o Cargo: {e}"));
-            false
-        }
-    }
-}
-
-/// Compile everything. Quem compila é cada conexão:
-/// GLSL e GLTF têm `cargo_build_release()` dentro delas e o Build só chama;
-/// o Hamster segue pelo `cargo build` do Build, com o manifest que a conexão declara.
+/// Compile everything. Quem compila é cada conexão: Hamster, GLSL e GLTF têm
+/// `cargo_build_release()` dentro delas e o Build só chama.
 /// Uma falha é registrada e não impede as demais.
 fn compile_everything() {
     let root = raiz_projeto();
-    log("Compile everything: Hamster (cargo build), GLSL e GLTF (cargo build --release)");
-    let mut total = 0;
-    let mut falhas = 0;
-
-    total += 1;
-    if !cargo_build_conexao(&root, conexao_hamster::NOME, conexao_hamster::MANIFEST) {
-        falhas += 1;
-    }
-
+    log("Compile everything: cargo build --release via conexões Hamster, GLSL e GLTF");
     type Release = fn(&Path) -> Result<String, String>;
-    let release: [(&str, Release); 2] = [
+    let alvos: [(&str, Release); 3] = [
+        (conexao_hamster::NOME, conexao_hamster::cargo_build_release),
         (conexao_glsl::NOME, conexao_glsl::cargo_build_release),
         (conexao_gltf::NOME, conexao_gltf::cargo_build_release),
     ];
-    for (nome, cargo_build_release) in release {
-        total += 1;
+    let mut falhas = 0;
+    for (nome, cargo_build_release) in alvos {
         log(format!("[{nome}] cargo build --release"));
         match cargo_build_release(&root) {
             Ok(msg) => info(format!("[{nome}] {msg}")),
@@ -823,11 +795,10 @@ fn compile_everything() {
             }
         }
     }
-
     if falhas == 0 {
-        info(format!("Compile everything: {total} de {total} compilados."));
+        info(format!("Compile everything: {} de {} compilados.", alvos.len(), alvos.len()));
     } else {
-        warn(format!("Compile everything: {falhas} de {total} falharam — veja {}", LOG_ARQUIVO));
+        warn(format!("Compile everything: {} de {} falharam — veja {}", falhas, alvos.len(), LOG_ARQUIVO));
     }
 }
 
@@ -912,9 +883,9 @@ fn nova_screen() {
 fn wolfstorm_dsl() {
     log("WolfStorm — escolher um .js e gerar FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
     let root = raiz_projeto();
-    let exemplos = root.join("WolfStorm/Examples");
-    let Some(fonte) = selecionar_arquivo(&exemplos, Some("js")) else {
-        warn("Nenhum arquivo .js selecionado.");
+    let prebuild = pasta_prebuild(&root);
+    let Some(fonte) = selecionar_arquivo(&prebuild, Some("js")) else {
+        warn(format!("Nenhum arquivo .js selecionado em {}.", prebuild.display()));
         return;
     };
     let nome = fonte.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "saida".into());

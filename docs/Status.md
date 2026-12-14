@@ -31,7 +31,7 @@ PLAN = idea or decision without code.
 ## Blockers
 
 None for the 2D flow: `./Build 2D` runs end to end on
-WolfStorm/Examples/menu_jogo.js and produces Output/2D with
+prebuild/menu_jogo.js and produces Output/2D with
 `squirrel`, the two frontend files, Turtle, Hare and AnubisStage,
 with no warning in build.log (checked with Rust 1.85 and a
 `Cargo.lock` re-resolved for it). Still open:
