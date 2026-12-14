@@ -783,6 +783,8 @@ fn compile_everything() {
         (conexao_hamster::NOME, conexao_hamster::cargo_build_release),
         (conexao_glsl::NOME, conexao_glsl::cargo_build_release),
         (conexao_gltf::NOME, conexao_gltf::cargo_build_release),
+        (conexao_ufbx::NOME, conexao_ufbx::cargo_build_release),
+        (conexao_blender::NOME, conexao_blender::cargo_build_release),
     ];
     let mut falhas = 0;
     for (nome, cargo_build_release) in alvos {
