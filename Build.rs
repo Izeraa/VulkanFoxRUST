@@ -7,9 +7,32 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-// ================================================================
-// 🐾 CONEXÕES — cada pasta responde pelo seu arquivo de conexão
-// ================================================================
+// ============================================================================
+// ☎️ CENTRAL TELEFÔNICA DO VULKANFOX — REGISTRO DAS CONEXÕES
+//
+// Build.rs é a central: conhece o mapa do projeto, registra cada telefone
+// com #[path] e coordena as chamadas entre os subsistemas.
+//
+// Cada pasta/subsistema mantém seu próprio Conexão+Nome.rs: esse arquivo é o
+// telefone da pasta. Ele conhece os caminhos concretos, manifests, arquivos,
+// comandos e operações que pertencem ao próprio subsistema, e expõe ao Build
+// uma interface Rust pequena e explícita.
+//
+// Regra de dependência:
+//   - Build.rs conhece e chama as conexões.
+//   - Uma conexão conhece os detalhes internos da própria pasta.
+//   - Uma pasta não precisa conhecer o caminho físico de outra pasta.
+//   - Conexões não devem chamar umas às outras diretamente; a comunicação
+//     entre subsistemas passa pela central (Build.rs).
+//
+// Se uma pasta mudar de endereço, o registro #[path] desta central é o ponto
+// de ligação que precisa ser atualizado. Os caminhos internos e comandos do
+// subsistema devem continuar encapsulados no respectivo arquivo de conexão.
+//
+// Conexão*.rs são infraestrutura Rust, não arquivos de autoria da DSL.
+// Não criar equivalentes .js para esses telefones.
+// ============================================================================
+
 
 #[path = "WolfStorm/ConexãoWolfStorm.rs"]
 mod conexao_wolfstorm;
