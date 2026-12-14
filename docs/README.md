@@ -15,6 +15,7 @@ final truth and the disagreement is listed in Status.md.
 | File | What it answers |
 |---|---|
 | Architecture.md | How the pieces fit: pipeline, Hamster, backends, layers |
+| Connections.md | The telephone rule: only the Build knows the map |
 | BuildSystem.md | What Build.rs does today, Output/ layout, connections |
 | Status.md | What works, what is partial, what is plan, known problems |
 | WolfStormSyntax.md | The 2D DSL: syntax and organization |
@@ -76,7 +77,8 @@ final truth and the disagreement is listed in Status.md.
       SpiderWeb/        FoxHat scenario generator (presets empty)
       LeopardSkate/     FoxHat backend (empty, JS/Rust connection)
       EeagleHeart/      notes, 3D API sketch, SVG idea
-      UFBX/, Blender/   only run.sh in this snapshot
+      UFBX/, Blender/   connection + run.sh; the Build option 14
+                        downloads the external projects into them
     Libraries/          Backend (Turtle, Hare, DataRabbit...),
                         EternalLibraries, Fonts, data/models
     Output/             build products (empty in the repository)

@@ -8,11 +8,11 @@ PLAN = idea or decision without code.
 
 | Piece | State | Notes |
 |---|---|---|
-| Hamster engine (parse, layout, layers, render, input) | OK | ~13k lines of Rust, ported from C |
+| Hamster engine (parse, layout, layers, render, input) | OK | ~13k lines of Rust; compiles, `squirrel` has its `src/main.rs`, 143 unit tests pass |
 | Wayland window + Vulkan present | PARTIAL | UI is rasterized on CPU (HamsterRaster) and copied to the swapchain; the GPU pipeline for 2D is not connected yet (HamsterPipeline only plans) |
 | 3D viewport (glTF/GLB) | PARTIAL | offscreen Vulkan with depth, composed into the viewport area; `preview-cena` makes a PNG without a window |
-| FBX and .blend import | PLAN | Cargo.toml depends on `wolfstorm_fbx` and `wolfstorm_blender`; those folders only have run.sh |
-| WolfStorm (2D DSL) | PARTIAL | the syntax reader `WolfStormTree2D.rs` works on `.js` files (Examples/menu.js); the Rust Attributes2D, Elements2D, Layers, Translate2D are not in the snapshot |
+| FBX and .blend import | PLAN | no importer crate; HamsterAssets answers with a warning. Option 14 of the Build downloads UFBX and Blender |
+| WolfStorm (2D DSL) | PARTIAL | groups htmlatt, styleatt, layoutatt, scriptatt, dockatt; the syntax reader `WolfStormTree2D.rs` works on `.js` files (Examples/menu.js); the Rust Attributes2D, Elements2D, Layers, Translate2D are not in the snapshot |
 | DogRock | PARTIAL | `DogRock.rs` translates the WolfStorm tree into Vulkan.txt and Wayland.txt (checked against the real HamsterParse: 0 warnings). The old per-element presets (Presets/Vulkan/2D) need the Rust WolfStorm library and are not used |
 | DogHat (JS translator) | PARTIAL | flat element list only; output does not match what the Hamster reads (see below) |
 | AnubisStage | OK | the WolfStorm backend: generated per Screen from the actions DogRock translated; the Hamster loads `AnubisStage.bin`. Replaced BatGalaxy (kept as history) |
@@ -30,22 +30,18 @@ PLAN = idea or decision without code.
 
 ## Blockers
 
-Build.rs itself now compiles with no extra files, and the 2D flow
-(.js -> WolfStorm -> DogRock -> .txt -> AnubisStage.bin) was run end
-to end. What still prevents a complete output:
+None for the 2D flow: `./Build 2D` runs end to end on
+WolfStorm/Examples/menu_jogo.js and produces Output/2D with
+`squirrel`, the two frontend files, Turtle, Hare and AnubisStage,
+with no warning in build.log (checked with Rust 1.85 and a
+`Cargo.lock` re-resolved for it). Still open:
 
-1. `Hamster/Cargo.toml` declares binary `squirrel` with
-   `path = "src/main.rs"`, and there is no `src/main.rs`
-   (the C version had Hamster_EntryPoint.c). Only `preview-cena`
-   has a `main`. `HamsterWindow::run(title, app_id, w, h, clear)`
-   is the function such an entry point would call.
-2. `Hamster/Cargo.toml` depends on `../Creator/UFBX` and
-   `../Creator/Blender`, which have no Cargo.toml, and
-   HamsterAssets calls `wolfstorm_fbx` / `wolfstorm_blender`
-   (`import_scene`, `FbxScene`, `FbxVertex`, `FbxPrimitiveView`).
-3. `Creator/GLSL/output/` (cache of SPIR-V presets) is empty; the
-   GLSL connection regenerates it by running the crate, which needs
-   a Cargo that reads lock file version 4.
+1. The committed `Cargo.lock` files need a recent Rust (the `image`
+   crate asks for 1.88); with an older compiler Build option 13 fails
+   for GLTF.
+2. FBX and .blend models are not loaded (see the table above).
+3. The window itself was not opened in this audit (no Wayland
+   compositor available): only the build, the parser and the tests.
 
 `build.log` in the repository comes from the author's full tree
 (path `/media/HDK/Z/eagleheart/VulkanFox/C/1_Wolf Rust/`), which has
@@ -58,7 +54,8 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 - WolfStormSyntax listed `.(rs|h|js)` for every WolfStorm file; only
   `.js` exist in the snapshot (plus the connection in `.rs` and `.js`).
 - `ConexaoWolfStorm` has two spellings: `ConexãoWolfStorm.rs` (the one
-  Build.rs imports) and `ConexaoWolfStorm.js`. Same for the others.
+  Build.rs imports). The JS connections were removed: connections are
+  always Rust (docs/Connections.md).
 - JS translators (DogHat) are not wired to the Hamster format:
   - `generateVulkan` emits only `id`, `tag`, `label` and action keys;
     it emits no `parent_index`, measures or colors, so nesting is lost
@@ -112,13 +109,11 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 
 ## Suggested next steps, in order
 
-1. Add `Hamster/src/main.rs` (entry point of `squirrel`, calling
-   `HamsterWindow::run`) and the UFBX/Blender crates, or make those
-   dependencies optional, so the Hamster compiles and option 1 can
-   pack the executable.
-2. Port the elements the Hamster knows beyond the 38 accepted by the
-   WolfStorm reader, and give each element its default look in
-   DogRock (today only `button` has defaults).
+1. Write the FBX importer (UFBX) and Blender importer, then connect
+   them in HamsterAssets again.
+2. Give each element its default look in DogRock (today only
+   `button` has defaults) and port the elements the Hamster knows
+   beyond the 38 accepted by the WolfStorm reader.
 3. Wire DogHat to the same format, or declare it a syntax checker.
 4. Register DogHat, LeopardSkate, LynxLogic, SpiderWeb and
    EeagleHeart in Build.rs when they have something to do.

@@ -14,9 +14,12 @@ pub const DESTINO: &str = "Creator/RustBlenderMcp/rust-blender-mcp";
 /// Endereços tentados em ordem
 pub const REPOSITORIOS: &[&str] = &["https://github.com/EL4CTEO/rust-blender-mcp.git"];
 
-/// Cria a pasta e baixa o repositório. Chamada pelo Build.rs.
-pub fn baixar(root: &std::path::Path) -> Result<String, String> {
-    crate::baixar::baixar_repositorio(&root.join(DESTINO), REPOSITORIOS)
+/// Ferramenta de download que o Build entrega: (pasta de destino, endereços) -> mensagem.
+pub type Baixador = fn(&std::path::Path, &[&str]) -> Result<String, String>;
+
+/// Cria a pasta e baixa o repositório, usando a ferramenta que o Build entrega.
+pub fn baixar(root: &std::path::Path, baixador: Baixador) -> Result<String, String> {
+    baixador(&root.join(DESTINO), REPOSITORIOS)
 }
 
 /// Responde ao ping do Build.rs

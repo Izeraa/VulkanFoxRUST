@@ -75,6 +75,29 @@ impl Arvore {
     }
 }
 
+/// Elemento em forma neutra, só com tipos da biblioteca padrão, para o Build entregar a
+/// quem traduz sem que as pastas conheçam os tipos umas das outras:
+/// (tipo, id, índice do pai, [(grupo, [(campo, valor)])]). Pai sempre antes dos filhos.
+pub type No = (String, String, Option<usize>, Vec<(String, Vec<(String, String)>)>);
+
+impl Arvore {
+    /// A árvore como lista plana de `No`, em profundidade.
+    pub fn achatar(&self) -> Vec<No> {
+        let mut nos: Vec<No> = Vec::new();
+        self.percorrer(|e, pai| {
+            let grupos = e.grupos.iter().map(|g| (g.nome.clone(), g.campos.clone())).collect();
+            nos.push((e.tipo.clone(), e.id.clone(), pai, grupos));
+        });
+        nos
+    }
+}
+
+/// O texto tem a forma `Tipo nome() {` do WolfStorm?
+pub fn reconhece(fonte: &str) -> bool {
+    let mut l = Leitor::novo(fonte);
+    l.ident().is_some() && l.ident().is_some() && l.esperar('(').is_ok() && l.esperar(')').is_ok() && l.esperar('{').is_ok()
+}
+
 /// Elementos conhecidos pela biblioteca JS (WolfStormElements2D.js), em minúsculas.
 pub const ELEMENTOS_CONHECIDOS: &[&str] = &[
     "div", "span", "head", "foot", "header", "footer", "main", "section", "article", "aside",

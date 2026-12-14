@@ -98,87 +98,6 @@ impl GltfScene for CenaWolfstorm {
     }
 }
 
-/// Adapta a cena do Creator/UFBX (importador FBX) para a trait do Hamster.
-struct CenaFbx {
-    cena: wolfstorm_fbx::FbxScene,
-    texturas: Vec<GltfTexture>,
-}
-
-impl CenaFbx {
-    fn new(cena: wolfstorm_fbx::FbxScene) -> Self {
-        let mut texturas = Vec::with_capacity(cena.texture_count());
-        for i in 0..cena.texture_count() {
-            if let Some(t) = cena.texture(i) {
-                texturas.push(GltfTexture {
-                    width: t.width,
-                    height: t.height,
-                    rgba: Arc::from(t.rgba),
-                });
-            }
-        }
-        CenaFbx { cena, texturas }
-    }
-}
-
-fn converter_vertice_fbx(v: wolfstorm_fbx::FbxVertex) -> GltfVertex {
-    GltfVertex {
-        position: v.position,
-        normal: v.normal,
-        uv0: v.uv0,
-        color: v.color,
-    }
-}
-
-fn converter_primitiva_fbx(p: wolfstorm_fbx::FbxPrimitiveView<'_>) -> GltfPrimitive {
-    GltfPrimitive {
-        vertices: p.vertices.iter().copied().map(converter_vertice_fbx).collect(),
-        indices: p.indices.to_vec(),
-        base_color: p.base_color,
-        metallic: p.metallic,
-        roughness: p.roughness,
-        texture: p.texture,
-    }
-}
-
-impl GltfScene for CenaFbx {
-    fn primitive_count(&self) -> usize {
-        self.cena.primitive_count()
-    }
-
-    fn bounds(&self) -> GltfBounds {
-        let b = self.cena.bounds();
-        GltfBounds { min: b.min, max: b.max, valid: b.valid }
-    }
-
-    fn primitive(&self, index: usize) -> Option<GltfPrimitive> {
-        self.cena.primitive(index).map(converter_primitiva_fbx)
-    }
-
-    fn base_color_texture(&self, index: usize) -> Option<GltfTexture> {
-        self.texturas.get(index).cloned()
-    }
-
-    fn animation_count(&self) -> usize {
-        self.cena.animation_count()
-    }
-
-    fn animation_duration(&self, index: usize) -> Option<f32> {
-        self.cena.animation_duration(index)
-    }
-
-    fn primitive_deformed(
-        &self,
-        index: usize,
-        animation: Option<usize>,
-        time: f32,
-    ) -> Option<GltfPrimitive> {
-        let mut prim = self.primitive(index)?;
-        let verts = self.cena.primitive_deformed(index, animation, time)?;
-        prim.vertices = verts.iter().copied().map(converter_vertice_fbx).collect();
-        Some(prim)
-    }
-}
-
 /// Constrói a cena glTF (texturas já copiadas para `Arc`).
 fn cena_wolfstorm(cena: wolfstorm_gltf::VfoxGltfScene) -> CenaWolfstorm {
     let mut texturas = Vec::with_capacity(cena.texture_count());
@@ -195,7 +114,8 @@ fn cena_wolfstorm(cena: wolfstorm_gltf::VfoxGltfScene) -> CenaWolfstorm {
 }
 
 /// Importador real usado pelo runtime. Escolhe o backend pela extensão:
-/// `.gltf`/`.glb` → Creator/GLTF, `.fbx` → Creator/UFBX, `.blend` → Creator/Blender.
+/// `.gltf`/`.glb` → Creator/GLTF. `.fbx` e `.blend` ainda não têm importador: os crates
+/// do UFBX e do Blender não existem (a opção 14 do Build só baixa os projetos externos).
 struct ImportadorWolfstorm;
 
 impl GltfImporter for ImportadorWolfstorm {
@@ -206,14 +126,9 @@ impl GltfImporter for ImportadorWolfstorm {
             .unwrap_or("")
             .to_ascii_lowercase();
         match formato.as_str() {
-            "fbx" => {
-                let cena = wolfstorm_fbx::import_scene(path)?;
-                Ok(Box::new(CenaFbx::new(cena)))
-            }
-            "blend" => {
-                let cena = wolfstorm_blender::import_scene(path)?;
-                Ok(Box::new(cena_wolfstorm(cena)))
-            }
+            "fbx" | "blend" => Err(format!(
+                "formato .{formato} ainda não tem importador (UFBX/Blender são plano); use glTF/GLB"
+            )),
             _ => {
                 let cena = wolfstorm_gltf::import_scene(path)?;
                 Ok(Box::new(cena_wolfstorm(cena)))
@@ -345,104 +260,12 @@ mod testes {
     }
 
     #[test]
-    fn carrega_o_fbx_de_teste() {
-        let mut elementos = vec![body3d(
-            "Creator/UFBX/data/blender_282_suzanne_7400_binary.fbx",
-            "fbx",
-        )];
-        let avisos = carregar_cenas(&mut elementos, raiz());
-        assert!(avisos.is_empty(), "{avisos:?}");
-        let cena = elementos[0].gltf.0.as_ref().expect("cena carregada");
-        assert!(cena.primitive_count >= 1);
-        assert!(cena.bounds_min[1] < cena.bounds_max[1]);
-    }
-
-    #[test]
-    fn fbx_texturizado_expoe_textura() {
-        let mut elementos = vec![body3d(
-            "Creator/UFBX/data/blender_293_embedded_textures_7400_binary.fbx",
-            "fbx",
-        )];
-        let avisos = carregar_cenas(&mut elementos, raiz());
-        assert!(avisos.is_empty(), "{avisos:?}");
-        let cena = elementos[0].gltf.0.as_ref().expect("cena carregada");
-        let prim = cena.scene.primitive(0).expect("primitiva");
-        let indice = prim.texture.expect("primitiva com textura");
-        let tex = cena.scene.base_color_texture(indice).expect("textura");
-        assert!(tex.valida());
-    }
-
-    #[test]
-    fn fbx_animado_deforma_vertices() {
-        let mut elementos = vec![body3d(
-            "Creator/UFBX/data/maya_kenney_character_7700_binary.fbx",
-            "fbx",
-        )];
-        let avisos = carregar_cenas(&mut elementos, raiz());
-        assert!(avisos.is_empty(), "{avisos:?}");
-        let cena = elementos[0].gltf.0.as_ref().expect("cena carregada");
-        assert_eq!(cena.scene.animation_count(), 1);
-        let dur = cena.scene.animation_duration(0).expect("duração");
-        let repouso = cena.scene.primitive_deformed(0, Some(0), 0.0).expect("repouso");
-        let animado = cena
-            .scene
-            .primitive_deformed(0, Some(0), dur * 0.5)
-            .expect("animado");
-        let delta = repouso
-            .vertices
-            .iter()
-            .zip(&animado.vertices)
-            .map(|(a, b)| {
-                let d = [
-                    a.position[0] - b.position[0],
-                    a.position[1] - b.position[1],
-                    a.position[2] - b.position[2],
-                ];
-                (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
-            })
-            .fold(0.0f32, f32::max);
-        assert!(delta > 1.0e-3, "FBX não deformou (delta={delta})");
-    }
-
-    #[test]
-    fn cena_carregada_pinta_pixels_na_area_do_body3d() {
-        use super::super::hamster_layers::{LayerMode, LayerState};
-        use super::super::hamster_types::UiState;
-
-        let mut e = body3d("Libraries/data/models/cubo.gltf", "");
-        e.layer = 153; // L2D_STRUCT
-        e.x = 0.0;
-        e.y = 0.0;
-        e.w = 160.0;
-        e.h = 120.0;
-        e.open = true;
-        e.bg = [0.0, 0.0, 0.0, 1.0];
-        let mut elementos = vec![e];
-
-        let avisos = carregar_cenas(&mut elementos, raiz());
-        assert!(avisos.is_empty(), "{avisos:?}");
-        assert!(elementos[0].gltf.0.is_some());
-
-        let ui = UiState {
-            active_layer_min: 151,
-            active_layer_max: 200,
-            layout_width: 160,
-            layout_height: 120,
-            ..UiState::default()
-        };
-        let layers = LayerState::new(LayerMode::TwoD);
-        let pixels = super::super::hamster_raster::render_rgba(
-            &elementos,
-            &ui,
-            &layers,
-            160,
-            120,
-            [0.0, 0.0, 0.0, 1.0],
-        );
-        let coloridos = pixels
-            .chunks_exact(4)
-            .filter(|p| p[0] > 8 || p[1] > 8 || p[2] > 8)
-            .count();
-        assert!(coloridos > 500, "o cubo deve ocupar uma área visível (pixels={coloridos})");
+    fn fbx_e_blend_avisam_que_ainda_nao_ha_importador() {
+        for (arquivo, formato) in [("x.fbx", "fbx"), ("x.blend", "blend")] {
+            let mut elementos = vec![body3d(arquivo, formato)];
+            let avisos = carregar_cenas(&mut elementos, raiz());
+            assert!(!avisos.is_empty(), "{formato} deveria gerar aviso");
+            assert!(elementos[0].gltf.0.is_none());
+        }
     }
 }

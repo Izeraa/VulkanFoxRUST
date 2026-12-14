@@ -42,14 +42,19 @@ has both `Build.rs` and `WolfStorm/Examples/`.
 
 ## What option 13 (Compile everything) does
 
-For each of the connections Hamster, GLSL and GLTF, Build.rs sends
-`cargo build --manifest-path <MANIFEST>` (debug profile), where
-`MANIFEST` is the constant declared by that connection
-(`Hamster/Cargo.toml`, `Creator/GLSL/Cargo.toml`,
-`Creator/GLTF/Cargo.toml`). Paths therefore live in the connections,
-not in Build.rs. A failure is logged (details in build.log) and the
-next connection still runs; the last line reports how many succeeded.
-It does not copy anything to Output/ (that is option 1).
+Build.rs calls the connections:
+
+- `conexao_glsl::cargo_build_release(root)` and
+  `conexao_gltf::cargo_build_release(root)`: the function lives inside
+  each connection and runs `cargo build --release --manifest-path
+  <MANIFEST>` (`Creator/GLSL/Cargo.toml`, `Creator/GLTF/Cargo.toml`).
+  It returns a sentence on success or the Cargo error output.
+- Hamster: Build.rs runs `cargo build` (debug) with the `MANIFEST`
+  the Hamster connection declares (`Hamster/Cargo.toml`).
+
+A failure is logged (details in build.log) and the next one still
+runs; the last line reports how many succeeded. It does not copy
+anything to Output/ (that is option 1).
 
 ## What option 14 (download) does
 
@@ -62,7 +67,8 @@ project (`baixar(root)`, shared code in `Libraries/BaixarRepositorio.rs`):
 | ConexãoBlender.rs | `Creator/Blender/blender` | https://projects.blender.org/blender/blender.git, then the GitHub mirror https://github.com/blender/blender.git |
 | ConexãoMcpBlender.rs | `Creator/RustBlenderMcp/rust-blender-mcp` | https://github.com/EL4CTEO/rust-blender-mcp |
 
-It runs `git clone --depth 1`; without git, GitHub addresses are
+The connection only decides the folder and the addresses; the Build
+passes the downloader (`baixar(root, baixador)`). It runs `git clone --depth 1`; without git, GitHub addresses are
 downloaded as a tarball with curl and tar. A folder that already has
 files is left alone. A failure is logged and the next one still runs.
 The Blender source is large, so Build asks `[s/N]` before it
@@ -154,13 +160,12 @@ Not registered: BatGalaxy (replaced), DogHat, LeopardSkate, LynxLogic,
 SpiderWeb, EeagleHeart. Their connection files exist but Build.rs
 does not import them.
 
-The connections for FoxHat, UFBX and Blender that Build.rs imports
-now exist (`FoxHat/ConexãoFoxHat.rs`, `Creator/UFBX/ConexãoUFBX.rs`,
-`Creator/Blender/ConexãoBlender.rs`). UFBX and Blender only declare
-their state (plan); their crates are still not written.
+The connections for FoxHat, UFBX, Blender and McpBlender that
+Build.rs imports exist (`FoxHat/ConexãoFoxHat.rs`, `Creator/UFBX/ConexãoUFBX.rs`,
+`Creator/Blender/ConexãoBlender.rs`, `Creator/RustBlenderMcp/ConexãoMcpBlender.rs`).
+UFBX and Blender have no crate yet; the connections only download
+the external projects (option 14).
 
-## The JS connections
-
-`Conexao<Name>.js` (no tilde) are the JS counterparts:
-`module.exports = { name, offers, ping }`. Rust connections are the
-ones Build.rs uses; the JS ones only prove the idea.
+Every connection is Rust (docs/Connections.md); there are no JS
+connections. Connections never import each other: the Build is the
+only place that knows the map.

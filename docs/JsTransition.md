@@ -26,9 +26,9 @@ Ladder: JS to design and prove, Rust to stay.
 | FoxHat | FoxHat/*.js (parse layer/Time) | not started |
 | FoxHat translator / generator | — | LynxLogic / SpiderWeb (connections only) |
 | FoxHat backend | LeopardSkate (stub) | LeopardSkate connection |
-| Connections | Conexao*.js | Conexão*.rs (used by Build.rs) |
+| Connections | none (always Rust) | Conexão*.rs (used by Build.rs) |
 
 The JS files are CommonJS modules (`module.exports`) and run with
-Node. The JS translators do not yet produce the exact format the
+Node. Connections are never JS. The JS translators do not yet produce the exact format the
 Hamster reads (see Status.md), so the proof stops at syntax and
 tree, not at the screen.

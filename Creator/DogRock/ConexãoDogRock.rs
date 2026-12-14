@@ -23,9 +23,10 @@ pub const OFERECE: &[(&str, &str)] = &[
 #[path = "DogRock.rs"]
 pub mod tradutor;
 
-/// Traduz a árvore do WolfStorm em FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt.
-pub fn traduzir(arvore: &crate::conexao_wolfstorm::tree::Arvore) -> tradutor::Traducao {
-    tradutor::traduzir(arvore)
+/// Traduz os elementos do WolfStorm (lista neutra `tradutor::No`, que o Build entrega)
+/// em FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt.
+pub fn traduzir(nos: &[tradutor::No], avisos: &[String]) -> tradutor::Traducao {
+    tradutor::traduzir(nos, avisos)
 }
 
 /// Responde ao ping do Build.rs

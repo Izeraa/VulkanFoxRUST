@@ -492,12 +492,17 @@ fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
             return false;
         }
     };
+    // Só o Build conhece o mapa: pergunta a cada DSL se o arquivo é dele.
     if conexao_foxhat::reconhece(&texto) {
         warn("fonte reconhecida como FoxHat (3D): o FoxHat ainda não gera saída; hoje só o WolfStorm");
         return false;
     }
+    if !conexao_wolfstorm::reconhece(&texto) {
+        err(format!("{}: não parece WolfStorm (Tipo nome() {{ ... }}) nem FoxHat", fonte.display()));
+        return false;
+    }
     log("WolfStorm: lendo a sintaxe");
-    let arvore = match conexao_wolfstorm::ler(&texto) {
+    let (nos, avisos_leitura) = match conexao_wolfstorm::ler(&texto) {
         Ok(a) => a,
         Err(e) => {
             err_com_detalhes("WolfStorm: sintaxe inválida", &e);
@@ -505,7 +510,7 @@ fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
         }
     };
     log("DogRock: traduzindo para FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
-    let t = conexao_dogrock::traduzir(&arvore);
+    let t = conexao_dogrock::traduzir(&nos, &avisos_leitura);
     for aviso in &t.avisos {
         warn(aviso);
     }
@@ -787,29 +792,42 @@ fn cargo_build_conexao(root: &Path, nome: &str, manifest: &str) -> bool {
     }
 }
 
-/// Compile everything: cada conexão (Hamster, GLSL, GLTF) recebe um `cargo build`.
+/// Compile everything. Quem compila é cada conexão:
+/// GLSL e GLTF têm `cargo_build_release()` dentro delas e o Build só chama;
+/// o Hamster segue pelo `cargo build` do Build, com o manifest que a conexão declara.
 /// Uma falha é registrada e não impede as demais.
 fn compile_everything() {
     let root = raiz_projeto();
-    let alvos: [(&str, &str); 3] = [
-        (conexao_hamster::NOME, conexao_hamster::MANIFEST),
-        (conexao_glsl::NOME, conexao_glsl::MANIFEST),
-        (conexao_gltf::NOME, conexao_gltf::MANIFEST),
-    ];
-    log("Compile everything: cargo build via conexões Hamster, GLSL e GLTF");
+    log("Compile everything: Hamster (cargo build), GLSL e GLTF (cargo build --release)");
+    let mut total = 0;
     let mut falhas = 0;
-    for (nome, manifest) in alvos {
-        if !cargo_build_conexao(&root, nome, manifest) {
-            falhas += 1;
+
+    total += 1;
+    if !cargo_build_conexao(&root, conexao_hamster::NOME, conexao_hamster::MANIFEST) {
+        falhas += 1;
+    }
+
+    type Release = fn(&Path) -> Result<String, String>;
+    let release: [(&str, Release); 2] = [
+        (conexao_glsl::NOME, conexao_glsl::cargo_build_release),
+        (conexao_gltf::NOME, conexao_gltf::cargo_build_release),
+    ];
+    for (nome, cargo_build_release) in release {
+        total += 1;
+        log(format!("[{nome}] cargo build --release"));
+        match cargo_build_release(&root) {
+            Ok(msg) => info(format!("[{nome}] {msg}")),
+            Err(e) => {
+                falhas += 1;
+                err_com_detalhes(&format!("[{nome}] falha no cargo build --release"), &e);
+            }
         }
     }
+
     if falhas == 0 {
-        info(format!("Compile everything: {} de {} conexões compiladas.", alvos.len(), alvos.len()));
+        info(format!("Compile everything: {total} de {total} compilados."));
     } else {
-        warn(format!(
-            "Compile everything: {} de {} conexões falharam — veja {}",
-            falhas, alvos.len(), LOG_ARQUIVO
-        ));
+        warn(format!("Compile everything: {falhas} de {total} falharam — veja {}", LOG_ARQUIVO));
     }
 }
 
@@ -818,7 +836,7 @@ fn compile_everything() {
 fn baixar_dependencias() {
     let root = raiz_projeto();
     log("Baixar UFBX, Blender e Blender MCP: cada conexão cria a sua pasta");
-    type Baixar = fn(&Path) -> Result<String, String>;
+    type Baixar = fn(&Path, fn(&Path, &[&str]) -> Result<String, String>) -> Result<String, String>;
     let alvos: [(&str, &str, Baixar, bool); 3] = [
         (conexao_ufbx::NOME, conexao_ufbx::DESTINO, conexao_ufbx::baixar, false),
         (conexao_blender::NOME, conexao_blender::DESTINO, conexao_blender::baixar, conexao_blender::DOWNLOAD_GRANDE),
@@ -834,7 +852,7 @@ fn baixar_dependencias() {
             }
         }
         log(format!("[{nome}] baixando para {destino} (pode demorar)"));
-        match baixar(&root) {
+        match baixar(&root, baixar::baixar_repositorio) {
             Ok(msg) => info(format!("[{nome}] {msg}")),
             Err(e) => {
                 falhas += 1;

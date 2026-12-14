@@ -28,6 +28,19 @@ and loads the backend libraries. That is why the language can change
 without touching the engine ("the language commands; the engine
 adapts").
 
+## The connections (see Connections.md)
+
+Folders do not talk to each other. Every folder has a connection
+file (`Conexão<Name>.rs`) that is its telephone to the Build, and
+only the Build knows the map. In the 2D flow the Build asks the
+FoxHat and WolfStorm connections `reconhece(fonte)`, calls
+`conexao_wolfstorm::ler`, hands the result to
+`conexao_dogrock::traduzir` and then to the AnubisStage connection.
+What travels between folders uses only std types (a flat list of
+`(tipo, id, pai, grupos)`), so no folder imports a type from another.
+Downloads work the same way: the Build passes the downloader to the
+UFBX, Blender and McpBlender connections.
+
 ## Hamster (Hamster/, crate `hamster_engine`)
 
 Library `hamster_engine` plus two binaries declared in Cargo.toml:
@@ -47,7 +60,7 @@ are PascalCase and need `#[path]`.
 | HamsterVulkan3D | Offscreen 3D renderer with depth buffer |
 | HamsterPresets3D | Data tree describing how to render 3D |
 | HamsterCamera3D | Camera math (column-major, right-handed, looks to -Z) |
-| HamsterAssets / HamsterGltf | Load glTF/GLB, FBX, .blend into body3d scenes |
+| HamsterAssets / HamsterGltf | Load glTF/GLB into body3d scenes. FBX and .blend answer with a warning until their importers exist |
 | HamsterInput | Clicks, keys, focus, animation state, actions |
 | HamsterBackendRuntime | dlopen of Turtle, Hare and AnubisStage per Screen |
 | HamsterPaths | Finds paths from the executable; works from any cwd |
@@ -144,6 +157,7 @@ Not finished.
     EternalLibraries/  stb_truetype.h, xdg-shell protocol (client header + .c)
     Fonts/             TTF fonts
     data/              models/ (glTF, FBX, PNG), rabbit.txt, juca.sqlite
+                       (the .fbx sample is not loaded yet)
 
 HamsterPaths still names legacy module slots in Libraries/BackEnd
 (BackEnD.bin, Extras.bin, Basic.bin, egleheart.bin, DBHEART.bin,

@@ -11,7 +11,24 @@
 //! No 2D, número sem unidade: largura, esquerda e raio são vw; altura, topo e fonte são vh.
 //! Se a pessoa escrever px, %, cm, vw ou vh, a unidade é mantida.
 
-use crate::conexao_wolfstorm::tree::{Arvore, Elemento};
+/// Elemento recebido do Build em forma neutra, só com tipos da std:
+/// (tipo, id, índice do pai, [(grupo, [(campo, valor)])]). O DogRock não conhece o WolfStorm.
+pub type No = (String, String, Option<usize>, Vec<(String, Vec<(String, String)>)>);
+
+struct Elemento {
+    tipo: String,
+    id: String,
+    grupos: Vec<(String, Vec<(String, String)>)>,
+}
+
+impl Elemento {
+    fn grupo(&self, nome: &str) -> Option<&Vec<(String, String)>> {
+        self.grupos.iter().find(|(n, _)| n.eq_ignore_ascii_case(nome)).map(|(_, c)| c)
+    }
+    fn campo(&self, grupo: &str, campo: &str) -> Option<&str> {
+        self.grupo(grupo)?.iter().find(|(c, _)| c == campo).map(|(_, v)| v.as_str())
+    }
+}
 
 /// (id do elemento, evento, ação)
 pub type Evento = (String, String, String);
@@ -114,12 +131,12 @@ fn gerar_elemento(
         .unwrap_or_else(|| tipo.clone());
 
     let mut linhas: Vec<(String, String)> = Vec::new();
-    let mut aviso = |t: &mut Traducao, m: String| t.avisos.push(format!("[{}] {}", e.id, m));
+    let aviso = |t: &mut Traducao, m: String| t.avisos.push(format!("[{}] {}", e.id, m));
 
     // ---- htmlatt
     let mut label = String::new();
     if let Some(g) = e.grupo("htmlatt") {
-        for (c, v) in &g.campos {
+        for (c, v) in g {
             match chave(c).as_str() {
                 "text" | "label" => label = linha(v),
                 "type" | "id" | "class" | "name" | "title" => {}
@@ -148,8 +165,9 @@ fn gerar_elemento(
         m.insert("font_size", "2.00vh".into());
     }
     let mut extras: Vec<(String, String)> = Vec::new();
-    if let Some(g) = e.grupo("styleatt") {
-        for (c, v) in &g.campos {
+    // layoutatt (x, y, width, height) e styleatt usam os mesmos campos de medida
+    for g in ["layoutatt", "styleatt"].iter().filter_map(|n| e.grupo(n)) {
+        for (c, v) in g {
             let (nome, un): (&'static str, Un) = match chave(c).as_str() {
                 "left" | "x" => ("left", Un::Vw),
                 "top" | "y" => ("top", Un::Vh),
@@ -202,7 +220,7 @@ fn gerar_elemento(
     // ---- scriptatt: eventos
     let mut acoes: Vec<(String, String)> = Vec::new();
     if let Some(g) = e.grupo("scriptatt") {
-        for (c, v) in &g.campos {
+        for (c, v) in g {
             let ev = chave(c);
             if EVENTOS_ACEITOS.contains(&ev.as_str()) {
                 acoes.push((ev, linha(v)));
@@ -214,7 +232,7 @@ fn gerar_elemento(
 
     // ---- dockatt
     if let Some(g) = e.grupo("dockatt") {
-        for (c, v) in &g.campos {
+        for (c, v) in g {
             let k = chave(c);
             let k = if k.starts_with("dock") { k } else { format!("dock_{}", k) };
             linhas.push((k, linha(v)));
@@ -260,24 +278,21 @@ fn gerar_elemento(
     out.push('\n');
 }
 
-/// Traduz a árvore do WolfStorm nos dois arquivos de frontend.
-pub fn traduzir(arvore: &Arvore) -> Traducao {
+/// Traduz os elementos do WolfStorm (lista neutra, pai antes dos filhos) nos dois arquivos
+/// de frontend. `avisos_entrada` são os avisos que a leitura já tinha.
+pub fn traduzir(nos: &[No], avisos_entrada: &[String]) -> Traducao {
     let mut t = Traducao::default();
-    t.avisos.extend(arvore.avisos.iter().cloned());
+    t.avisos.extend(avisos_entrada.iter().cloned());
     t.vulkan.push_str("# FrontEnd_Vulkan.txt — gerado pelo DogRock a partir do WolfStorm\n");
 
     let mut vistos: Vec<&str> = Vec::new();
-    let mut indice = 0usize;
-    // percorrer entrega o pai antes dos filhos e o índice do pai
-    let mut lista: Vec<(&Elemento, Option<usize>)> = Vec::new();
-    arvore.percorrer(|e, pai| lista.push((e, pai)));
-    for (e, pai) in lista {
-        if vistos.contains(&e.id.as_str()) {
-            t.avisos.push(format!("id repetido: '{}'", e.id));
+    for (indice, (tipo, id, pai, grupos)) in nos.iter().enumerate() {
+        if vistos.contains(&id.as_str()) {
+            t.avisos.push(format!("id repetido: '{}'", id));
         }
-        vistos.push(&e.id);
-        gerar_elemento(e, indice, pai, &mut t);
-        indice += 1;
+        vistos.push(id);
+        let e = Elemento { tipo: tipo.clone(), id: id.clone(), grupos: grupos.clone() };
+        gerar_elemento(&e, indice, *pai, &mut t);
     }
 
     t.wayland.push_str("# FrontEnd_Wayland.txt — gerado pelo DogRock a partir do WolfStorm\n[EVENTS]\n");

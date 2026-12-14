@@ -10,14 +10,17 @@ pub const ENTREGA_PARA: &[&str] = &["DogRock", "AnubisStage"];
 #[path = "WolfStormTree2D.rs"]
 pub mod tree;
 
-/// Este arquivo é do WolfStorm? (hoje: tudo que não for FoxHat)
+/// Este arquivo é do WolfStorm? (a forma `Tipo nome() {`)
 pub fn reconhece(fonte: &str) -> bool {
-    !crate::conexao_foxhat::reconhece(fonte)
+    tree::reconhece(fonte)
 }
 
-/// Lê a sintaxe WolfStorm (arquivo .js) e devolve a árvore.
-pub fn ler(fonte: &str) -> Result<tree::Arvore, String> {
-    tree::ler(fonte)
+/// Lê a sintaxe WolfStorm (arquivo .js). Devolve a árvore em lista plana neutra
+/// (`tree::No`, só tipos da std) e os avisos da leitura. Quem entrega isso a quem
+/// traduz é o Build: o WolfStorm não conhece o DogRock.
+pub fn ler(fonte: &str) -> Result<(Vec<tree::No>, Vec<String>), String> {
+    let arvore = tree::ler(fonte)?;
+    Ok((arvore.achatar(), arvore.avisos))
 }
 
 /// Responde ao ping do Build.rs

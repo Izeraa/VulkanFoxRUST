@@ -9,9 +9,10 @@ element, and the 3D layers (1–150, 3DMAX 1–200) are in place.
 2D programs generate .txt (the FrontEnd the Hamster reads).
 3D programs work with glib and Rust in layers — glib because it
 is easier for objects and properties, Rust for the rest.
-Blender and FBX may come later as model sources (the Hamster
-already has the entry points `wolfstorm_fbx` and `wolfstorm_blender`,
-whose crates are still empty). Anderson does not intend to model 3D:
+Blender and FBX may come later as model sources. Today the Hamster
+only loads glTF/GLB; an `.fbx` or `.blend` asks for a warning
+("no importer yet"). Build option 14 downloads the UFBX and Blender
+projects into `Creator/UFBX/UFBX` and `Creator/Blender/blender`. Anderson does not intend to model 3D:
 the goal is to put characters walking and animating, perhaps with
 downloaded animations, organized by Filebox.
 

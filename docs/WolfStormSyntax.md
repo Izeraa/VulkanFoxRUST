@@ -58,11 +58,14 @@ like a C designated initializer.
 - Element inside element is meant to become a child in the tree.
   (The JS translator DogHat currently returns a flat list; the
   parent link is not emitted yet. The Hamster needs `parent_index`.)
-- Property groups: core.htmlatt, core.styleatt,
+- Property groups: core.htmlatt, core.styleatt, core.layoutatt,
   core.scriptatt, core.dockatt.
 - Every element has `core` (id + html + style + script). Blocks have
   children and accept any element; there are no tags and no
   hierarchy validation.
+- Position and size go in `core.layoutatt { .x, .y, .width, .height }`
+  (DogRock also accepts them in styleatt, plus `.left`/`.top`).
+  Example: WolfStorm/Examples/menu_jogo.js.
 - Sizes and positions follow the WolfStorm law: width/x in vw,
   height/y in vh. Without vw/vh there is no responsiveness.
 - onclick declares the action as text; AnubisStage answers it.
@@ -129,7 +132,6 @@ only the extension changes:
     WolfStorm/WolfStormTree2D.(rs|h|js)    (the .rs reads the syntax)
     WolfStorm/WolfStormTranslate2D.(rs|h|js)
     WolfStorm/ConexãoWolfStorm.rs   (Rust: Build.rs imports it, with tilde)
-    WolfStorm/ConexaoWolfStorm.js   (JS: no tilde)
 
 In this snapshot the `.js` versions of the first six exist, plus
 `WolfStormTree2D.rs`, which the Build uses to read the syntax.

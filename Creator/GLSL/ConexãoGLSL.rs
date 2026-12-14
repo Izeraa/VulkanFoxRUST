@@ -110,6 +110,28 @@ fn run_compiler(crate_dir: &Path, manifest: &Path, file_mode: Option<(&str, &str
     Ok(())
 }
 
+/// `cargo build --release` do crate desta conexão. Quem chama é o Build.rs (opção 13).
+/// Devolve uma frase em caso de sucesso, ou o fim da saída de erro do Cargo.
+pub fn cargo_build_release(root: &std::path::Path) -> Result<String, String> {
+    let manifest = root.join(MANIFEST);
+    if !manifest.is_file() {
+        return Err(format!("manifest ausente: {}", manifest.display()));
+    }
+    let saida = std::process::Command::new("cargo")
+        .current_dir(root)
+        .arg("build")
+        .arg("--release")
+        .arg("--manifest-path")
+        .arg(&manifest)
+        .output()
+        .map_err(|e| format!("não consegui iniciar o Cargo: {e}"))?;
+    if saida.status.success() {
+        Ok(format!("cargo build --release concluído ({MANIFEST})"))
+    } else {
+        Err(String::from_utf8_lossy(&saida.stderr).into_owned())
+    }
+}
+
 /// Responde ao ping do Build.rs
 pub fn ping() -> &'static str {
     "pong"
