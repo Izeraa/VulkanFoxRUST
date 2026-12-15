@@ -23,3 +23,13 @@ O DogRock recebe a árvore que o WolfStorm leu e traduz para os arquivos que a H
 - `FrontEnd_Wayland.txt`: o que fazer, incluindo eventos.
 
 Quem escreve não precisa saber disso para escrever WolfStorm.
+
+## Pastas Generators
+
+O DogRock também gera Rust. Dentro de `Creator/DogRock/Generators/` ficam as pastas por tipo de saída:
+
+- `Generators/TXT/`: os `.txt` do modo 2D;
+- `Generators/RS/`: o Rust do modo 2D MAX, que depois vira binário;
+- `Generators/Resources/`: recursos.
+
+O tradutor gera nas pastas dele sem se limitar. Quem copia as coisas certas conforme o modo é o Build: no 2D, os `.txt` da pasta `TXT`; no 2D MAX, o Rust da pasta `RS`.
