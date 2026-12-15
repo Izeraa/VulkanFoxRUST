@@ -1,8 +1,8 @@
 # 3D and 3DMAX: worlds and assets
 
-State: **plan**. Build options 5 (3D) and 6 (3DMAX) are stubs
-("no generator, Output/3D was not produced"), so no code creates
-worlds/ or assets/ yet. What already exists is the viewer side:
+State: **partial**. Build options 5 (3D) and 6 (3DMAX) have no
+FoxHat/SpiderWeb generator yet, but they already create the empty
+post-build folders, including worlds/ and assets/. What already exists is the viewer side:
 the Hamster can load glTF/GLB and draw it in a `body3d`/`viewport`
 element, and the 3D layers (1–150, 3DMAX 1–200) are in place.
 
