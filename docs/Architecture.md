@@ -106,8 +106,8 @@ into `.bin` files and loaded by the Hamster with `libloading`.
 
 | Backend | Source | Symbols the Hamster looks for | Job |
 |---|---|---|---|
-| TurtleBackend | Libraries/Backend/Turtle/TurtleBackend.rs | `turtle_abi_version` | Screen and Filebox structure: folders and files. Never reads or edits properties; for each Subject only prepares an empty Properties.txt. Does not exit: failure becomes a code. |
-| HareBackend | Libraries/Backend/Hare/HareBackend.rs | `hare_abi_version`, `hare_new`, `hare_free` | Classes, objects, properties. Reads Class.txt and Properties.txt, validates type and range, keeps extra fields, writes Properties.txt. Does not list files. |
+| TurtleBackend | Libraries/Backend/Turtle/TurtleBackend.rs | `turtle_abi_version` | Screen and Filebox structure: folders and files. Never reads or edits properties; for each Subject only prepares an empty Properties.sqlite. Does not exit: failure becomes a code. |
+| HareBackend | Libraries/Backend/Hare/HareBackend.rs | `hare_abi_version`, `hare_new`, `hare_free` | Classes, objects, properties. Reads Class.sqlite and Properties.sqlite with rusqlite, validates type and range, keeps extra fields, writes Properties.sqlite. Legacy Class.txt/Properties.txt are read once for migration. Does not list files. |
 | AnubisStage | generated per Screen (Build.rs + ConexãoAnubisStage.rs) | `anubisstage_abi_version`, `anubisstage_start`, `anubisstage_action_for`, `anubisstage_stop` | Answers (element id, event) with the declared action. |
 
 A missing or failing backend is logged and the UI continues without it.
