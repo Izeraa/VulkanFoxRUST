@@ -23,7 +23,7 @@ PLAN = idea or decision without code.
 | FoxHat | PLAN | DSL syntax is documented; the Rust parser is not implemented |
 | LynxLogic, SpiderWeb | PLAN | connections only; all 32 preset files are empty |
 | LeopardSkate | PLAN | empty |
-| Build 2D | PARTIAL | migration to `.rs` WolfStorm DSL sources is the current decision; Build selection and parsing must match it |
+| Build 2D | PARTIAL | the required initial source is `.rs` containing WolfStorm DSL; Build.rs still has legacy `.js` selection and dispatch paths that must be migrated |
 | Build 1D, 9L, 3D, 3DMAX | PLAN | stubs |
 | worlds/ and assets/ | PLAN | not created by any code |
 | rusqlite | PLAN | not in any Cargo.toml |
@@ -51,8 +51,10 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 
 - Old docs said Turtle/Hare/DataRabbit work "in C"; Turtle, Hare and
   DataRabbits are Rust today (C headers remain as reference).
-- WolfStorm authoring and implementation files are now standardized on
-  `.rs`; authoring files contain DSL text, implementation files contain Rust.
+- The program's initial source file is required to be `.rs` and contain
+  DSL text from the start. `.js` is not an authoring or entry format.
+  Build.rs still has legacy `.js` selectors; this code/documentation
+  mismatch is an explicit migration task, not an alternative workflow.
 - `ConexãoWolfStorm.rs` is the connection imported by Build.rs. Connections
   are Rust infrastructure; DSL authoring files are separate `.rs` text sources.
 - The Rust WolfStorm parser and DogRock integration must preserve the typed
@@ -88,8 +90,8 @@ the missing pieces. The `Build` executable (10 MB) was built there.
   empty.
 - `Creator/EeagleHeart` is spelled with a double "e"; the module is
   EagleHeart everywhere else.
-- `Build.rs`: the source-file selection logic must be audited during the
-  `.rs` DSL migration. The usage line says
+- `Build.rs`: source-file selection still contains `.js` paths and must
+  be changed to select the initial `.rs` DSL file only. The usage line says
   `Build.rs` while the executable is `Build`; the menu footer says
   `build_tool.bin`. Option 16 still asks for `.c` files.
 - `Creator/SpiderWeb/Presets/*` and `Creator/LynxLogic/Presets/*` hold

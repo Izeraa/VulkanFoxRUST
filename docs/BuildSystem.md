@@ -6,9 +6,16 @@ arguments. Each folder answers through its own connection file.
 
 ## prebuild/ — where the creator's DSL source files live
 
-`prebuild/` is a folder in the project root. It holds `.rs` files written
-in WolfStorm or FoxHat syntax. Build reads them as text; they are not
-ordinary Rust programs and are not compiled directly with rustc.
+`prebuild/` is a folder in the project root. The **initial source file
+of every authored program is `.rs`** and contains WolfStorm or FoxHat
+DSL from the start. This is the entry file selected by Build—not a
+JavaScript file and not a JavaScript file converted later. Build must
+read it as DSL text; it must not compile it as an ordinary Rust program.
+
+This is the project's required architecture. The current `Build.rs`
+implementation still contains `.js` selection paths; those are legacy
+code that must be migrated to `.rs`, not a reason to author new `.js`
+files.
 
     prebuild/
       menu_jogo.rs        one file = one program (WolfStorm DSL)
@@ -17,8 +24,9 @@ ordinary Rust programs and are not compiled directly with rustc.
 
 Rules:
 
-- Only `.rs` files directly inside `prebuild/` are listed; the Build
-does not look in subfolders. Each selected file is parsed as DSL text.
+- The required input is a `.rs` file directly inside `prebuild/`; the
+  Build must not select `.js` files. It does not look in subfolders.
+  Each selected `.rs` file is parsed as DSL text.
 - The Build creates `prebuild/` when it does not exist and warns
   when it is empty. The project root is found without it, so
   deleting the folder is safe.
@@ -49,7 +57,7 @@ has both `Build.rs` and `WolfStorm/`.
 
 | Option | Action | State |
 |---|---|---|
-| 1 | 2D — choose a `.rs` DSL file from prebuild/, build Output/2D | **implemented** |
+| 1 | 2D — choose the initial `.rs` DSL file from prebuild/, build Output/2D | **migration pending in Build.rs** |
 | 2 | 1D MiniApp | stub: warns "no generator", produces nothing |
 | 3 | 9L LightApps | stub |
 | 4 | 3D games | stub |
@@ -102,8 +110,10 @@ downloads. The addresses and folders are the constants `DESTINO` and
 
 ## What option 1 (2D) does, in order
 
-1. Lists `prebuild/*.rs`; you pick one. The selected file is read as text
-   and interpreted by the DSL parser; it is not compiled as a Rust program.
+1. **Required behavior:** lists `prebuild/*.rs`; you pick the program's
+   initial source file. That `.rs` file already contains DSL text and is
+   read as text—not compiled as a Rust program. The current Build.rs still
+   has legacy `.js` selectors, so this step is not yet implemented as specified.
 2. The Build chooses the DSL: the FoxHat connection recognizes
    `layer N { Time (...) }`; today it only warns, because only
    WolfStorm generates output.

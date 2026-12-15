@@ -21,9 +21,9 @@ Statements are checked against the repository. Plans are marked **[PLAN]**; know
 ## Current decisions
 
 - WolfStorm and FoxHat are domain-specific languages (DSLs).
-- Authoring files use the `.rs` extension but contain only the respective DSL syntax. They are read as text by Build and interpreted by Rust parsers. They are not ordinary Rust programs and do not need `main()`, imports or Rust boilerplate.
+- The program's initial/entry source file is `.rs` from the beginning. It contains only DSL syntax, is read as text by Build and interpreted by Rust parsers. There is no `.js` entry file or JS-to-Rust conversion stage. It is not an ordinary Rust program and does not need `main()`, imports or Rust boilerplate.
 - Parser, typed structures, translators, connections and infrastructure are implemented in Rust.
-- The author writes only the DSL. The extension does not change its grammar.
+- The author writes only the DSL in the initial `.rs` file. `.js` is not an allowed authoring or entry-file format.
 - 2D programs generate `FrontEnd_Vulkan.txt` and `FrontEnd_Wayland.txt`, read by Hamster.
 - 3D programs, worlds/ and assets/ remain planned; see WorldsAndAssets.md.
 - Filebox organizes subjects and objects. Turtle and Hare already have file-side code.

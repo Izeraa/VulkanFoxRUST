@@ -24,8 +24,11 @@
             v                        through Wayland + Vulkan
     window on screen
 
-Build reads the creator's `.rs` file as DSL text; it is not compiled as
-an ordinary Rust program. The Hamster never sees WolfStorm source. It only reads the .txt files
+**The program's initial/entry source file is `.rs` from the beginning.**
+The creator writes the WolfStorm DSL directly in that file; there is no
+JavaScript entry file and no JavaScript-to-Rust conversion stage.
+Build must read this `.rs` file as DSL text, not compile it as an
+ordinary Rust program. The Hamster never sees WolfStorm source. It only reads the .txt files
 and loads the backend libraries. That is why the language can change
 without touching the engine ("the language commands; the engine
 adapts").
