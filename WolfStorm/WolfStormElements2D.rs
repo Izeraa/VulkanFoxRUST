@@ -31,7 +31,9 @@ use super::wolfstorm_attributes_2d::{
 
 #[path = "WolfStormSpecialElements.rs"]
 pub mod special_elements;
-pub use self::special_elements::{BodyAPI, Fullscreen, FullscreenAPI, FullscreenOperation};
+pub use self::special_elements::{
+    BodyAPI, Fullscreen, FullscreenAPI, FullscreenOperation, Joystick, Keyboard, Mouse,
+};
 
 // ============================================================================
 // < Base de todos os elementos >
@@ -1295,6 +1297,9 @@ pub enum Element {
     BodyAPI(BodyAPI),
     Fullscreen(Fullscreen),
     FullscreenAPI(FullscreenAPI),
+    Mouse(Mouse),
+    Keyboard(Keyboard),
+    Joystick(Joystick),
     Sidebar(Sidebar),
     DivBox(DivBox),
     GroupBox(GroupBox),
