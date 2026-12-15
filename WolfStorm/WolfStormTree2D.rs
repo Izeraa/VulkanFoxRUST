@@ -60,9 +60,9 @@ impl Element {
             Element::Head(e) => &e.core,
             Element::Foot(e) => &e.core,
             Element::Body(e) => &e.core,
-            Element::BodyApi(e) => &e.core,
+            Element::BodyAPI(e) => &e.core,
             Element::Fullscreen(e) => &e.core,
-            Element::FullscreenApi(e) => &e.core,
+            Element::FullscreenAPI(e) => &e.core,
             Element::Sidebar(e) => &e.core,
             Element::DivBox(e) => &e.core,
             Element::GroupBox(e) => &e.core,
@@ -184,9 +184,9 @@ impl Element {
                 let filhos = std::mem::take(&mut e.children);
                 (Element::Body(e), filhos)
             }
-            Element::BodyApi(mut e) => {
+            Element::BodyAPI(mut e) => {
                 let filhos = std::mem::take(&mut e.children);
-                (Element::BodyApi(e), filhos)
+                (Element::BodyAPI(e), filhos)
             }
             Element::Sidebar(mut e) => {
                 let filhos = std::mem::take(&mut e.children);
