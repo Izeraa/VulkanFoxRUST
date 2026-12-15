@@ -23,3 +23,11 @@ Isso também abre espaço para outras formas de backend. Por exemplo, um backend
 O 2D MAX ainda não está implementado.
 
 No menu do Build, ele é a opção `1) 2DMAX`, apenas como placeholder. O 2D continua sendo a opção `2) 2D`.
+
+## Papel do tradutor e do Build
+
+O tradutor continua gerando os arquivos `.txt`, mas também gera Rust. Existem pastas para isso.
+
+Quem copia é o Build.
+
+Ou seja: o tradutor traduz e gera os arquivos nas pastas dele; o Build é quem copia e monta o resultado final de cada modo.
