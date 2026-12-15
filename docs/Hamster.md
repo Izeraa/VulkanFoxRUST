@@ -68,3 +68,6 @@ DogRock emits adaptation presets; Hamster applies them.
 Run the Hamster library tests with Cargo from `Hamster/`. The adaptation
 layout test proves that a `LeftSideAdaptation` sidebar becomes mini on
 mobile and `StackAdaptation` piles row children vertically.
+## Celular em retrato
+
+Altura maior que largura ativa o modo celular no layout automático. Elementos com propriedade de adaptação, e seus filhos, têm texto ajustado à largura disponível; filhos de `LeftSideAdaptation`/`RightSideAdaptation` ficam dentro da mini sidebar e o conteúdo principal não desliza para baixo dela.
