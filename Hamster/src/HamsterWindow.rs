@@ -843,7 +843,7 @@ fn add_window_chrome(elements: &mut Vec<Element>) -> WindowChrome {
         e.id = id.to_string();
         e.label = match role {
             GeneratedRole::WindowMobileMode => "📱".into(),
-            GeneratedRole::WindowDesktopMode => "🖥️".into(),
+            GeneratedRole::WindowDesktopMode => "💻".into(),
             GeneratedRole::WindowLightTheme => "☀️".into(),
             GeneratedRole::WindowDarkTheme => "🌙".into(),
             GeneratedRole::ToggleBlockLeft => "📥".into(),
