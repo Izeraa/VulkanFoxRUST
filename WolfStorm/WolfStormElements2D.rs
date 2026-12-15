@@ -8,6 +8,7 @@
 //! - Texto e valores ficam nos atributos (ex.: `core.html.text`).
 
 use super::wolfstorm_attributes_2d::{
+    AdaptationAttributes,
     DockAttributes,
     EditAttributes,
     GestureAttributes,
@@ -58,6 +59,8 @@ pub struct Core {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Window {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub theme: ThemeAttributes,
@@ -69,6 +72,8 @@ pub struct Window {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Head {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -77,6 +82,8 @@ pub struct Head {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Foot {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -85,6 +92,8 @@ pub struct Foot {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Body {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -93,6 +102,8 @@ pub struct Body {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Main {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -101,6 +112,8 @@ pub struct Main {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Sidebar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -109,6 +122,8 @@ pub struct Sidebar {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DivBox {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -117,6 +132,8 @@ pub struct DivBox {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GroupBox {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -125,6 +142,8 @@ pub struct GroupBox {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Form {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -133,6 +152,8 @@ pub struct Form {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ScrollArea {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -141,6 +162,8 @@ pub struct ScrollArea {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Splitter {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -149,6 +172,8 @@ pub struct Splitter {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SplitView {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -157,6 +182,8 @@ pub struct SplitView {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Tabs {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -165,6 +192,8 @@ pub struct Tabs {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TabPage {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -173,6 +202,8 @@ pub struct TabPage {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Accordion {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -181,6 +212,8 @@ pub struct Accordion {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AccordionItem {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -189,6 +222,8 @@ pub struct AccordionItem {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Dropdown {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -197,6 +232,8 @@ pub struct Dropdown {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Hamburger {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -205,6 +242,8 @@ pub struct Hamburger {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Dialog {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -213,6 +252,8 @@ pub struct Dialog {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Popup {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -268,12 +309,16 @@ pub struct Spacer {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Tooltip {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Notificação temporária
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Toast {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 
@@ -291,24 +336,32 @@ pub struct Button {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Input {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Campo de busca
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SearchBox {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Campo de texto de várias linhas
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TextArea {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Editor de texto/código
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Editor {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub language: String,
     pub show_line_numbers: bool,
     pub word_wrap: bool,
@@ -350,6 +403,8 @@ pub struct Spinner {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Select {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -386,18 +441,24 @@ pub struct Knob {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ColorPicker {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Seletor de data
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DatePicker {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Seletor de arquivo
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FileInput {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Barra de rolagem
@@ -422,6 +483,8 @@ pub struct Image {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Video {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Áudio
@@ -446,6 +509,8 @@ pub struct AudioMeter {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Chart {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub chart_type: String,
 }
 
@@ -453,6 +518,8 @@ pub struct Chart {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Histogram {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 
@@ -464,6 +531,8 @@ pub struct Histogram {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct List {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -482,6 +551,8 @@ pub struct ListItem {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TreeView {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -505,6 +576,8 @@ pub struct TreeItem {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Table {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -588,6 +661,8 @@ pub struct TableCell {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MenuBar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -596,6 +671,8 @@ pub struct MenuBar {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Menu {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -618,6 +695,8 @@ pub struct MenuItemSeparator {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ContextMenu {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -626,6 +705,8 @@ pub struct ContextMenu {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Toolbar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub dock: DockAttributes,
@@ -635,6 +716,8 @@ pub struct Toolbar {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct StatusBar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -656,6 +739,8 @@ pub struct StatusBarSlot {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Workspace {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -664,6 +749,8 @@ pub struct Workspace {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DockArea {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub dock: DockAttributes,
@@ -673,6 +760,8 @@ pub struct DockArea {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DockPanel {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub dock: DockAttributes,
@@ -682,6 +771,8 @@ pub struct DockPanel {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SpecialDock {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub dock: DockAttributes,
@@ -696,6 +787,8 @@ pub struct SpecialDock {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Canvas {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub zoom: f32,
@@ -711,6 +804,8 @@ pub struct Canvas {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Viewport {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub viewport: ViewportAttributes,
@@ -739,6 +834,8 @@ pub struct Guide {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Navigator {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 
@@ -750,6 +847,8 @@ pub struct Navigator {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Timeline {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub timeline: TimelineAttributes,
@@ -789,6 +888,8 @@ pub struct TimelineKeyframe {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PropertyInspector {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -797,6 +898,8 @@ pub struct PropertyInspector {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PropertyGrid {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -813,6 +916,8 @@ pub struct PropertyRow {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LayerList {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -832,6 +937,8 @@ pub struct LayerItem {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct HistoryList {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -841,6 +948,8 @@ pub struct HistoryList {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AssetBrowser {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -851,12 +960,16 @@ pub struct AssetBrowser {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Console {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Editor de nós (grafos de materiais etc.)
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct NodeEditor {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -865,18 +978,24 @@ pub struct NodeEditor {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ColorSwatches {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Editor de gradiente
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GradientEditor {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Editor de curvas
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CurveEditor {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Área que recebe itens arrastados
@@ -898,6 +1017,8 @@ pub struct DropZone {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AppBar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub mobile: MobileAttributes,
@@ -907,6 +1028,8 @@ pub struct AppBar {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct BottomNavigation {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub mobile: MobileAttributes,
@@ -926,6 +1049,8 @@ pub struct BottomNavigationItem {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct NavigationDrawer {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub mobile: MobileAttributes,
@@ -936,6 +1061,8 @@ pub struct NavigationDrawer {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct BottomSheet {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub mobile: MobileAttributes,
@@ -946,6 +1073,8 @@ pub struct BottomSheet {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ActionSheet {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub mobile: MobileAttributes,
@@ -955,12 +1084,16 @@ pub struct ActionSheet {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FloatingActionButton {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Cartão de conteúdo
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Card {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -969,6 +1102,8 @@ pub struct Card {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Carousel {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub gesture: GestureAttributes,
@@ -986,6 +1121,8 @@ pub struct PageIndicator {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Chip {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub selection: SelectionAttributes,
 }
 
@@ -993,6 +1130,8 @@ pub struct Chip {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SegmentedControl {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1019,6 +1158,8 @@ pub struct Badge {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Row {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -1027,6 +1168,8 @@ pub struct Row {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Column {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -1035,6 +1178,8 @@ pub struct Column {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GridLayout {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -1055,6 +1200,8 @@ pub struct Paragraph {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Breadcrumb {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1064,6 +1211,8 @@ pub struct Breadcrumb {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Pagination {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1073,6 +1222,8 @@ pub struct Pagination {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DataGrid {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1083,6 +1234,8 @@ pub struct DataGrid {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Ribbon {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -1091,6 +1244,8 @@ pub struct Ribbon {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CommandPalette {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1100,6 +1255,8 @@ pub struct CommandPalette {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Taskbar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1109,6 +1266,8 @@ pub struct Taskbar {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SwipeableItem {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub gesture: GestureAttributes,
@@ -1118,6 +1277,8 @@ pub struct SwipeableItem {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PullToRefresh {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub mobile: MobileAttributes,
@@ -1128,12 +1289,16 @@ pub struct PullToRefresh {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PinInput {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Mapa
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MapView {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub gesture: GestureAttributes,
@@ -1143,6 +1308,8 @@ pub struct MapView {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct CameraView {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub mobile: MobileAttributes,
     pub sensor: SensorAttributes,
 }
@@ -1151,6 +1318,8 @@ pub struct CameraView {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct QRScanner {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub mobile: MobileAttributes,
     pub sensor: SensorAttributes,
 }
@@ -1159,6 +1328,8 @@ pub struct QRScanner {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Calendar {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
     pub selection: SelectionAttributes,
@@ -1168,12 +1339,16 @@ pub struct Calendar {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TimePicker {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Campo de senha
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PasswordInput {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
 }
 
 /// Passos de um processo
@@ -1202,6 +1377,8 @@ pub struct Skeleton {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct EmptyState {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
 }
@@ -1215,6 +1392,8 @@ pub struct EmptyState {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct HamburgerLeft {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1222,6 +1401,8 @@ pub struct HamburgerLeft {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct HamburgerRight {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1229,6 +1410,8 @@ pub struct HamburgerRight {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct HamburgerUp {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1236,6 +1419,8 @@ pub struct HamburgerUp {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct HamburgerDown {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1243,6 +1428,8 @@ pub struct HamburgerDown {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DropdownLeft {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1250,6 +1437,8 @@ pub struct DropdownLeft {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DropdownRight {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1257,6 +1446,8 @@ pub struct DropdownRight {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DropdownUp {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1264,6 +1455,8 @@ pub struct DropdownUp {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DropdownDown {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1271,6 +1464,8 @@ pub struct DropdownDown {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SidebarLeft {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
@@ -1278,6 +1473,8 @@ pub struct SidebarLeft {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SidebarRight {
     pub core: Core,
+    /// Adaptation properties for this element; empty uses the translator preset.
+    pub adaptation: AdaptationAttributes,
     pub children: Vec<Element>,
 }
 
