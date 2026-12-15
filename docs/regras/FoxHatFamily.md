@@ -1,0 +1,112 @@
+# Família FoxHat
+
+A família FoxHat é a frente de **3D, cenário e lógica** do VulkanFox.
+
+Se a família WolfStorm cuida da interface 2D, a família FoxHat cuida do que acontece atrás da tela: cena, subjects, comportamento, tempo e lógica de fase.
+
+```text
+Família WolfStorm (2D)
+  WolfStorm -> DogRock -> AnubisStage -> Hamster
+
+Família FoxHat (3D e lógica)
+  FoxHat -> LynxLogic -> SpiderWeb -> artefatos da fase -> Hamster
+                         LeopardSkate = backend da FoxHat
+```
+
+## Peças da família
+
+### FoxHat
+
+A DSL de 3D e lógica, irmã do WolfStorm.
+
+O autor escreve só FoxHat, em arquivo `.rs` com texto de DSL, sem `main` e sem estrutura de programa Rust. A implementação em Rust lê, interpreta e traduz.
+
+FoxHat descreve:
+
+- layers da cena;
+- tempo, com blocos `Time`;
+- subjects, como personagens e objetos;
+- comandos, como animação e movimento;
+- comportamento e lógica atrás da tela;
+- ligação com o Filebox, onde subjects e objetos são organizados.
+
+Exemplo da forma simples:
+
+```text
+layer 5 {
+  Time (00:00) {
+      alice.animation("idle")
+  }
+  Time (00:05) {
+      alice.animation("walk")
+      alice.movex(0.5)m
+  }
+}
+```
+
+Estado: **plano**. A sintaxe está documentada em `docs/FoxHatSyntax.md`, mas o parser Rust ainda não está implementado. Existem duas formas de escrita nos exemplos, `layer/Time` e a forma rica de cena `foxhat! { scene ... }`, e ainda falta decidir qual é o padrão, ou como as duas convivem.
+
+### LynxLogic
+
+O tradutor da FoxHat.
+
+Papel: percorrer a árvore que o parser da FoxHat montar e chamar o SpiderWeb por elemento.
+
+É o equivalente, na família FoxHat, ao papel de tradução que o DogRock faz na família WolfStorm, mas voltado para cenário e lógica, não para frontend 2D.
+
+Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/LynxLogic/` e presets vazios. O tradutor em si ainda não existe e o Build ainda não registra o LynxLogic.
+
+### SpiderWeb
+
+O construtor/gerador de cenários e fases.
+
+Papel: gerar o backend Rust de cada fase, `SpiderWeb.rs` e depois `.bin`, com os dados e a lógica do cenário para o orquestrador carregar.
+
+A ideia do nome é a teia: o cenário é organizado como uma teia de aranha, com cada subject amarrado aos outros por fios. Personagens, lógica e cena ficam ligados dentro do programa.
+
+SpiderWeb **não é exatamente o backend**. Ele monta o cenário e gera os artefatos da fase.
+
+Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/SpiderWeb/` e presets vazios. O gerador em si ainda não existe e o Build ainda não registra o SpiderWeb.
+
+### LeopardSkate
+
+O backend da FoxHat.
+
+Papel planejado: ser a parte rápida e elegante que executa o backend da FoxHat, fazendo as manobras por baixo da DSL.
+
+Estado: **plano**. A pasta `Creator/LeopardSkate/` existe, com README e conexão, mas ainda está vazia de implementação.
+
+## Pipeline planejado
+
+```text
+arquivo do autor (.rs com DSL FoxHat)
+  -> parser FoxHat em Rust
+    -> árvore da cena
+      -> LynxLogic percorre a árvore
+        -> SpiderWeb gera por elemento/fase
+          -> SpiderWeb.rs e SpiderWeb.bin
+            -> Hamster carrega e executa
+```
+
+O LeopardSkate entra como backend dessa família, em vez de deixar tudo nas costas do SpiderWeb.
+
+## Relação com o Filebox
+
+O Filebox organiza subjects e objetos em `Filebox/Category/Subject/`, com banco em SQLite via rusqlite.
+
+Na FoxHat, o subject da cena aponta para esse mundo organizado: modelo, animação, propriedades e arquivos pesados ficam no Filebox, e a DSL referencia o subject.
+
+## Decisões abertas
+
+- Qual forma da FoxHat é o padrão: `layer/Time`, a forma rica de cena, ou as duas convivendo.
+- Confirmar de vez a divisão: **SpiderWeb monta cenário/fase** e **LeopardSkate é o backend**. Notas antigas chamavam o SpiderWeb de backend da FoxHat; a decisão mais recente no repo separa os dois papéis.
+- Registrar LynxLogic, SpiderWeb e LeopardSkate no Build quando tiverem trabalho real para fazer.
+- Criar `worlds/` e `assets/` pelo Build, como previsto para fases/cenários e meshes/bitmaps.
+
+## Onde olhar
+
+- `docs/FoxHatSyntax.md`: sintaxe e pipeline planejado.
+- `docs/TheZoo.md`: nomes e papéis da família.
+- `docs/regras/Filebox.md`: subjects, objetos e banco SQLite.
+- `FoxHat/`: DSL, exemplos e referências.
+- `Creator/LynxLogic/`, `Creator/SpiderWeb/`, `Creator/LeopardSkate/`: conexões e presets das peças planejadas.
