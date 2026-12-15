@@ -1,6 +1,6 @@
 # Status and Known Problems
 
-Audit of the repository snapshot of 2026-12-13. Legend:
+Updated audit of the repository on 2026-12-15. Legend:
 OK = works as described, PARTIAL = exists but incomplete,
 PLAN = idea or decision without code.
 
@@ -8,13 +8,12 @@ PLAN = idea or decision without code.
 
 | Piece | State | Notes |
 |---|---|---|
-| Hamster engine (parse, layout, layers, render, input) | OK | ~13k lines of Rust; compiles, `squirrel` has its `src/main.rs`, 143 unit tests pass |
+| Hamster engine (parse, layout, layers, render, input) | OK | Compiles; reads `adaptation=` from DogRock and applies mobile/desktop adaptation in layout/input; 143 unit tests plus adaptation layout test pass |
 | Wayland window + Vulkan present | PARTIAL | UI is rasterized on CPU (HamsterRaster) and copied to the swapchain; the GPU pipeline for 2D is not connected yet (HamsterPipeline only plans) |
 | 3D viewport (glTF/GLB) | PARTIAL | offscreen Vulkan with depth, composed into the viewport area; `preview-cena` makes a PNG without a window |
 | FBX and .blend import | PLAN | no importer crate; HamsterAssets answers with a warning. Option 14 of the Build downloads UFBX and Blender |
-| WolfStorm (2D DSL) | PARTIAL | groups htmlatt, styleatt, layoutatt, scriptatt, dockatt; the Rust parser and typed modules are being consolidated; authoring sources are `.rs` files containing DSL text, not ordinary Rust programs |
-| DogRock | PARTIAL | `DogRock.rs` translates the WolfStorm tree into Vulkan.txt and Wayland.txt (checked against the real HamsterParse: 0 warnings). The old per-element presets (Presets/Vulkan/2D) need the Rust WolfStorm library and are not used |
-| DogRock | PARTIAL | Rust translator; typed tree integration and specialized emitters are still being consolidated |
+| WolfStorm (2D DSL) | PARTIAL | Author file is `.rs` containing only WolfStorm, no required flags and no Rust `main`; neutral parser `WolfStormParser2D.rs` closes the minimal path; typed catalog has 157 variants and 104 adaptation presets; typed-tree consolidation is still open |
+| DogRock | PARTIAL | Translates WolfStorm to Vulkan/Wayland txt, emits adaptation presets and accepts `core.adaptatt`; old typed presets are not wired; Generators/TXT and Generators/RS are declared folders not yet the real output route; Rust output for 2D MAX is not generated yet |
 | AnubisStage | OK | the WolfStorm backend: generated per Screen from the actions DogRock translated; the Hamster loads `AnubisStage.bin`. Replaced BatGalaxy (kept as history) |
 | Turtle / Hare backends | OK | Rust, C ABI, loaded by the Hamster |
 | Filebox | PARTIAL | file side in Turtle and Hare; no component on top |
@@ -23,18 +22,14 @@ PLAN = idea or decision without code.
 | FoxHat | PLAN | DSL syntax is documented; the Rust parser is not implemented |
 | LynxLogic, SpiderWeb | PLAN | connections only; all 32 preset files are empty |
 | LeopardSkate | PLAN | empty |
-| Build 2D | PARTIAL | the required initial source is `.rs` containing WolfStorm DSL; Build.rs still has legacy `.js` selection and dispatch paths that must be migrated |
-| Build 1D, 9L, 3D, 3DMAX | PLAN | stubs |
+| Build 2D | OK/PARTIAL | Minimal path closes: `prebuild/menu.rs` -> WolfStorm parser -> DogRock -> AnubisStage -> `Output/2D`; menu starts `1) 2DMAX` placeholder, `2) 2D`; legacy Portuguese names and stage folder naming remain |
+| Build 2DMAX, 1D, 9L, 3D, 3DMAX | PLAN | 2DMAX is documented as future Rust/binary output; all are placeholders/stubs today |
 | worlds/ and assets/ | PLAN | not created by any code |
 | rusqlite | PLAN | not in any Cargo.toml |
 
 ## Blockers
 
-None for the 2D flow: `./Build 2D` runs end to end on
-prebuild/menu_jogo.rs and produces Output/2D with
-`squirrel`, the two frontend files, Turtle, Hare and AnubisStage,
-with no warning in build.log (checked with Rust 1.85 and a
-`Cargo.lock` re-resolved for it). Still open:
+None for the minimal 2D flow: `prebuild/menu.rs` is read as WolfStorm, DogRock generates the two frontend txt files with adaptation properties, AnubisStage is generated from declared actions, and Build publishes `Output/2D`. Still open:
 
 1. The committed `Cargo.lock` files need a recent Rust (the `image`
    crate asks for 1.88); with an older compiler Build option 13 fails
@@ -104,13 +99,11 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 
 ## Suggested next steps, in order
 
-1. Write the FBX importer (UFBX) and Blender importer, then connect
-   them in HamsterAssets again.
-2. Give each element its default look in DogRock (today only
-   `button` has defaults) and port the elements the Hamster knows
-   beyond the 38 accepted by the WolfStorm reader.
-3. Complete the WolfStorm parser-to-DogRock typed-tree integration.
-4. Register LeopardSkate, LynxLogic, SpiderWeb and EeagleHeart in
-   Build.rs when they have something to do.
-5. Decide LeopardSkate versus SpiderWeb as the FoxHat backend.
-6. Add rusqlite to the crate that will own the database.
+1. Use `translation.events` directly for AnubisStage instead of re-reading `FrontEnd_Wayland.txt`.
+2. Wire `Creator/DogRock/Generators/TXT/` as the real DogRock txt destination; Build copies from there per mode.
+3. Decide typed consolidation: wire typed elements/attributes/tree/presets as a real WolfStorm library, or port presets into neutral DogRock.
+4. Grow complex-element presets/backend in AnubisStage one element at a time, proving state and behavior beyond the action table.
+5. Only after the 2D path is solid, implement 2D MAX Rust generation into `Generators/RS/`; the translator must not be limited and Build copies the right output per mode.
+6. Write the FBX importer (UFBX) and Blender importer, then connect them in HamsterAssets again.
+7. Decide LeopardSkate versus SpiderWeb as the FoxHat backend and implement the FoxHat parser.
+8. Add rusqlite to the crate that will own the database.
