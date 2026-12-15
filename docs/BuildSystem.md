@@ -63,7 +63,7 @@ has both `Build.rs` and `WolfStorm/`.
 | 12 | New Screen in a mode | TODO |
 | 13 | Compile everything: `cargo build` on the Hamster, GLSL and GLTF connections | **implemented** |
 | 14 | Download UFBX, Blender and Blender MCP | **implemented** |
-| 16 | WolfStorm: choose a `.js` from prebuild/ and generate the two `.txt` into Output/.stage/<name>/ | **implemented** |
+| 16 | WolfStorm: choose a `.rs` DSL file from prebuild/ and generate the two `.txt` into Output/.stage/<name>/ | **migration pending** |
 | 17 | Ping all connections | implemented |
 
 ## What option 13 (Compile everything) does
