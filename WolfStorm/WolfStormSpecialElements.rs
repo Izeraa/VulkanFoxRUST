@@ -2,6 +2,7 @@
 //!
 //! Estes tipos são conectados ao enum `Element` em `WolfStormElements2D.rs`.
 
+use super::super::wolfstorm_attributes_2d::BalloonAttributes;
 use super::{Core, Element};
 
 /// Contêiner associado à API do corpo da interface.
@@ -41,4 +42,40 @@ pub struct FullscreenAPI {
     /// ID do elemento alvo; vazio representa a janela.
     pub target: String,
     pub operation: FullscreenOperation,
+}
+
+/// Elemento especial de entrada: mouse. Recebe a propriedade Balloon.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Mouse {
+    pub core: Core,
+    /// Conteúdo do balão associado ao mouse.
+    pub children: Vec<Element>,
+    /// ID do elemento alvo; vazio representa a janela.
+    pub target: String,
+    /// Propriedade BalloonAdaptation deste elemento especial.
+    pub balloon: BalloonAttributes,
+}
+
+/// Elemento especial de entrada: teclado. Recebe a propriedade Balloon.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Keyboard {
+    pub core: Core,
+    /// Conteúdo do balão associado ao teclado.
+    pub children: Vec<Element>,
+    /// ID do elemento alvo; vazio representa a janela.
+    pub target: String,
+    /// Propriedade BalloonAdaptation deste elemento especial.
+    pub balloon: BalloonAttributes,
+}
+
+/// Elemento especial de entrada: joystick. Recebe a propriedade Balloon.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Joystick {
+    pub core: Core,
+    /// Conteúdo do balão associado ao joystick.
+    pub children: Vec<Element>,
+    /// ID do elemento alvo; vazio representa a janela.
+    pub target: String,
+    /// Propriedade BalloonAdaptation deste elemento especial.
+    pub balloon: BalloonAttributes,
 }
