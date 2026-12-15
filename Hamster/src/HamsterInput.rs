@@ -438,6 +438,19 @@ impl InputContext<'_> {
             }
         }
 
+        // Balloon/Hover/Dropdown: no celular, o toque abre e fecha o elemento adaptado.
+        if e.has_adaptation(super::hamster_types::AdaptationProperty::BalloonAdaptation)
+            || e.has_adaptation(super::hamster_types::AdaptationProperty::HoverAdaptation)
+            || e.has_adaptation(super::hamster_types::AdaptationProperty::DropdownDownAdaptation)
+            || e.has_adaptation(super::hamster_types::AdaptationProperty::DropdownUpAdaptation)
+            || e.has_adaptation(super::hamster_types::AdaptationProperty::DropdownLeftAdaptation)
+            || e.has_adaptation(super::hamster_types::AdaptationProperty::DropdownRightAdaptation)
+        {
+            self.elements[idx].open = !self.elements[idx].open;
+            self.ui.focused_id = element_id;
+            return;
+        }
+
         // botões de navegação reservados
         match e.id.as_str() {
             "btn_home" => {
