@@ -63,7 +63,7 @@ No WolfStorm, bloco aceita qualquer elemento dentro. Quem programa decide o que 
 
 ### Elementos complexos
 
-São peças que precisam de comportamento, estado, preset mais rico ou backend. Exemplos prováveis: `DataGrid`, `Calendar`, `MapView`, `CameraView`, `QrScanner`, `CommandPalette`, `Timeline`, `NodeEditor`, `PropertyInspector`, `Carousel`, `BottomSheet`, `NavigationDrawer`.
+São peças que precisam de comportamento, estado, preset mais rico ou backend. Exemplos prováveis: `DataGrid`, `Calendar`, `MapView`, `CameraView`, `QRScanner`, `CommandPalette`, `Timeline`, `NodeEditor`, `PropertyInspector`, `Carousel`, `BottomSheet`, `NavigationDrawer`.
 
 Para esses, o AnubisStage, antigo BatGalaxy, ajuda com os presets ou cria o backend do elemento WolfStorm. O DogRock traduz o frontend; o AnubisStage cuida da parte que precisa responder, decidir ou manter comportamento.
 
@@ -107,7 +107,7 @@ No modo 2D, o elemento vira descrição leve em txt. No 2D MAX, a ideia é monta
 
 ## Estado atual que eu observo
 
-O catálogo tipado em `WolfStorm/WolfStormElements2D.rs` tem 153 variantes de elemento, além dos elementos especiais `BodyApi`, `Fullscreen` e `FullscreenApi`.
+O catálogo tipado em `WolfStorm/WolfStormElements2D.rs` tem 154 variantes de elemento, além dos elementos especiais `BodyAPI`, `Fullscreen` e `FullscreenAPI`.
 
 Mas catálogo não é a mesma coisa que comportamento pronto:
 
@@ -123,7 +123,7 @@ Ou seja: os elementos já são o vocabulário da interface. O trabalho seguinte 
 
 ### Janela e estrutura
 
-`Window`, `Head`, `Foot`, `Body`, `Sidebar`, `DivBox`, `GroupBox`, `Form`, `ScrollArea`, `Splitter`, `SplitView`, `Tabs`, `TabPage`, `Accordion`, `AccordionItem`, `Dropdown`, `Hamburger`, `Dialog`, `Popup`.
+`Window`, `Head`, `Foot`, `Body`, `Main`, `Sidebar`, `DivBox`, `GroupBox`, `Form`, `ScrollArea`, `Splitter`, `SplitView`, `Tabs`, `TabPage`, `Accordion`, `AccordionItem`, `Dropdown`, `Hamburger`, `Dialog`, `Popup`.
 
 ### Texto e conteúdo simples
 
@@ -155,7 +155,7 @@ Ou seja: os elementos já são o vocabulário da interface. O trabalho seguinte 
 
 ### Layout, HTML, PC, celular e uso comum
 
-`Row`, `Column`, `GridLayout`, `Heading`, `Paragraph`, `Breadcrumb`, `Pagination`, `DataGrid`, `Ribbon`, `CommandPalette`, `Taskbar`, `SwipeableItem`, `PullToRefresh`, `PinInput`, `MapView`, `CameraView`, `QrScanner`, `Calendar`, `TimePicker`, `PasswordInput`, `Stepper`, `Rating`, `Skeleton`, `EmptyState`.
+`Row`, `Column`, `GridLayout`, `Heading`, `Paragraph`, `Breadcrumb`, `Pagination`, `DataGrid`, `Ribbon`, `CommandPalette`, `Taskbar`, `SwipeableItem`, `PullToRefresh`, `PinInput`, `MapView`, `CameraView`, `QRScanner`, `Calendar`, `TimePicker`, `PasswordInput`, `Stepper`, `Rating`, `Skeleton`, `EmptyState`.
 
 ### Elementos direcionais diferentes
 
@@ -165,7 +165,7 @@ São elementos diferentes, não só o mesmo elemento com uma direção escondida
 
 ### Especiais
 
-`BodyApi`, `Fullscreen`, `FullscreenApi`.
+`BodyAPI`, `Fullscreen`, `FullscreenAPI`.
 
 ## Resumo
 
