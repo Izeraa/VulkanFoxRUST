@@ -74,6 +74,64 @@ pub enum Tag {
     Unknown,
 }
 
+/// Propriedade de adaptação vinda do DogRock (`adaptation=...` no frontend).
+/// Não é um elemento: diz como o elemento se adapta entre desktop e celular.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdaptationProperty {
+    LeftAdaptation,
+    RightAdaptation,
+    LeftSideAdaptation,
+    RightSideAdaptation,
+    UpAdaptation,
+    DownAdaptation,
+    PanelAdaptation,
+    MainAdaptation,
+    FootAdaptation,
+    BalloonAdaptation,
+    DropdownDownAdaptation,
+    DropdownUpAdaptation,
+    DropdownLeftAdaptation,
+    DropdownRightAdaptation,
+    StackAdaptation,
+    OverflowAdaptation,
+    CollapseAdaptation,
+    PriorityAdaptation,
+    HoverAdaptation,
+    SafeAreaAdaptation,
+    KeyboardAdaptation,
+    OrientationAdaptation,
+}
+
+impl AdaptationProperty {
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name.trim() {
+            "LeftAdaptation" => Some(AdaptationProperty::LeftAdaptation),
+            "RightAdaptation" => Some(AdaptationProperty::RightAdaptation),
+            "LeftSideAdaptation" => Some(AdaptationProperty::LeftSideAdaptation),
+            "RightSideAdaptation" => Some(AdaptationProperty::RightSideAdaptation),
+            "UpAdaptation" => Some(AdaptationProperty::UpAdaptation),
+            "DownAdaptation" => Some(AdaptationProperty::DownAdaptation),
+            "PanelAdaptation" => Some(AdaptationProperty::PanelAdaptation),
+            "MainAdaptation" => Some(AdaptationProperty::MainAdaptation),
+            "FootAdaptation" => Some(AdaptationProperty::FootAdaptation),
+            "BalloonAdaptation" => Some(AdaptationProperty::BalloonAdaptation),
+            "DropdownDownAdaptation" => Some(AdaptationProperty::DropdownDownAdaptation),
+            "DropdownUpAdaptation" => Some(AdaptationProperty::DropdownUpAdaptation),
+            "DropdownLeftAdaptation" => Some(AdaptationProperty::DropdownLeftAdaptation),
+            "DropdownRightAdaptation" => Some(AdaptationProperty::DropdownRightAdaptation),
+            "StackAdaptation" => Some(AdaptationProperty::StackAdaptation),
+            "OverflowAdaptation" => Some(AdaptationProperty::OverflowAdaptation),
+            "CollapseAdaptation" => Some(AdaptationProperty::CollapseAdaptation),
+            "PriorityAdaptation" => Some(AdaptationProperty::PriorityAdaptation),
+            "HoverAdaptation" => Some(AdaptationProperty::HoverAdaptation),
+            "SafeAreaAdaptation" => Some(AdaptationProperty::SafeAreaAdaptation),
+            "KeyboardAdaptation" => Some(AdaptationProperty::KeyboardAdaptation),
+            "OrientationAdaptation" => Some(AdaptationProperty::OrientationAdaptation),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LayoutMode {
     #[default]
@@ -302,6 +360,10 @@ pub struct Element {
 
     pub dock: DockInfo,
 
+    /// Propriedades de adaptação traduzidas pelo DogRock.
+    pub adaptation: Vec<AdaptationProperty>,
+    pub adaptation_priority: i32,
+
     pub text_align: String,
     pub open: bool,
     pub auto_generated: bool,
@@ -332,6 +394,12 @@ pub struct Element {
     /// Índices dos itens de menu (até MAX_MENU_ITEMS)
     pub menu_item_ids: Vec<usize>,
     pub sort_key: u64,
+}
+
+impl Element {
+    pub fn has_adaptation(&self, property: AdaptationProperty) -> bool {
+        self.adaptation.contains(&property)
+    }
 }
 
 // ============================================================================
