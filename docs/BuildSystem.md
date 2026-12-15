@@ -12,10 +12,9 @@ DSL from the start. This is the entry file selected by Build—not a
 JavaScript file and not a JavaScript file converted later. Build must
 read it as DSL text; it must not compile it as an ordinary Rust program.
 
-This is the project's required architecture. The current `Build.rs`
-implementation still contains `.js` selection paths; those are legacy
-code that must be migrated to `.rs`, not a reason to author new `.js`
-files.
+This is the project's required architecture. The Build selects only
+`.rs` files and reads them as DSL text. It does not compile these entry
+files with `rustc` and has no JavaScript input path.
 
     prebuild/
       menu_jogo.rs        one file = one program (WolfStorm DSL)
@@ -57,7 +56,7 @@ has both `Build.rs` and `WolfStorm/`.
 
 | Option | Action | State |
 |---|---|---|
-| 1 | 2D — choose the initial `.rs` DSL file from prebuild/, build Output/2D | **migration pending in Build.rs** |
+| 1 | 2D — choose the initial `.rs` DSL file from prebuild/, build Output/2D | implemented for WolfStorm; FoxHat is recognized but has no generator yet |
 | 2 | 1D MiniApp | stub: warns "no generator", produces nothing |
 | 3 | 9L LightApps | stub |
 | 4 | 3D games | stub |
@@ -71,7 +70,7 @@ has both `Build.rs` and `WolfStorm/`.
 | 12 | New Screen in a mode | TODO |
 | 13 | Compile everything: `cargo build` on the Hamster, GLSL and GLTF connections | **implemented** |
 | 14 | Download UFBX, Blender and Blender MCP | **implemented** |
-| 16 | WolfStorm: choose a `.rs` DSL file from prebuild/ and generate the two `.txt` into Output/.stage/<name>/ | **migration pending** |
+| 16 | WolfStorm: choose a `.rs` DSL file from prebuild/ and generate the two `.txt` into Output/.stage/<name>/ | implemented |
 | 17 | Ping all connections | implemented |
 
 ## What option 13 (Compile everything) does
@@ -110,10 +109,10 @@ downloads. The addresses and folders are the constants `DESTINO` and
 
 ## What option 1 (2D) does, in order
 
-1. **Required behavior:** lists `prebuild/*.rs`; you pick the program's
-   initial source file. That `.rs` file already contains DSL text and is
-   read as text—not compiled as a Rust program. The current Build.rs still
-   has legacy `.js` selectors, so this step is not yet implemented as specified.
+1. Lists only `prebuild/*.rs`; you pick the program's initial source
+   file. That `.rs` file already contains DSL text and is read as text,
+   never compiled as an ordinary Rust program. There is no JavaScript
+   selector or fallback path.
 2. The Build chooses the DSL: the FoxHat connection recognizes
    `layer N { Time (...) }`; today it only warns, because only
    WolfStorm generates output.

@@ -30,7 +30,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 // subsistema devem continuar encapsulados no respectivo arquivo de conexão.
 //
 // Conexão*.rs são infraestrutura Rust, não arquivos de autoria da DSL.
-// Não criar equivalentes .js para esses telefones.
+// As conexões são módulos de infraestrutura Rust; não são fontes DSL.
 // ============================================================================
 
 
@@ -71,7 +71,7 @@ const MENU: &str = r#"
 ═══════════════════════════════════════════════════════
 OUTPUTS (linha de ativação enviada ao Hamster)
 
-1) 🖼  2D      Squirrel UI 2D — escolher fonte .js em prebuild/
+1) 🖼  2D      Squirrel UI 2D — escolher fonte DSL .rs em prebuild/
 Layers 151-200    2D_Activate()    → Output/2D
 
 2) 📱 1D      MiniApp
@@ -100,7 +100,7 @@ UTILITÁRIOS
 
 DSL
 
-16) 🐺 WolfStorm — escolher .js e gerar os .txt
+16) 🐺 WolfStorm — escolher fonte DSL .rs e gerar os .txt
 17) 🐾 Ping — testar conexão
 
 0) Sair
@@ -497,17 +497,10 @@ fn preparar_backends_2d(root: &Path, destino: &Path, frontend_wayland: Option<&P
     }
 }
 
-/// Extensão das fontes WolfStorm: .js (o caminho atual); .rs só se não houver nenhum .js.
-fn extensao_fonte(pasta: &Path) -> &'static str {
-    let tem_js = fs::read_dir(pasta).map_or(false, |d| {
-        d.flatten().any(|e| e.path().extension().map_or(false, |x| x == "js"))
-    });
-    if tem_js { "js" } else { "rs" }
-}
-
-/// A pessoa escreve um .js. O Build passa pelo WolfStorm (sintaxe) ou pelo FoxHat (3D);
-/// hoje só o WolfStorm gera saída. A tradução para Vulkan.txt e Wayland.txt é do DogRock.
-fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
+/// Lê uma fonte .rs como texto DSL e gera os dois frontends por meio
+/// do parser WolfStorm e do tradutor DogRock. A fonte DSL não é compilada
+/// com rustc: a extensão .rs identifica a entrada DSL, não um módulo Rust.
+fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
     let texto = match fs::read_to_string(fonte) {
         Ok(t) => t,
         Err(e) => {
@@ -515,7 +508,7 @@ fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
             return false;
         }
     };
-    // Só o Build conhece o mapa: pergunta a cada DSL se o arquivo é dele.
+
     if conexao_foxhat::reconhece(&texto) {
         warn("fonte reconhecida como FoxHat (3D): o FoxHat ainda não gera saída; hoje só o WolfStorm");
         return false;
@@ -524,7 +517,8 @@ fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
         err(format!("{}: não parece WolfStorm (Tipo nome() {{ ... }}) nem FoxHat", fonte.display()));
         return false;
     }
-    log("WolfStorm: lendo a sintaxe");
+
+    log("WolfStorm: lendo a sintaxe DSL do arquivo .rs");
     let (nos, avisos_leitura) = match conexao_wolfstorm::ler(&texto) {
         Ok(a) => a,
         Err(e) => {
@@ -532,17 +526,20 @@ fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
             return false;
         }
     };
+
     log("DogRock: traduzindo para FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
-    let t = conexao_dogrock::traduzir(&nos, &avisos_leitura);
-    for aviso in &t.avisos {
-        warn(aviso);
-    }
+    let traducao = conexao_dogrock::traduzir(&nos, &avisos_leitura);
+    for aviso in &traducao.avisos { warn(aviso); }
+
     let _ = fs::remove_dir_all(arquivos);
     if let Err(e) = fs::create_dir_all(arquivos) {
         err(format!("não consegui criar {}: {e}", arquivos.display()));
         return false;
     }
-    for (nome, conteudo) in [("FrontEnd_Vulkan.txt", &t.vulkan), ("FrontEnd_Wayland.txt", &t.wayland)] {
+    for (nome, conteudo) in [
+        ("FrontEnd_Vulkan.txt", &traducao.vulkan),
+        ("FrontEnd_Wayland.txt", &traducao.wayland),
+    ] {
         if let Err(e) = fs::write(arquivos.join(nome), conteudo) {
             err(format!("não consegui gravar {nome}: {e}"));
             return false;
@@ -550,63 +547,13 @@ fn gerar_frontends_js(fonte: &Path, arquivos: &Path) -> bool {
     }
     info(format!(
         "frontends gerados: {} elemento(s), {} ação(ões) para o AnubisStage",
-        t.vulkan.matches("[ELEMENT_").count(),
-        t.eventos.len()
+        traducao.vulkan.matches("[ELEMENT_").count(),
+        traducao.eventos.len()
     ));
     true
 }
 
-/// Caminho antigo: exemplo .rs compilado com rustc que escreve os frontends sozinho.
-fn gerar_frontends_rs_legado(root: &Path, fonte: &Path, gerador: &Path, arquivos: &Path) -> bool {
-    let compilacao = Command::new("rustc")
-        .current_dir(root)
-        .arg("--edition=2021")
-        .arg(fonte)
-        .arg("-o")
-        .arg(gerador)
-        .output();
-    let gerador_ok = match compilacao {
-        Ok(output) if output.status.success() => {
-            info("exemplo WolfStorm compilado");
-            true
-        }
-        Ok(output) => {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            err_com_detalhes("falha ao compilar o exemplo WolfStorm", &stderr);
-            false
-        }
-        Err(e) => {
-            err(format!("não consegui iniciar rustc: {}", e));
-            false
-        }
-    };
-
-    let frontends_ok = if gerador_ok {
-        let _ = fs::remove_dir_all(arquivos);
-        let geracao = Command::new(gerador).arg(arquivos).output();
-        match geracao {
-            Ok(output) if output.status.success() => {
-                info(String::from_utf8_lossy(&output.stdout).trim().to_owned());
-                true
-            }
-            Ok(output) => {
-                err_com_detalhes("WolfStorm não conseguiu gerar os frontends", &String::from_utf8_lossy(&output.stderr));
-                false
-            }
-            Err(e) => {
-                err(format!("não consegui executar o gerador WolfStorm: {}", e));
-                false
-            }
-        }
-    } else {
-        warn("etapa de geração WolfStorm ignorada porque a compilação do exemplo falhou");
-        false
-    };
-
-    frontends_ok
-}
-
-/// Pasta onde ficam os .js escritos por quem usa a engine; o Build lê as fontes daqui.
+/// Pasta onde ficam as fontes DSL .rs escritas por quem usa a engine.
 const PASTA_PREBUILD: &str = "prebuild";
 
 /// Devolve `<raiz>/prebuild`, criando a pasta se não existir.
@@ -614,7 +561,7 @@ fn pasta_prebuild(root: &Path) -> PathBuf {
     let pasta = root.join(PASTA_PREBUILD);
     if !pasta.is_dir() {
         match fs::create_dir_all(&pasta) {
-            Ok(()) => info(format!("pasta {PASTA_PREBUILD}/ criada: coloque nela os seus arquivos .js")),
+            Ok(()) => info(format!("pasta {PASTA_PREBUILD}/ criada: coloque nela os seus arquivos DSL .rs")),
             Err(e) => err(format!("não consegui criar {}: {e}", pasta.display())),
         }
     }
@@ -624,13 +571,12 @@ fn pasta_prebuild(root: &Path) -> PathBuf {
 fn compilar_2d() {
     let root = raiz_projeto();
     let prebuild = pasta_prebuild(&root);
-    let Some(fonte) = selecionar_arquivo(&prebuild, Some(extensao_fonte(&prebuild))) else {
-        warn(format!("nenhuma fonte WolfStorm (.js) escolhida em {}; build 2D cancelado", prebuild.display()));
+    let Some(fonte) = selecionar_arquivo(&prebuild, Some("rs")) else {
+        warn(format!("nenhuma fonte DSL (.rs) escolhida em {}; build 2D cancelado", prebuild.display()));
         return;
     };
-    log(format!("Compilando fonte WolfStorm 2D: {}", fonte.display()));
+    log(format!("Lendo fonte WolfStorm DSL .rs: {}", fonte.display()));
     let stage = root.join("Output/.stage");
-    let gerador = stage.join("wolfstorm_calculadora");
     let arquivos = stage.join("calculadora");
     let destino = root.join("Output/2D");
 
@@ -638,11 +584,7 @@ fn compilar_2d() {
         err(format!("não consegui criar staging {}: {}", stage.display(), e));
         return;
     }
-    let frontends_ok = if fonte.extension().map_or(false, |e| e == "js") {
-        gerar_frontends_js(&fonte, &arquivos)
-    } else {
-        gerar_frontends_rs_legado(&root, &fonte, &gerador, &arquivos)
-    };
+    let frontends_ok = gerar_frontends_rs(&fonte, &arquivos);
 
     // Compilar o runtime não depende da geração do frontend. O build ainda segue
     // para preparar os demais recursos mesmo se Cargo falhar.
@@ -906,16 +848,16 @@ fn nova_screen() {
 }
 
 fn wolfstorm_dsl() {
-    log("WolfStorm — escolher um .js e gerar FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
+    log("WolfStorm — escolher uma fonte DSL .rs e gerar FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
     let root = raiz_projeto();
     let prebuild = pasta_prebuild(&root);
-    let Some(fonte) = selecionar_arquivo(&prebuild, Some("js")) else {
-        warn(format!("Nenhum arquivo .js selecionado em {}.", prebuild.display()));
+    let Some(fonte) = selecionar_arquivo(&prebuild, Some("rs")) else {
+        warn(format!("Nenhum arquivo DSL .rs selecionado em {}.", prebuild.display()));
         return;
     };
     let nome = fonte.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "saida".into());
     let destino = root.join("Output/.stage").join(nome);
-    if gerar_frontends_js(&fonte, &destino) {
+    if gerar_frontends_rs(&fonte, &destino) {
         info(format!("arquivos em {}", destino.display()));
     }
 }
@@ -1025,33 +967,4 @@ fn main() {
         return;
     }
     menu_principal();
-}
-
-// ============================================================
-// Escolher arquivo JS para compilar: lista [1] nome [2] nome
-// ============================================================
-fn escolher_arquivo_js(pasta: &Path) -> Option<PathBuf> {
-    let mut arquivos: Vec<PathBuf> = Vec::new();
-    if let Ok(entradas) = fs::read_dir(pasta) {
-        for entrada in entradas.flatten() {
-            let caminho = entrada.path();
-            if caminho.extension().map(|e| e == "js").unwrap_or(false) {
-                arquivos.push(caminho);
-            }
-        }
-    }
-    arquivos.sort();
-    if arquivos.is_empty() {
-        println!("Nenhum arquivo .js em {}", pasta.display());
-        return None;
-    }
-    for (i, caminho) in arquivos.iter().enumerate() {
-        println!("[{}] {}", i + 1, caminho.file_name().unwrap().to_string_lossy());
-    }
-    print!("Escolha o arquivo JS para compilar: ");
-    let _ = io::stdout().flush();
-    let mut linha = String::new();
-    if io::stdin().read_line(&mut linha).is_err() { return None; }
-    let escolha: usize = linha.trim().parse().ok()?;
-    arquivos.get(escolha - 1).cloned()
 }
