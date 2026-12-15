@@ -1,0 +1,112 @@
+# Pastas dos modos 3D e 3DMAX
+
+O SpiderWeb é peça dos modos **3D**. Ele não entra no pacote 2D.
+
+Hoje os modos 3D e 3DMAX ainda são stubs no Build: não produzem `Output/3D` nem `Output/3DMAX`. Este documento registra onde as pastas ficam no pós-build quando esses modos forem implementados.
+
+## Modos
+
+| Modo | Menu Build | Layers | Saída |
+|---|---:|---:|---|
+| 3D | 5 | 1-150 | `Output/3D/` |
+| 3DMAX | 6 | 1-200 | `Output/3DMAX/` |
+
+## Árvore do pós-build
+
+A mesma organização vale para `Output/3D/` e `Output/3DMAX/`:
+
+```text
+Output/3D/                         (ou Output/3DMAX/)
+  squirrel                         executável Hamster
+  worlds/
+    <world>/
+      <phase>/
+        <scenario>/
+          SpiderWeb.rs             dados e lógica gerados da fase/cenário
+          SpiderWeb.bin            backend compilado da fase/cenário
+  assets/
+    meshes, bitmaps, modelos prontos e animações
+  Filebox/
+    <Category>/
+      Class.sqlite
+      <Subject>/
+        Properties.sqlite
+        Models/
+        SRC/
+        3D/
+        Music/
+  Libraries/
+    FrontEnd/
+      FrontEnd_Vulkan.txt
+      FrontEnd_Wayland.txt
+      shaders/
+    BackEnd/
+      TurtleBackend.bin
+      HareBackend.bin
+      LeopardSkate.bin             backend comum da FoxHat, quando existir
+    conf/
+      mode.conf
+    data/
+      models/                      legado atual; no 3D, assets/ assume esse papel
+  Screen/
+    0/
+      FrontEnd/
+        FrontEnd_Vulkan.txt
+        FrontEnd_Wayland.txt
+        shaders/
+      BackEnd/
+        AnubisStage.rs             backend da tela WolfStorm, quando houver UI
+        AnubisStage.bin
+```
+
+## Onde o SpiderWeb fica
+
+Antes do build, o SpiderWeb mora em:
+
+```text
+Creator/SpiderWeb/
+  ConexãoSpiderWeb.rs
+  Presets/
+    Rust/3D/
+    Vulkan/3D/
+```
+
+No pós-build 3D, o resultado dele fica junto da fase/cenário:
+
+```text
+Output/3D/worlds/<world>/<phase>/<scenario>/SpiderWeb.rs
+Output/3D/worlds/<world>/<phase>/<scenario>/SpiderWeb.bin
+```
+
+No 3DMAX, a mesma regra dentro de `Output/3DMAX/worlds/...`.
+
+Motivo: o SpiderWeb gera dados e lógica de cada fase. Então o artefato dele acompanha a fase/cenário em `worlds/`, em vez de ficar solto em `Libraries/BackEnd/`.
+
+## Papel de cada pasta
+
+- `worlds/`: o jogo como lugar. Mundo, dentro dele fases, dentro das fases cenários.
+- `assets/`: matéria-prima para usar: meshes, bitmaps, modelos prontos e animações baixadas.
+- `Filebox/`: subjects e objetos organizados por Category/Subject, com banco SQLite. O cenário referencia subjects; os arquivos pesados ficam no Filebox.
+- `Libraries/FrontEnd/`: frontend comum que o Hamster lê.
+- `Libraries/BackEnd/`: backends comuns do pacote, como Turtle, Hare e, quando existir, LeopardSkate.
+- `Libraries/conf/`: configuração do modo, como `mode.conf`.
+- `Screen/0/FrontEnd/`: frontend da tela inicial.
+- `Screen/0/BackEnd/`: backend da tela inicial, como o AnubisStage da UI WolfStorm quando houver interface junto do 3D.
+
+## Regra de cópia
+
+Quem monta o pós-build é o Build.
+
+- FoxHat escreve a cena/lógica.
+- LynxLogic traduz a árvore.
+- SpiderWeb gera `SpiderWeb.rs` da fase/cenário.
+- Build compila para `SpiderWeb.bin` e copia para `worlds/<world>/<phase>/<scenario>/`.
+- Build copia `assets/`, Filebox, frontends, shaders, backends comuns e configuração para o `Output` do modo.
+
+## Estado atual
+
+- Build opção **5) 3D**: stub, não produz `Output/3D`.
+- Build opção **6) 3DMAX**: stub, não produz `Output/3DMAX`.
+- `worlds/` e `assets/` ainda não são criados por código.
+- SpiderWeb ainda não está registrado no Build.
+- Hoje o 2D copia modelos para `Output/2D/Libraries/data/models/`; nos modos 3D, `assets/` é a pasta planejada para esse papel.
