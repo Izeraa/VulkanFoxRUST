@@ -35,6 +35,10 @@ Do not:
 - reinterpret the DSL source `.rs` file as a conventional Rust module;
 - add `fn main()`, Rust imports, or implementation boilerplate to DSL
   authoring files.
+- require flags in a DSL authoring file. The author writes only the
+  documented WolfStorm syntax; DogRock receives the parsed tree and
+  translates it. Flags, `main()`, and Rust structure belong to the
+  implementation, not to the author.
 
 ## How to handle legacy JavaScript references
 
