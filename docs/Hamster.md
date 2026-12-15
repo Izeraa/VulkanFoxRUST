@@ -71,3 +71,7 @@ mobile and `StackAdaptation` piles row children vertically.
 ## Celular em retrato
 
 Altura maior que largura ativa o modo celular no layout automático. Elementos com propriedade de adaptação, e seus filhos, têm texto ajustado à largura disponível; filhos de `LeftSideAdaptation`/`RightSideAdaptation` ficam dentro da mini sidebar e o conteúdo principal não desliza para baixo dela.
+
+## Botões 📱 e 💻
+
+Na barra da janela `xdg_toplevel`, o botão 📱 força o modo celular/responsividade e o botão 💻 força o modo computador normal. O modo ativo fica destacado. Sem apertar nenhum, o automático continua valendo: altura maior que largura entra em modo celular.
