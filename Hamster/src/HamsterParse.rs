@@ -120,7 +120,7 @@ pub fn tag_from_name(nome: &str) -> Tag {
         "viewport" | "body3d" => Tag::Body3d,
         "layer" => Tag::Layer,
         "message" => Tag::Message,
-        "text" | "label" | "tooltip" | "toast" => Tag::Text,
+        "text" | "label" | "heading" | "paragraph" | "tooltip" | "toast" => Tag::Text,
         "button" | "link" | "input" | "searchbox" | "textarea" | "editor" | "checkbox"
         | "radiobutton" | "toggle" | "slider" | "spinner" | "selectoption"
         | "progress" | "knob" | "colorpicker" | "datepicker" | "fileinput" | "scrollbar"
