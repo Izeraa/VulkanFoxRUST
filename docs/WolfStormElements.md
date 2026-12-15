@@ -107,7 +107,7 @@ No modo 2D, o elemento vira descrição leve em txt. No 2D MAX, a ideia é monta
 
 ## Estado atual que eu observo
 
-O catálogo tipado em `WolfStorm/WolfStormElements2D.rs` tem 154 variantes de elemento, além dos elementos especiais `BodyAPI`, `Fullscreen` e `FullscreenAPI`.
+O catálogo tipado em `WolfStorm/WolfStormElements2D.rs` tem 157 variantes de elemento, além dos elementos especiais `BodyAPI`, `Fullscreen` e `FullscreenAPI`.
 
 Mas catálogo não é a mesma coisa que comportamento pronto:
 
@@ -165,7 +165,9 @@ São elementos diferentes, não só o mesmo elemento com uma direção escondida
 
 ### Especiais
 
-`BodyAPI`, `Fullscreen`, `FullscreenAPI`.
+`BodyAPI`, `Fullscreen`, `FullscreenAPI`, `Mouse`, `Keyboard`, `Joystick`.
+
+`Mouse`, `Keyboard` e `Joystick` são elementos especiais de entrada e recebem a propriedade `BalloonAdaptation`: o balão flutua por cima da tela, perto da âncora no desktop e podendo crescer como painel no celular.
 
 ## Resumo
 
