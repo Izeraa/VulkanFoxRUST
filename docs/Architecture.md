@@ -7,8 +7,8 @@
             |  Build.rs picks the DSL: WolfStorm or FoxHat
             |  (today only WolfStorm generates output)
             v
-    WolfStorm                     reads the syntax -> tree
-            |                     (WolfStormTree2D.rs)
+    WolfStorm                     reads the syntax -> neutral nodes
+            |                     (WolfStormParser2D.rs)
             v
     DogRock                       translates the tree
             |
@@ -37,12 +37,13 @@ adapts").
 
 Folders do not talk to each other. Every folder has a connection
 file (`Conexão<Name>.rs`) that is its telephone to the Build, and
-only the Build knows the map. In the 2D flow the Build asks the
-FoxHat and WolfStorm connections `reconhece(fonte)`, calls
-`conexao_wolfstorm::ler`, hands the result to
-`conexao_dogrock::traduzir` and then to the AnubisStage connection.
-What travels between folders uses only std types (a flat list of
-`(tipo, id, pai, grupos)`), so no folder imports a type from another.
+only the Build knows the map. In the current 2D flow the Build calls
+`connection_wolfstorm::recognizes` and `connection_wolfstorm::read`,
+hands neutral nodes to `connection_dogrock::translate`, and then to the
+AnubisStage connection. What travels between folders uses only std types
+(a flat list of `(kind, id, parent, groups)`), so no folder imports a type
+from another. New implementation names are English; Portuguese names that
+remain are legacy to migrate.
 Downloads work the same way: the Build passes the downloader to the
 UFBX, Blender and McpBlender connections.
 
@@ -168,3 +169,20 @@ HamsterPaths still names legacy module slots in Libraries/BackEnd
 (BackEnD.bin, Extras.bin, Basic.bin, egleheart.bin, DBHEART.bin,
 rabbit.txt, rabbit.sqlite) inherited from the C version. The current
 build does not produce them.
+
+## Adaptation properties
+
+Elements are interface pieces. Adaptation properties are not elements:
+they say how an element changes between desktop and mobile. The catalog
+has 157 WolfStorm element variants. Elements that need adaptation receive
+a DogRock preset; simple elements such as Button, Text, Label, Icon,
+Checkbox and Image receive none by default. The author may replace a
+preset with `core.adaptatt { .adaptation = "LeftSideAdaptation" }`.
+
+DogRock emits `adaptation=...` and `adaptation_priority=...` in
+`FrontEnd_Vulkan.txt`. Hamster reads those fields and applies the behavior:
+side panels open/close on mobile, side adaptation becomes a mini sidebar,
+stack adaptation piles children, overflow removes excess from flow,
+balloon floats in overlay, safe area keeps margins, keyboard adaptation
+raises the focused element, and collapse respects the collapsed state.
+See `regras/ResponsivenessPrinciples.md` and `Hamster.md`.
