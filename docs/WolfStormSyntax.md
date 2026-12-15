@@ -35,10 +35,11 @@ An element has a type, a name and a block. Properties are grouped inside `core`,
     }
 
 - An element inside another element becomes its child in the tree.
-- Property groups: `core.htmlatt`, `core.styleatt`, `core.layoutatt`, `core.scriptatt` and `core.dockatt`.
+- Property groups: `core.htmlatt`, `core.styleatt`, `core.layoutatt`, `core.scriptatt` and `core.dockatt` and `core.adaptatt`.
 - Every element has `core` (identity and attributes). Blocks contain children and preserve hierarchy.
 - Position and size go in `core.layoutatt { .x, .y, .width, .height }`.
 - Width and x use vw; height and y use vh. Explicit units such as px, %, cm, vw and vh are preserved.
+- Adaptation properties are optional in the author file: elements that need them receive a translator preset, and `core.adaptatt { .adaptation = "LeftAdaptation" }` replaces that preset.
 - `onclick` declares an action as text; AnubisStage handles it. Examples include `screen:N`, `window:close` and `layer:...`.
 
 ## Rust implementation
