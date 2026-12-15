@@ -1041,3 +1041,26 @@ pub struct VulkanAttributes {
     pub extent_w: i32,
     pub extent_h: i32,
 }
+
+// ============================================================================
+// < Balloon adaptation (BalloonAttributes) >
+// ============================================================================
+
+// Scope: 2D
+// BalloonAttributes: the BalloonAdaptation property. The element floats
+// above the screen like a balloon: near its anchor on desktop, opened by
+// touch and able to grow into a larger panel on mobile.
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct BalloonAttributes {
+    /// Enables the balloon behavior.
+    pub enabled: bool,
+    /// ID of the element this balloon is anchored to; empty means its parent.
+    pub anchor: String,
+    /// How the balloon opens, for example "hover", "click", "touch" or "focus".
+    pub trigger: String,
+    /// Preferred placement, for example "up", "down", "left" or "right".
+    pub placement: String,
+    /// On mobile, allows the balloon to grow into a larger panel.
+    pub expand_on_mobile: bool,
+}
