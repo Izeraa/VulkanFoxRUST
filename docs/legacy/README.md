@@ -8,6 +8,8 @@ implementadas. Outras são mentira, exagero ou ficaram ultrapassadas quando
 o projeto mudou. Nada daqui deve ser promovido para a documentação atual
 sem auditoria contra o código e contra as regras atuais.
 
+Veja também `AUDIT.md`, com a primeira leitura dos arquivos antigos.
+
 ## Como auditar
 
 Cada afirmação antiga cai em uma destas pilhas:
