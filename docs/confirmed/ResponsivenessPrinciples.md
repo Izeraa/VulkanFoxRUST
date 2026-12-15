@@ -43,3 +43,16 @@ Os quatro dropdowns são propriedades separadas e bem definidas, uma para cada d
 - `DropdownUpAdaptation`: dropdown que abre para cima.
 - `DropdownLeftAdaptation`: dropdown que abre para a esquerda.
 - `DropdownRightAdaptation`: dropdown que abre para a direita.
+
+### Comportamento de adaptação
+
+Estas propriedades não são elementos novos. São jeitos de um elemento que já existe se adaptar entre celular e desktop, servindo para elementos de HTML, de programas de PC e de programas de celular.
+
+- `StackAdaptation`: elementos lado a lado no desktop empilham um em cima do outro no celular.
+- `OverflowAdaptation`: quando não cabe tudo, o excesso vai para um menu escondido, em vez de espremer os elementos.
+- `CollapseAdaptation`: o elemento pode recolher e expandir, mostrando só o título quando recolhido.
+- `PriorityAdaptation`: quando a tela aperta, os elementos menos importantes somem primeiro, na ordem definida.
+- `HoverAdaptation`: o que no PC aparece ao passar o mouse, no celular aparece com toque.
+- `SafeAreaAdaptation`: o elemento respeita notch, barra de status e bordas do celular.
+- `KeyboardAdaptation`: o elemento sobe ou encolhe quando o teclado virtual do celular abre, para não ficar escondido atrás dele.
+- `OrientationAdaptation`: o elemento muda de comportamento entre celular em pé e deitado.
