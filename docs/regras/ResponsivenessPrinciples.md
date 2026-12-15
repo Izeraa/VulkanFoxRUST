@@ -92,3 +92,6 @@ O DogRock emite isso no frontend como `adaptation=...` e `adaptation_priority=..
 ## Hamster usando a adaptação
 
 O Hamster lê `adaptation=...` e `adaptation_priority=...` do frontend. No modo mobile, `LeftAdaptation`/`RightAdaptation` viram painel lateral que abre e fecha, `LeftSideAdaptation`/`RightSideAdaptation` viram mini sidebar, `StackAdaptation` empilha filhos, `OverflowAdaptation` tira o excesso do fluxo, `BalloonAdaptation` flutua em camada de overlay e pode crescer, `SafeAreaAdaptation` respeita uma margem segura, `KeyboardAdaptation` sobe o elemento focado e `CollapseAdaptation` respeita o estado recolhido. Toque em elemento `Balloon`, `Hover` ou dropdown adaptado abre e fecha.
+## Modo celular em retrato
+
+Quando a altura é maior que a largura, o Hamster entra em modo celular. O elemento que tem propriedade de adaptação se adapta nesse lugar: texto encolhe para caber na largura real, filhos da mini sidebar ficam dentro dela e o conteúdo principal começa depois da mini sidebar em vez de ficar embaixo dela.
