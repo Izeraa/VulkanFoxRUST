@@ -1,18 +1,15 @@
 # FoxHat Syntax
 
-FoxHat is the 3D DSL, sibling of WolfStorm, and also the backend
-language: logic, subjects and behavior behind the scene. Layers
-organize the interface and the scene, Time says when things happen,
-and the same code moves several characters at once, each in its own
-layer. Filebox organizes the subjects/objects; Anderson does not
-intend to model 3D — characters walk and animate, perhaps with
-downloaded animations.
+FoxHat is the 3D DSL, sibling of WolfStorm, and the language for scene
+logic, subjects and behavior. Layers organize the interface and scene;
+Time describes when actions happen. Filebox organizes subjects and
+objects. The author writes FoxHat syntax only; the Rust parser and
+translator provide the implementation.
 
-State: **prototype**. A JS parser exists (FoxHat/FoxHatParser.js).
-There is no Rust parser yet, and the Rust examples use a second,
-different syntax. Both are documented below so the choice can be made.
+State: **PLAN**. The parser will be implemented in Rust. The examples
+currently show two unreconciled authoring forms.
 
-## Form 1 — layer / Time (implemented in JS)
+## Form 1 — layer / Time
 
     layer 5 {
       Time (00:00) {
@@ -33,62 +30,37 @@ different syntax. Both are documented below so the choice can be made.
       }
     }
 
-- layer N { ... } — a layer of the scene (3D layers are
-  1-150; 3DMAX uses 1-200).
-- Time (mm:ss) { ... } — when the commands inside happen.
-- subject.command(...) — the subject, a dot, what happens.
-  Learn one command, learn them all.
-- A number glued after the closing parenthesis is the unit:
+- `layer N { ... }` — a scene layer (3D layers are 1–150;
+  3DMAX uses 1–200).
+- `Time (mm:ss) { ... }` — when the commands inside happen.
+- `subject.command(...)` — the subject and the action.
+- A unit may follow the closing parenthesis:
   `movex(0.5)m` means 0.5 meters.
 
-This exact example was run through FoxHatParser.js and produces two
-layers with the expected times, subjects, commands, arguments and
-units.
+This is a proposed DSL form. A Rust lexer/parser must validate it and
+preserve layers, times, subjects, commands, arguments and units.
 
-Parser limits (regex based): the closing brace of `layer` must be at
-the start of a line, or the layer is not found; a `Time` block cannot
-contain `}` inside; each command needs parentheses.
+## Commands and attributes
 
-### Commands
+The planned command catalog includes animation, movex, movey, movez,
+run, jump and idle. Attribute groups include `transformatt` and
+`animationatt`.
 
-The JS library knows: animation, movex, movey, movez, run, jump, idle
-(`FoxHatTypes.js`). Attribute groups: `transformatt`, `animationatt`
-(`FoxHatAttributes3D.js`).
+- `alice.animation("walk")` changes the subject animation. Filebox
+  identifies the animation asset; the runtime handles the transition.
+- `alice.movex(0.5)m` moves the subject 0.5 meters on the x axis.
 
-- alice.animation("walk") — change the subject animation.
-  Filebox knows where the animation lives; the machine finds
-  the file, blends the transition and plays it at the right
-  time. Simple and practical: one command, no manual.
-- alice.movex(0.5)m — move the subject 0.5 meters in x.
-  The unit is written with the number.
+## Rust implementation
 
-## Libfoxhat.js — the single library that helps the writer
+The lexer, parser, typed scene tree, command catalog and attribute
+groups will be implemented as Rust modules. Build reads the author's
+`.rs` file as text and passes it to the FoxHat parser. The source is
+DSL text, not an ordinary Rust program; the author does not write
+Rust implementation code or a `main()` function.
 
-`FoxHat/Libfoxhat.js` joins in one file what is spread over
-`FoxHatTypes.js`, `FoxHatAttributes3D.js`, `FoxHatTree.js`,
-`FoxHatLexer.js` and `FoxHatParser.js`. Joining does not delete
-anything: those files stay where they are (same names as Rust), and
-`FoxHat.js` still gathers them with `require`. The lib is only a
-helper for the person who writes FoxHat: commands, attribute groups,
-the scene tree and the reader, in one `require`, with no `require`
-of its own.
+FoxHat does not generate output yet.
 
-    const F = require('../FoxHat/Libfoxhat.js');
-
-| Group | Exports |
-|---|---|
-| Types | `COMMANDS` |
-| Attributes | `transformatt`, `animationatt` |
-| Tree | `layer`, `time`, `subject` |
-| Lexer | `tokenize` |
-| Parser | `parse` (the layer / Time form above) |
-
-It behaves exactly like the separate files (same exports, same
-`parse` and `tokenize` results), so the parser limits listed above
-apply to it too. The Build does not run it; FoxHat does not generate
-output yet.
-
-## Form 2 — scene (examples in FoxHat/Exemplos, not parsed yet)
+## Form 2 — scene examples
 
     foxhat! {
         scene minima {
@@ -96,37 +68,40 @@ output yet.
         }
     }
 
-The four examples (minima, cutscene, platformer, rpg) show a richer
-language: `camera`, `lighting`, subjects bound to Filebox paths
-(`alice = "Characters/Alice" { position (0m, 0m, 0m); }`), a `time`
-block with `at 1s subject.command(...)`, `collider`, `zone`, `spawn`,
-`rules` with input bindings, `on interact/enter(...) { ... }` and
-embedded `rust { ... }` blocks. Units are written with the number
-(`3m`, `90deg`, `0.5s`, `25m/s2`).
+The examples (minima, cutscene, platformer, rpg) show a richer
+language: `camera`, `lighting`, subjects bound to Filebox paths,
+a `time` block with `at 1s subject.command(...)`, `collider`,
+`zone`, `spawn`, `rules` with input bindings, `on interact/enter`
+blocks and embedded `rust { ... }` blocks. Units are written with
+the number (`3m`, `90deg`, `0.5s`, `25m/s2`).
 
-The files say they are read by `FoxHatParser.rs`, which does not
-exist, and are not compiled by Rust.
+These examples describe the intended DSL. The Rust parser does not
+yet exist, and the examples are not compiled directly as Rust.
 
 **Open decision:** which form is the standard. Form 1 follows the
-"struct blocks, simple to write" principle and is the one in the
-docs; Form 2 is closer to a full game description. They can coexist
-if layer/Time becomes the timeline part of a scene.
+"struct blocks, simple to write" principle; Form 2 is closer to a full
+game description. They can coexist if layer/Time becomes the timeline
+part of a scene.
 
 ## Principles
 
-Same as WolfStorm: syntax is very important, names in
-English, struct blocks, simple to write and classic to
-compile, complexity optional, low level always possible.
-3D programs work with glib and Rust in layers; worlds/
+Same as WolfStorm: syntax is important, names are in English, blocks
+are simple to write and classic to compile, complexity is optional,
+and low-level control remains possible underneath the DSL.
+
+3D programs work with Rust and the planned runtime layers. worlds/
 (phases, scenarios) and assets/ (meshes, bitmaps) are meant to be
-created by the build (not yet implemented, see WorldsAndAssets.md).
+created by Build; this is not implemented yet (see WorldsAndAssets.md).
 
 ## Pipeline (planned)
 
-    FoxHat source -> LynxLogic (translator) -> SpiderWeb (generator)
-                  -> SpiderWeb.rs / .bin per phase -> loaded by the Hamster
+    FoxHat source (.rs DSL)
+        -> LynxLogic (Rust translator)
+        -> SpiderWeb (Rust scenario generator)
+        -> phase backend artifacts
+        -> Hamster
 
-LynxLogic walks the FoxHat tree and calls SpiderWeb per element;
-SpiderWeb writes the Rust backend (data and logic) of each phase.
-Both exist only as connections and empty preset files.
-LeopardSkate is announced as the fast FoxHat backend (see TheZoo.md).
+LynxLogic walks the FoxHat tree and calls SpiderWeb per element.
+SpiderWeb generates the Rust backend data and logic for each phase.
+Both currently exist only as connections and empty preset files.
+LeopardSkate is planned as the FoxHat backend (see TheZoo.md).
