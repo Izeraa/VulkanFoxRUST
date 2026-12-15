@@ -27,8 +27,10 @@ pub const HARE_ERR_STATE: HareStatus = -6;
 pub const HARE_ERR_MEM: HareStatus = -7;
 
 pub const HARE_ABI_VERSION: u32 = 1;
-const SCHEMA_FILE: &str = "Class.txt";
-const PROPS_FILE: &str = "Properties.txt";
+const SCHEMA_FILE: &str = "Class.sqlite";
+const PROPS_FILE: &str = "Properties.sqlite";
+const LEGACY_SCHEMA_FILE: &str = "Class.txt";
+const LEGACY_PROPS_FILE: &str = "Properties.txt";
 const MAX_DEPTH: usize = 16;
 
 // ============================================================================
@@ -110,26 +112,6 @@ fn hex_value(c: u8) -> Option<u8> {
     }
 }
 
-fn escapar_valor(v: &str) -> String {
-    let mut out = String::with_capacity(v.len());
-    for c in v.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '['  => out.push_str("\\["),
-            ']'  => out.push_str("\\]"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            _ if c.is_ascii_control() => {
-                out.push_str("\\x");
-                out.push_str(&format!("{:02X}", c as u8));
-            }
-            _ => out.push(c),
-        }
-    }
-    out
-}
-
 fn desescapar_valor(v: &str) -> Result<String, ErroInterno> {
     let bytes = v.as_bytes();
     let mut out = Vec::with_capacity(v.len());
@@ -194,13 +176,6 @@ fn parsear_linha(linha: &str) -> Result<Vec<String>, ErroInterno> {
     Ok(celulas)
 }
 
-fn formatar_celula(v: &str) -> String {
-    format!("{}{}{}", MARK_OPEN, escapar_valor(v), MARK_CLOSE)
-}
-
-fn formatar_linha(celulas: &[String]) -> String {
-    celulas.iter().map(|c| formatar_celula(c)).collect::<String>()
-}
 
 // ============================================================================
 // 5. TIPOS DE PROPRIEDADE (espelho de HareKind)
@@ -349,11 +324,11 @@ impl HareBackend {
 }
 
 // ============================================================================
-// 10. LEITURA DO SCHEMA (Class.txt)
+// 10. LEITURA DO SCHEMA (Class.sqlite; Class.txt só para migração)
 // ============================================================================
 
-fn ler_schema(ci: &mut EsquemaClasse) {
-    let caminho = ci.diretorio.join(SCHEMA_FILE);
+fn ler_schema_legado_txt(ci: &mut EsquemaClasse) {
+    let caminho = ci.diretorio.join(LEGACY_SCHEMA_FILE);
     let conteudo = match fs::read_to_string(&caminho) {
         Ok(c) => c,
         Err(_) => {
@@ -417,7 +392,87 @@ fn ler_schema(ci: &mut EsquemaClasse) {
     }
     
     if linhas_ruins > 0 {
-        hare_log!("⚠️  {}: {} linha(s) inválida(s) em {} foram ignoradas", ci.nome, linhas_ruins, SCHEMA_FILE);
+        hare_log!("⚠️  {}: {} linha(s) inválida(s) em {} foram ignoradas", ci.nome, linhas_ruins, LEGACY_SCHEMA_FILE);
+    }
+}
+
+
+fn ler_schema_sqlite(ci: &mut EsquemaClasse, caminho: &Path) -> Result<(), ErroInterno> {
+    let conn = rusqlite::Connection::open(caminho)
+        .map_err(|e| ErroInterno::FormatoInvalido(format!("Class.sqlite: {e}")))?;
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS class_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS class_properties (
+            name TEXT PRIMARY KEY,
+            type TEXT NOT NULL,
+            default_value TEXT NOT NULL DEFAULT '',
+            minimum TEXT NOT NULL DEFAULT '',
+            maximum TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            position INTEGER NOT NULL DEFAULT 0
+         );",
+    ).map_err(|e| ErroInterno::FormatoInvalido(format!("Class.sqlite: {e}")))?;
+
+    if let Ok(parent) = conn.query_row(
+        "SELECT value FROM class_meta WHERE key = 'parent'",
+        [],
+        |row| row.get::<_, String>(0),
+    ) {
+        if nome_valido(&parent) {
+            ci.pai = Some(parent);
+        }
+    }
+
+    let mut stmt = conn.prepare(
+        "SELECT name, type, default_value, minimum, maximum, description
+         FROM class_properties ORDER BY position, name",
+    ).map_err(|e| ErroInterno::FormatoInvalido(format!("Class.sqlite: {e}")))?;
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+            row.get::<_, String>(4)?,
+            row.get::<_, String>(5)?,
+        ))
+    }).map_err(|e| ErroInterno::FormatoInvalido(format!("Class.sqlite: {e}")))?;
+
+    for row in rows {
+        let (nome, tipo_texto, padrao, minimo, maximo, descricao) =
+            row.map_err(|e| ErroInterno::FormatoInvalido(format!("Class.sqlite: {e}")))?;
+        let Some(tipo) = TipoProp::de_texto(&tipo_texto) else {
+            hare_log!("⚠️  {}.{} tipo '{}' desconhecido", ci.nome, nome, tipo_texto);
+            continue;
+        };
+        if ci.propriedades.iter().any(|p| p.nome == nome) {
+            continue;
+        }
+        ci.propriedades.push(DefinicaoProp {
+            nome,
+            tipo,
+            padrao,
+            minimo,
+            maximo,
+            descricao,
+        });
+    }
+    Ok(())
+}
+
+fn ler_schema(ci: &mut EsquemaClasse) {
+    let caminho = ci.diretorio.join(SCHEMA_FILE);
+    if caminho.exists() {
+        if let Err(e) = ler_schema_sqlite(ci, &caminho) {
+            hare_log!("⚠️  {}: não consegui ler {}: {}", ci.nome, caminho.display(), e);
+        }
+        return;
+    }
+    // Migração: banco antigo em txt é lido uma vez; o novo banco é .sqlite.
+    if ci.diretorio.join(LEGACY_SCHEMA_FILE).exists() {
+        ler_schema_legado_txt(ci);
+    } else {
+        hare_log!("⚠️  {}: não consegui ler {} (classe sem propriedades)", ci.nome, caminho.display());
     }
 }
 
@@ -623,42 +678,76 @@ impl HareBackend {
         }
         
         let caminho_props = obj.diretorio.join(PROPS_FILE);
-        if !caminho_props.exists() {
+        let caminho_legado = obj.diretorio.join(LEGACY_PROPS_FILE);
+        if !caminho_props.exists() && !caminho_legado.exists() {
             return Ok(obj);
         }
-        
-        let arquivo = match fs::File::open(&caminho_props) {
-            Ok(f) => f,
-            Err(_e) => {
-                hare_log!("⚠️  {}: não consegui ler {} — o arquivo não será sobrescrito", nome_objeto, caminho_props.display());
-                obj.protegido = true;
-                return Ok(obj);
-            }
-        };
-        
+
         obj.carregando = true;
-        let leitor = BufReader::new(arquivo);
-        for linha in leitor.lines() {
-            let linha = match linha {
-                Ok(l) => l,
-                Err(_) => { obj.linhas_ruins += 1; continue; }
-            };
-            let linha = linha.trim();
-            if linha.is_empty() { continue; }
-            
-            let celulas = match parsear_linha(linha) {
-                Ok(c) => c,
-                Err(_) => { obj.linhas_ruins += 1; continue; }
-            };
-            
-            if celulas.len() < 2 || celulas[0].is_empty() {
-                obj.linhas_ruins += 1;
-                continue;
+        let mut linhas: Vec<(String, String)> = Vec::new();
+        if caminho_props.exists() {
+            match rusqlite::Connection::open(&caminho_props) {
+                Ok(conn) => {
+                    let _ = conn.execute_batch(
+                        "CREATE TABLE IF NOT EXISTS properties (
+                            name TEXT PRIMARY KEY,
+                            value TEXT NOT NULL,
+                            extra INTEGER NOT NULL DEFAULT 0,
+                            position INTEGER NOT NULL DEFAULT 0
+                         );",
+                    );
+                    match conn.prepare("SELECT name, value FROM properties ORDER BY position, name") {
+                        Ok(mut stmt) => {
+                            match stmt.query_map([], |row| {
+                                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                            }) {
+                                Ok(rows) => {
+                                    for row in rows {
+                                        match row {
+                                            Ok(pair) => linhas.push(pair),
+                                            Err(_) => obj.linhas_ruins += 1,
+                                        }
+                                    }
+                                }
+                                Err(_) => obj.protegido = true,
+                            }
+                        }
+                        Err(_) => obj.protegido = true,
+                    }
+                }
+                Err(_) => {
+                    hare_log!("⚠️  {}: não consegui ler {} — o arquivo não será sobrescrito", nome_objeto, caminho_props.display());
+                    obj.protegido = true;
+                }
             }
-            
-            let chave = &celulas[0];
-            let valor_texto = &celulas[1];
-            
+        } else {
+            // Migração do banco antigo: lê Properties.txt uma vez; salvar grava Properties.sqlite.
+            match fs::File::open(&caminho_legado) {
+                Ok(arquivo) => {
+                    let leitor = BufReader::new(arquivo);
+                    for linha in leitor.lines() {
+                        let linha = match linha {
+                            Ok(l) => l,
+                            Err(_) => { obj.linhas_ruins += 1; continue; }
+                        };
+                        let linha = linha.trim();
+                        if linha.is_empty() { continue; }
+                        match parsear_linha(linha) {
+                            Ok(celulas) if celulas.len() >= 2 && !celulas[0].is_empty() => {
+                                linhas.push((celulas[0].clone(), celulas[1].clone()));
+                            }
+                            _ => obj.linhas_ruins += 1,
+                        }
+                    }
+                }
+                Err(_) => {
+                    hare_log!("⚠️  {}: não consegui ler {} — o arquivo não será sobrescrito", nome_objeto, caminho_legado.display());
+                    obj.protegido = true;
+                }
+            }
+        }
+
+        for (chave, valor_texto) in &linhas {
             let prop_def = props.iter().find(|p| p.nome == *chave);
             if let Some(prop) = prop_def {
                 match validar_e_converter(prop.tipo, valor_texto, &prop.minimo, &prop.maximo) {
@@ -673,11 +762,11 @@ impl HareBackend {
         }
         obj.carregando = false;
         obj.sujo = false;
-        
+
         if obj.linhas_ruins > 0 {
             hare_log!("⚠️  {}: {} linha(s) inválida(s); no save vou guardar uma cópia .bak", nome_objeto, obj.linhas_ruins);
         }
-        
+
         Ok(obj)
     }
     
@@ -694,7 +783,7 @@ impl HareBackend {
         
         let caminho_props = obj.diretorio.join(PROPS_FILE);
         if obj.linhas_ruins > 0 && caminho_props.exists() {
-            let bak = caminho_props.with_extension("txt.bak");
+            let bak = caminho_props.with_extension("sqlite.bak");
             if !bak.exists() {
                 if let Err(e) = fs::copy(&caminho_props, &bak) {
                     hare_log!("❌ {}: não consegui guardar cópia {}: {}", obj.nome_objeto, bak.display(), e);
@@ -702,37 +791,63 @@ impl HareBackend {
                 }
             }
         }
-        
-        let props = &obj.definicoes;
-        
-        let mut linhas: Vec<String> = Vec::new();
-        
-        for prop in props {
-            let valor = obj.valores.get(&prop.nome).cloned().unwrap_or_else(|| {
-                valor_padrao(prop.tipo, &prop.padrao, &prop.minimo, &prop.maximo)
-            });
-            linhas.push(formatar_linha(&[prop.nome.clone(), valor]));
-        }
-        
-        for extra in &obj.extras {
-            linhas.push(formatar_linha(&[extra.chave.clone(), extra.valor.clone()]));
-        }
-        
-        let conteudo = linhas.join("\n") + "\n";
-        
-        let temporario = obj.diretorio.join(format!(".Properties.txt.{}.tmp", std::process::id()));
-        match fs::write(&temporario, &conteudo).and_then(|_| fs::rename(&temporario, &caminho_props)) {
-            Ok(_) => {
-                obj.sujo = false;
-                obj.linhas_ruins = 0;
-                HARE_OK
-            }
+
+        let mut conn = match rusqlite::Connection::open(&caminho_props) {
+            Ok(conn) => conn,
             Err(e) => {
-                let _ = fs::remove_file(&temporario);
-                hare_log!("❌ {}: não consegui gravar {}: {}", obj.nome_objeto, caminho_props.display(), e);
-                HARE_ERR_IO
+                hare_log!("❌ {}: não consegui abrir {}: {}", obj.nome_objeto, caminho_props.display(), e);
+                return HARE_ERR_IO;
             }
+        };
+        let tx = match conn.transaction() {
+            Ok(tx) => tx,
+            Err(e) => {
+                hare_log!("❌ {}: não consegui iniciar transação em {}: {}", obj.nome_objeto, caminho_props.display(), e);
+                return HARE_ERR_IO;
+            }
+        };
+        let write_result = (|| -> rusqlite::Result<()> {
+            tx.execute_batch(
+                "CREATE TABLE IF NOT EXISTS properties (
+                    name TEXT PRIMARY KEY,
+                    value TEXT NOT NULL,
+                    extra INTEGER NOT NULL DEFAULT 0,
+                    position INTEGER NOT NULL DEFAULT 0
+                 );
+                 DELETE FROM properties;",
+            )?;
+            let mut position = 0i64;
+            for prop in &obj.definicoes {
+                let valor = obj.valores.get(&prop.nome).cloned().unwrap_or_else(|| {
+                    valor_padrao(prop.tipo, &prop.padrao, &prop.minimo, &prop.maximo)
+                });
+                tx.execute(
+                    "INSERT INTO properties (name, value, extra, position) VALUES (?1, ?2, 0, ?3)",
+                    rusqlite::params![prop.nome, valor, position],
+                )?;
+                position += 1;
+            }
+            for extra in &obj.extras {
+                tx.execute(
+                    "INSERT INTO properties (name, value, extra, position) VALUES (?1, ?2, 1, ?3)
+                     ON CONFLICT(name) DO UPDATE SET value = excluded.value, extra = 1, position = excluded.position",
+                    rusqlite::params![extra.chave, extra.valor, position],
+                )?;
+                position += 1;
+            }
+            Ok(())
+        })();
+        if let Err(e) = write_result {
+            hare_log!("❌ {}: não consegui gravar {}: {}", obj.nome_objeto, caminho_props.display(), e);
+            return HARE_ERR_IO;
         }
+        if let Err(e) = tx.commit() {
+            hare_log!("❌ {}: não consegui confirmar {}: {}", obj.nome_objeto, caminho_props.display(), e);
+            return HARE_ERR_IO;
+        }
+        obj.sujo = false;
+        obj.linhas_ruins = 0;
+        HARE_OK
     }
     
     pub fn classe_descrever(&self, nome: &str) -> Option<String> {
@@ -932,5 +1047,70 @@ pub extern "C" fn hare_class_describe(h: *const HareBackend, nome: *const c_char
 pub extern "C" fn hare_text_free(text: *mut c_char) {
     if !text.is_null() {
         unsafe { drop(CString::from_raw(text)); }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("hare-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn backend_with_class(dir: &Path) -> HareBackend {
+        let conn = rusqlite::Connection::open(dir.join(SCHEMA_FILE)).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE class_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+             CREATE TABLE class_properties (
+                name TEXT PRIMARY KEY, type TEXT NOT NULL,
+                default_value TEXT NOT NULL DEFAULT '', minimum TEXT NOT NULL DEFAULT '',
+                maximum TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+                position INTEGER NOT NULL DEFAULT 0);
+             INSERT INTO class_properties VALUES ('life', 'int', '100', '0', '999', '', 0);
+             INSERT INTO class_properties VALUES ('name', 'string', 'Hero', '', '', '', 1);",
+        ).unwrap();
+        let mut backend = HareBackend::novo();
+        assert_eq!(backend.classe_declarar("Characters", dir.to_str().unwrap()), HARE_OK);
+        assert_eq!(backend.classes_construir(), 1);
+        backend
+    }
+
+    #[test]
+    fn properties_roundtrip_uses_sqlite() {
+        let root = temp_dir("sqlite");
+        let class_dir = root.join("Characters");
+        let object_dir = class_dir.join("Hero");
+        fs::create_dir_all(&object_dir).unwrap();
+        let backend = backend_with_class(&class_dir);
+        let mut object = backend.objeto_carregar("Characters", "Hero", object_dir.to_str().unwrap()).unwrap();
+        object.valores.insert("life".into(), "321".into());
+        object.extra_definir("note", "sqlite");
+        assert_eq!(HareBackend::objeto_salvar(&mut object), HARE_OK);
+        assert!(object_dir.join(PROPS_FILE).exists());
+        assert!(!object_dir.join(LEGACY_PROPS_FILE).exists());
+        let loaded = backend.objeto_carregar("Characters", "Hero", object_dir.to_str().unwrap()).unwrap();
+        assert_eq!(loaded.valores.get("life").map(String::as_str), Some("321"));
+        assert_eq!(loaded.extras[0].valor, "sqlite");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn legacy_txt_is_read_once_and_saved_as_sqlite() {
+        let root = temp_dir("migration");
+        let class_dir = root.join("Characters");
+        let object_dir = class_dir.join("Hero");
+        fs::create_dir_all(&object_dir).unwrap();
+        let backend = backend_with_class(&class_dir);
+        fs::write(object_dir.join(LEGACY_PROPS_FILE), "[♜ life ♜][♜ 42 ♜]\n").unwrap();
+        let mut object = backend.objeto_carregar("Characters", "Hero", object_dir.to_str().unwrap()).unwrap();
+        assert_eq!(object.valores.get("life").map(String::as_str), Some("42"));
+        assert_eq!(HareBackend::objeto_salvar(&mut object), HARE_OK);
+        assert!(object_dir.join(PROPS_FILE).exists());
+        let _ = fs::remove_dir_all(root);
     }
 }
