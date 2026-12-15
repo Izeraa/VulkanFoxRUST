@@ -31,3 +31,5 @@ O tradutor continua gerando os arquivos `.txt`, mas também gera Rust. Existem p
 Quem copia é o Build.
 
 Ou seja: o tradutor traduz e gera os arquivos nas pastas dele; o Build é quem copia e monta o resultado final de cada modo.
+
+O tradutor não deve ser limitado por causa dos modos. Ele continua montando várias coisas; no modo certo, copiam-se as coisas certas.
