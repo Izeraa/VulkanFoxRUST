@@ -879,6 +879,127 @@ pub struct DropZone {
 }
 
 
+
+// ============================================================================
+// < Elementos de celular >
+// ============================================================================
+
+/// Barra superior de aplicativo de celular
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AppBar {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub mobile: MobileAttributes,
+}
+
+/// Barra de navegação inferior de celular
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct BottomNavigation {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub mobile: MobileAttributes,
+    pub selection: SelectionAttributes,
+}
+
+/// Item da barra de navegação inferior
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct BottomNavigationItem {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Menu lateral de navegação de celular
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct NavigationDrawer {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub mobile: MobileAttributes,
+    pub gesture: GestureAttributes,
+}
+
+/// Painel de celular que sobe a partir da parte inferior da tela
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct BottomSheet {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub mobile: MobileAttributes,
+    pub gesture: GestureAttributes,
+}
+
+/// Lista de ações de celular que sobe a partir da parte inferior da tela
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ActionSheet {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub mobile: MobileAttributes,
+}
+
+/// Botão de ação flutuante de celular
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FloatingActionButton {
+    pub core: Core,
+}
+
+/// Cartão de conteúdo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Card {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
+/// Páginas ou cartões que deslizam para o lado
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Carousel {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub gesture: GestureAttributes,
+    pub selection: SelectionAttributes,
+}
+
+/// Indicador de página atual, geralmente em pontos
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PageIndicator {
+    pub core: Core,
+    pub selection: SelectionAttributes,
+}
+
+/// Etiqueta pequena e tocável
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Chip {
+    pub core: Core,
+    pub selection: SelectionAttributes,
+}
+
+/// Controle dividido em opções exclusivas
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SegmentedControl {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Foto ou imagem de perfil
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Avatar {
+    pub core: Core,
+}
+
+/// Contador ou aviso pequeno sobre outro elemento
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Badge {
+    pub core: Core,
+}
+
 // ============================================================================
 // < Element: qualquer elemento do WolfStorm >
 // ============================================================================
@@ -1012,4 +1133,20 @@ pub enum Element {
     GradientEditor(GradientEditor),
     CurveEditor(CurveEditor),
     DropZone(DropZone),
+
+    // ─── Elementos de celular ───
+    AppBar(AppBar),
+    BottomNavigation(BottomNavigation),
+    BottomNavigationItem(BottomNavigationItem),
+    NavigationDrawer(NavigationDrawer),
+    BottomSheet(BottomSheet),
+    ActionSheet(ActionSheet),
+    FloatingActionButton(FloatingActionButton),
+    Card(Card),
+    Carousel(Carousel),
+    PageIndicator(PageIndicator),
+    Chip(Chip),
+    SegmentedControl(SegmentedControl),
+    Avatar(Avatar),
+    Badge(Badge),
 }
