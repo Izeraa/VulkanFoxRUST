@@ -2,7 +2,7 @@
 
 O SpiderWeb é peça dos modos **3D**. Ele não entra no pacote 2D.
 
-Hoje os modos 3D e 3DMAX ainda são stubs no Build: não produzem `Output/3D` nem `Output/3DMAX`. Este documento registra onde as pastas ficam no pós-build quando esses modos forem implementados.
+Hoje os modos 3D e 3DMAX ainda não têm gerador FoxHat/SpiderWeb, mas o Build já cria as pastas vazias do pós-build em `Output/3D/` e `Output/3DMAX/`.
 
 ## Modos
 
@@ -105,8 +105,8 @@ Quem monta o pós-build é o Build.
 
 ## Estado atual
 
-- Build opção **5) 3D**: stub, não produz `Output/3D`.
-- Build opção **6) 3DMAX**: stub, não produz `Output/3DMAX`.
-- `worlds/` e `assets/` ainda não são criados por código.
+- Build opção **5) 3D**: cria as pastas vazias em `Output/3D/`; gerador ainda não existe.
+- Build opção **6) 3DMAX**: cria as pastas vazias em `Output/3DMAX/`; gerador ainda não existe.
+- `worlds/` e `assets/` já são criados vazios pelo Build.
 - SpiderWeb ainda não está registrado no Build.
 - Hoje o 2D copia modelos para `Output/2D/Libraries/data/models/`; nos modos 3D, `assets/` é a pasta planejada para esse papel.
