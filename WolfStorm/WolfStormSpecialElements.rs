@@ -6,7 +6,7 @@ use super::{Core, Element};
 
 /// Contêiner associado à API do corpo da interface.
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct BodyApi {
+pub struct BodyAPI {
     pub core: Core,
     /// Elementos filhos associados ao corpo.
     pub children: Vec<Element>,
@@ -36,7 +36,7 @@ pub enum FullscreenOperation {
 
 /// Comando da API de tela cheia para um alvo.
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct FullscreenApi {
+pub struct FullscreenAPI {
     pub core: Core,
     /// ID do elemento alvo; vazio representa a janela.
     pub target: String,
