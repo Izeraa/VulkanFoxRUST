@@ -31,7 +31,7 @@ use super::wolfstorm_attributes_2d::{
 
 #[path = "WolfStormSpecialElements.rs"]
 pub mod special_elements;
-pub use self::special_elements::{BodyApi, Fullscreen, FullscreenApi, FullscreenOperation};
+pub use self::special_elements::{BodyAPI, Fullscreen, FullscreenAPI, FullscreenOperation};
 
 // ============================================================================
 // < Base de todos os elementos >
@@ -82,6 +82,14 @@ pub struct Foot {
 /// Região central do layout
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Body {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
+/// Região principal do aplicativo, o meio da tela
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Main {
     pub core: Core,
     /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
     pub children: Vec<Element>,
@@ -1139,7 +1147,7 @@ pub struct CameraView {
 
 /// Leitor de QR code
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct QrScanner {
+pub struct QRScanner {
     pub core: Core,
     pub mobile: MobileAttributes,
     pub sensor: SensorAttributes,
@@ -1283,9 +1291,10 @@ pub enum Element {
     Head(Head),
     Foot(Foot),
     Body(Body),
-    BodyApi(BodyApi),
+    Main(Main),
+    BodyAPI(BodyAPI),
     Fullscreen(Fullscreen),
-    FullscreenApi(FullscreenApi),
+    FullscreenAPI(FullscreenAPI),
     Sidebar(Sidebar),
     DivBox(DivBox),
     GroupBox(GroupBox),
@@ -1438,7 +1447,7 @@ pub enum Element {
     PinInput(PinInput),
     MapView(MapView),
     CameraView(CameraView),
-    QrScanner(QrScanner),
+    QRScanner(QRScanner),
     Calendar(Calendar),
     TimePicker(TimePicker),
     PasswordInput(PasswordInput),
