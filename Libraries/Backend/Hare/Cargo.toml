@@ -1,0 +1,11 @@
+[package]
+name = "hare_backend"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+path = "HareBackend.rs"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
