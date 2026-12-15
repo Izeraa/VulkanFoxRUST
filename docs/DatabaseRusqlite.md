@@ -21,7 +21,7 @@ writes a database.
   and logged, never a panic ("the UI never stops").
 - `Libraries/Backend/DataRabbit.h` and `datarabbit_arraydynamic.h` —
   the original C version, with dynamic variables and dynamic arrays.
-- `Libraries/Backend/DBHEART.h` — DBHeart: JS-style syntax without
+- `Libraries/Backend/DBHEART.h` — DBHeart: C-style syntax without
   losing C compatibility; dynamic objects, JSON, bridge to
   MySQL/MariaDB. Born with DataRabbit, from EagleHeart.
 - `Libraries/Backend/EagleHeart.h` — EagleHeart, the mother of the
