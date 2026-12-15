@@ -184,7 +184,7 @@ pub unsafe extern "C" fn turtle_filebox_add(root: *const c_char, category: *cons
     if let Some(subject) = subject {
         let dir = cat.join(subject);
         if let Err(e) = fs::create_dir_all(dir.join("Models")) { log(&format!("não consegui criar Models: {e}")); return -1; }
-        let props = dir.join("Properties.txt");
+        let props = dir.join("Properties.sqlite");
         if !props.exists() && fs::write(&props, "").is_err() { log(&format!("não consegui inicializar {}", props.display())); return -1; }
     } else if let Err(e) = fs::create_dir_all(&cat) { log(&format!("não consegui criar Categoria: {e}")); return -1; }
     0
