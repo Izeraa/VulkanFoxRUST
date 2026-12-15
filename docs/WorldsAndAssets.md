@@ -1,6 +1,6 @@
 # 3D and 3DMAX: worlds and assets
 
-State: **plan**. Build options 4 (3D) and 5 (3DMAX) are stubs
+State: **plan**. Build options 5 (3D) and 6 (3DMAX) are stubs
 ("no generator, Output/3D was not produced"), so no code creates
 worlds/ or assets/ yet. What already exists is the viewer side:
 the Hamster can load glTF/GLB and draw it in a `body3d`/`viewport`
@@ -51,3 +51,5 @@ build (Build.rs), not stored in the repository:
 
 When 3D build modes are implemented, `assets/` is expected to replace
 the current `Libraries/data/models` copy for 3D outputs.
+
+See also: `regras/Build3DAnd3DMaxFolders.md` for the full planned 3D/3DMAX post-build folder tree, including where SpiderWeb artifacts live under `worlds/`.
