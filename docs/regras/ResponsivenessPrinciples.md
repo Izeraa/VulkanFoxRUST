@@ -95,3 +95,5 @@ O Hamster lê `adaptation=...` e `adaptation_priority=...` do frontend. No modo 
 ## Modo celular em retrato
 
 Quando a altura é maior que a largura, o Hamster entra em modo celular. O elemento que tem propriedade de adaptação se adapta nesse lugar: texto encolhe para caber na largura real, filhos da mini sidebar ficam dentro dela e o conteúdo principal começa depois da mini sidebar em vez de ficar embaixo dela.
+
+Ver também: `PhoneComputerMode.md`, com os botões 📱/💻 e a regra altura maior que largura.
