@@ -12,18 +12,18 @@ PLAN = idea or decision without code.
 | Wayland window + Vulkan present | PARTIAL | UI is rasterized on CPU (HamsterRaster) and copied to the swapchain; the GPU pipeline for 2D is not connected yet (HamsterPipeline only plans) |
 | 3D viewport (glTF/GLB) | PARTIAL | offscreen Vulkan with depth, composed into the viewport area; `preview-cena` makes a PNG without a window |
 | FBX and .blend import | PLAN | no importer crate; HamsterAssets answers with a warning. Option 14 of the Build downloads UFBX and Blender |
-| WolfStorm (2D DSL) | PARTIAL | groups htmlatt, styleatt, layoutatt, scriptatt, dockatt; the syntax reader `WolfStormTree2D.rs` works on `.js` files (Examples/menu.js); the Rust Attributes2D, Elements2D, Layers, Translate2D are not in the snapshot |
+| WolfStorm (2D DSL) | PARTIAL | groups htmlatt, styleatt, layoutatt, scriptatt, dockatt; the Rust parser and typed modules are being consolidated; authoring sources are `.rs` files containing DSL text, not ordinary Rust programs |
 | DogRock | PARTIAL | `DogRock.rs` translates the WolfStorm tree into Vulkan.txt and Wayland.txt (checked against the real HamsterParse: 0 warnings). The old per-element presets (Presets/Vulkan/2D) need the Rust WolfStorm library and are not used |
-| DogHat (JS translator) | PARTIAL | flat element list only; output does not match what the Hamster reads (see below) |
+| DogRock | PARTIAL | Rust translator; typed tree integration and specialized emitters are still being consolidated |
 | AnubisStage | OK | the WolfStorm backend: generated per Screen from the actions DogRock translated; the Hamster loads `AnubisStage.bin`. Replaced BatGalaxy (kept as history) |
 | Turtle / Hare backends | OK | Rust, C ABI, loaded by the Hamster |
 | Filebox | PARTIAL | file side in Turtle and Hare; no component on top |
 | GLSL crate | OK | naga, GLSL to SPIR-V; 2D presets and 3D shaders |
 | GLTF crate | PARTIAL | import works (rlib + C ABI); marked "incompleto" in its connection |
-| FoxHat | PLAN | JS prototype parses layer/Time; the Rust parser does not exist |
+| FoxHat | PLAN | DSL syntax is documented; the Rust parser is not implemented |
 | LynxLogic, SpiderWeb | PLAN | connections only; all 32 preset files are empty |
 | LeopardSkate | PLAN | empty |
-| Build 2D | OK | `.js` -> `Output/2D`, see BuildSystem.md |
+| Build 2D | PARTIAL | migration to `.rs` WolfStorm DSL sources is the current decision; Build selection and parsing must match it |
 | Build 1D, 9L, 3D, 3DMAX | PLAN | stubs |
 | worlds/ and assets/ | PLAN | not created by any code |
 | rusqlite | PLAN | not in any Cargo.toml |
@@ -31,7 +31,7 @@ PLAN = idea or decision without code.
 ## Blockers
 
 None for the 2D flow: `./Build 2D` runs end to end on
-prebuild/menu_jogo.js and produces Output/2D with
+prebuild/menu_jogo.rs and produces Output/2D with
 `squirrel`, the two frontend files, Turtle, Hare and AnubisStage,
 with no warning in build.log (checked with Rust 1.85 and a
 `Cargo.lock` re-resolved for it). Still open:
@@ -51,22 +51,15 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 
 - Old docs said Turtle/Hare/DataRabbit work "in C"; Turtle, Hare and
   DataRabbits are Rust today (C headers remain as reference).
-- WolfStormSyntax listed `.(rs|h|js)` for every WolfStorm file; only
-  `.js` exist in the snapshot (plus the connection in `.rs` and `.js`).
-- `ConexaoWolfStorm` has two spellings: `ConexãoWolfStorm.rs` (the one
-  Build.rs imports). The JS connections were removed: connections are
-  always Rust (docs/Connections.md).
-- JS translators (DogHat) are not wired to the Hamster format:
-  - `generateVulkan` emits only `id`, `tag`, `label` and action keys;
-    it emits no `parent_index`, measures or colors, so nesting is lost
-    (a tested example comes out as a flat list).
-  - `generateWayland` emits `id=action`; Build.rs and the Hamster
-    expect a `[EVENTS]` section with `id.event=action`.
-- FoxHat doc: the `layer / Time / subject.command` form is the only
-  one with a parser (JS). `FoxHat/Exemplos/*.rs` use another,
-  richer syntax (`foxhat! { scene ... }`) and say they are read by
-  `FoxHatParser.rs`, which does not exist. The two syntaxes are not
-  reconciled yet (see FoxHatSyntax.md).
+- WolfStorm authoring and implementation files are now standardized on
+  `.rs`; authoring files contain DSL text, implementation files contain Rust.
+- `ConexãoWolfStorm.rs` is the connection imported by Build.rs. Connections
+  are Rust infrastructure; DSL authoring files are separate `.rs` text sources.
+- The Rust WolfStorm parser and DogRock integration must preserve the typed
+  tree and parent-child relationships through translation.
+- FoxHat still has two unreconciled authoring forms: `layer / Time /
+  subject.command` and the richer `foxhat! { scene ... }` examples.
+  Its Rust parser is not implemented (see FoxHatSyntax.md).
 - Docs README referred to README/ as if it were present; it is not in
   the snapshot.
 - Zoo: the three FoxHat-family roles were inconsistent. SpiderWeb is
@@ -95,8 +88,8 @@ the missing pieces. The `Build` executable (10 MB) was built there.
   empty.
 - `Creator/EeagleHeart` is spelled with a double "e"; the module is
   EagleHeart everywhere else.
-- `Build.rs`: `escolher_arquivo_js` is unused; in it, entering `0`
-  computes `escolha - 1` on a `usize` (underflow). The usage line says
+- `Build.rs`: the source-file selection logic must be audited during the
+  `.rs` DSL migration. The usage line says
   `Build.rs` while the executable is `Build`; the menu footer says
   `build_tool.bin`. Option 16 still asks for `.c` files.
 - `Creator/SpiderWeb/Presets/*` and `Creator/LynxLogic/Presets/*` hold
@@ -114,8 +107,8 @@ the missing pieces. The `Build` executable (10 MB) was built there.
 2. Give each element its default look in DogRock (today only
    `button` has defaults) and port the elements the Hamster knows
    beyond the 38 accepted by the WolfStorm reader.
-3. Wire DogHat to the same format, or declare it a syntax checker.
-4. Register DogHat, LeopardSkate, LynxLogic, SpiderWeb and
-   EeagleHeart in Build.rs when they have something to do.
+3. Complete the WolfStorm parser-to-DogRock typed-tree integration.
+4. Register LeopardSkate, LynxLogic, SpiderWeb and EeagleHeart in
+   Build.rs when they have something to do.
 5. Decide LeopardSkate versus SpiderWeb as the FoxHat backend.
 6. Add rusqlite to the crate that will own the database.
