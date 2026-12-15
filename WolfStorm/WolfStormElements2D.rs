@@ -1000,6 +1000,202 @@ pub struct Badge {
     pub core: Core,
 }
 
+
+// ============================================================================
+// < Elementos de layout, HTML, PC, celular e uso comum >
+// ============================================================================
+
+/// Linha de elementos, um ao lado do outro
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Row {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
+/// Coluna de elementos, um embaixo do outro
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Column {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
+/// Grade de elementos em linhas e colunas
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct GridLayout {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
+/// Título de texto
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Heading {
+    pub core: Core,
+}
+
+/// Parágrafo de texto
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Paragraph {
+    pub core: Core,
+}
+
+/// Caminho de navegação
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Breadcrumb {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Navegação por páginas
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Pagination {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Grade de dados editável
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DataGrid {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+    pub edit: EditAttributes,
+}
+
+/// Faixa de ferramentas agrupadas
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Ribbon {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
+/// Busca rápida de comandos
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CommandPalette {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Barra de tarefas do sistema
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Taskbar {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Item que desliza para o lado para mostrar ações
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SwipeableItem {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub gesture: GestureAttributes,
+}
+
+/// Área que atualiza ao puxar para baixo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PullToRefresh {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub mobile: MobileAttributes,
+    pub gesture: GestureAttributes,
+}
+
+/// Campo de código PIN ou de confirmação
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PinInput {
+    pub core: Core,
+}
+
+/// Mapa
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct MapView {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub gesture: GestureAttributes,
+}
+
+/// Visão da câmera
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CameraView {
+    pub core: Core,
+    pub mobile: MobileAttributes,
+    pub sensor: SensorAttributes,
+}
+
+/// Leitor de QR code
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct QrScanner {
+    pub core: Core,
+    pub mobile: MobileAttributes,
+    pub sensor: SensorAttributes,
+}
+
+/// Calendário
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Calendar {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Seletor de hora
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TimePicker {
+    pub core: Core,
+}
+
+/// Campo de senha
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct PasswordInput {
+    pub core: Core,
+}
+
+/// Passos de um processo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Stepper {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+    pub selection: SelectionAttributes,
+}
+
+/// Avaliação, geralmente com estrelas
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Rating {
+    pub core: Core,
+    pub selection: SelectionAttributes,
+}
+
+/// Bloco de carregamento
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Skeleton {
+    pub core: Core,
+}
+
+/// Estado vazio, quando não há conteúdo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct EmptyState {
+    pub core: Core,
+    /// Aceita qualquer elemento (limite: DefaultSizes.max_children)
+    pub children: Vec<Element>,
+}
+
 // ============================================================================
 // < Element: qualquer elemento do WolfStorm >
 // ============================================================================
@@ -1149,4 +1345,30 @@ pub enum Element {
     SegmentedControl(SegmentedControl),
     Avatar(Avatar),
     Badge(Badge),
+
+    // ─── Layout, HTML, PC, celular e uso comum ───
+    Row(Row),
+    Column(Column),
+    GridLayout(GridLayout),
+    Heading(Heading),
+    Paragraph(Paragraph),
+    Breadcrumb(Breadcrumb),
+    Pagination(Pagination),
+    DataGrid(DataGrid),
+    Ribbon(Ribbon),
+    CommandPalette(CommandPalette),
+    Taskbar(Taskbar),
+    SwipeableItem(SwipeableItem),
+    PullToRefresh(PullToRefresh),
+    PinInput(PinInput),
+    MapView(MapView),
+    CameraView(CameraView),
+    QrScanner(QrScanner),
+    Calendar(Calendar),
+    TimePicker(TimePicker),
+    PasswordInput(PasswordInput),
+    Stepper(Stepper),
+    Rating(Rating),
+    Skeleton(Skeleton),
+    EmptyState(EmptyState),
 }
