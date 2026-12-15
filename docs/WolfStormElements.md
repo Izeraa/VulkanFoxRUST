@@ -107,7 +107,7 @@ No modo 2D, o elemento vira descrição leve em txt. No 2D MAX, a ideia é monta
 
 ## Estado atual que eu observo
 
-O catálogo tipado em `WolfStorm/WolfStormElements2D.rs` tem 143 variantes de elemento, além dos elementos especiais `BodyApi`, `Fullscreen` e `FullscreenApi`.
+O catálogo tipado em `WolfStorm/WolfStormElements2D.rs` tem 153 variantes de elemento, além dos elementos especiais `BodyApi`, `Fullscreen` e `FullscreenApi`.
 
 Mas catálogo não é a mesma coisa que comportamento pronto:
 
@@ -156,6 +156,12 @@ Ou seja: os elementos já são o vocabulário da interface. O trabalho seguinte 
 ### Layout, HTML, PC, celular e uso comum
 
 `Row`, `Column`, `GridLayout`, `Heading`, `Paragraph`, `Breadcrumb`, `Pagination`, `DataGrid`, `Ribbon`, `CommandPalette`, `Taskbar`, `SwipeableItem`, `PullToRefresh`, `PinInput`, `MapView`, `CameraView`, `QrScanner`, `Calendar`, `TimePicker`, `PasswordInput`, `Stepper`, `Rating`, `Skeleton`, `EmptyState`.
+
+### Elementos direcionais diferentes
+
+`HamburgerLeft`, `HamburgerRight`, `HamburgerUp`, `HamburgerDown`, `DropdownLeft`, `DropdownRight`, `DropdownUp`, `DropdownDown`, `SidebarLeft`, `SidebarRight`.
+
+São elementos diferentes, não só o mesmo elemento com uma direção escondida: o nome já diz o lado/direção para o tradutor usar o preset certo.
 
 ### Especiais
 
