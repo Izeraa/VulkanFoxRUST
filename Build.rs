@@ -737,14 +737,39 @@ fn compilar_1d() {
     warn("sem exemplo/gerador WolfStorm 9L; Output/9L não foi produzido");
 }
 
+fn prepare_3d_output_folders(mode: &str) {
+    let root = raiz_projeto();
+    let output = root.join("Output").join(mode);
+    let folders = [
+        "worlds",
+        "assets",
+        "Filebox",
+        "Libraries/FrontEnd/shaders",
+        "Libraries/BackEnd",
+        "Libraries/conf",
+        "Libraries/data/models",
+        "Screen/0/FrontEnd/shaders",
+        "Screen/0/BackEnd",
+    ];
+    for folder in folders {
+        let path = output.join(folder);
+        if let Err(error) = fs::create_dir_all(&path) {
+            err(format!("não consegui criar {}: {}", path.display(), error));
+        }
+    }
+    info(format!("pastas {} preparadas em {}", mode, output.display()));
+}
+
 fn compilar_3d() {
     log("Compilando Games 3D...");
-    warn("sem exemplo/gerador de cena WolfStorm 3D; Output/3D não foi produzido");
+    prepare_3d_output_folders("3D");
+    warn("sem exemplo/gerador de cena FoxHat/SpiderWeb 3D; pastas Output/3D preparadas vazias");
 }
 
 fn compilar_3dmax() {
     log("Compilando modo 3DMAX...");
-    warn("sem exemplo/gerador WolfStorm 3DMAX; Output/3DMAX não foi produzido");
+    prepare_3d_output_folders("3DMAX");
+    warn("sem exemplo/gerador FoxHat/SpiderWeb 3DMAX; pastas Output/3DMAX preparadas vazias");
 }
 
 // ============================================================
