@@ -34,8 +34,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 // ============================================================================
 
 
-#[path = "WolfStorm/ConexãoWolfStorm.rs"]
-mod conexao_wolfstorm;
+#[path = "WolfStorm/ConnectionWolfStorm.rs"]
+mod connection_wolfstorm;
 #[path = "FoxHat/ConexãoFoxHat.rs"]
 mod conexao_foxhat;
 #[path = "Hamster/ConexãoHamster.rs"]
@@ -515,13 +515,13 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
         warn("fonte reconhecida como FoxHat (3D): o FoxHat ainda não gera saída; hoje só o WolfStorm");
         return false;
     }
-    if !conexao_wolfstorm::reconhece(&texto) {
+    if !connection_wolfstorm::recognizes(&texto) {
         err(format!("{}: não parece WolfStorm (Tipo nome() {{ ... }}) nem FoxHat", fonte.display()));
         return false;
     }
 
     log("WolfStorm: lendo a sintaxe DSL do arquivo .rs");
-    let (nos, avisos_leitura) = match conexao_wolfstorm::ler(&texto) {
+    let (nodes, read_warnings) = match connection_wolfstorm::read(&texto) {
         Ok(a) => a,
         Err(e) => {
             err_com_detalhes("WolfStorm: sintaxe inválida", &e);
@@ -530,7 +530,7 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
     };
 
     log("DogRock: translating to FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt");
-    let translation = connection_dogrock::translate(&nos, &avisos_leitura);
+    let translation = connection_dogrock::translate(&nodes, &read_warnings);
     for warning in &translation.warnings { warn(warning); }
 
     let _ = fs::remove_dir_all(arquivos);
@@ -878,7 +878,7 @@ fn ping() {
     log("🐾 Enviando ping para todas as conexões...");
 
     let respostas = [
-        (conexao_wolfstorm::NOME, conexao_wolfstorm::PASTA, conexao_wolfstorm::PAPEL, conexao_wolfstorm::ping()),
+        (connection_wolfstorm::NAME, connection_wolfstorm::FOLDER, connection_wolfstorm::ROLE, connection_wolfstorm::ping()),
         (conexao_foxhat::NOME, conexao_foxhat::PASTA, conexao_foxhat::PAPEL, conexao_foxhat::ping()),
         (conexao_hamster::NOME, conexao_hamster::PASTA, conexao_hamster::PAPEL, conexao_hamster::ping()),
         (connection_dogrock::NAME, connection_dogrock::FOLDER, connection_dogrock::ROLE, connection_dogrock::ping()),
