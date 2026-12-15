@@ -71,42 +71,44 @@ const MENU: &str = r#"
 ═══════════════════════════════════════════════════════
 OUTPUTS (linha de ativação enviada ao Hamster)
 
-1) 🖼  2D      Squirrel UI 2D — escolher fonte DSL .rs em prebuild/
+1) 🖼  2DMAX   Squirrel UI 2D MAX — implementation pending
+
+2) 🖼  2D      Squirrel UI 2D — escolher fonte DSL .rs em prebuild/
 Layers 151-200    2D_Activate()    → Output/2D
 
-2) 📱 1D      MiniApp
+3) 📱 1D      MiniApp
 Layers 201-201    1D_Activate()    → Output/1D
 
-3) 💡 9L      LightApps
+4) 💡 9L      LightApps
 Layers 202-210    9L_Activate()    → Output/9L
 
-4) 🎮 3D      Games 3D
+5) 🎮 3D      Games 3D
 Layers 1-150      3D_Activate()    → Output/3D
 
-5) 🏗 3DMAX   Edição 3D (200L)
+6) 🏗 3DMAX   Edição 3D (200L)
 Layers 1-200      200L_Activate()  → Output/3DMAX
 
 UTILITÁRIOS
 
-6) 🔧 Compilar TUDO (5 modos)
-7) 🐿 Runtime da Squirrel UI (Hamster)
-8) ▶ Executar um modo
-9) 🧹 Limpar Output/
-10) 📁 Listar outputs
-11) 🎨 WolfStormGLSL (presets SPIR-V)
-12) ➕ Nova Screen em um modo
-13) 🦀 Compile everything (cargo build: Hamster, GLSL, GLTF)
-14) ⬇ Baixar UFBX, Blender e Blender MCP
+7) 🔧 Compilar TUDO (6 modos)
+8) 🐿 Runtime da Squirrel UI (Hamster)
+9) ▶ Executar um modo
+10) 🧹 Limpar Output/
+11) 📁 Listar outputs
+12) 🎨 WolfStormGLSL (presets SPIR-V)
+13) ➕ Nova Screen em um modo
+14) 🦀 Compile everything (cargo build: Hamster, GLSL, GLTF)
+15) ⬇ Baixar UFBX, Blender e Blender MCP
 
 DSL
 
-16) 🐺 WolfStorm — escolher fonte DSL .rs e gerar os .txt
-17) 🐾 Ping — testar conexão
+17) 🐺 WolfStorm — escolher fonte DSL .rs e gerar os .txt
+18) 🐾 Ping — testar conexão
 
 0) Sair
 ═══════════════════════════════════════════════════════
 Logs: build.log
-Também aceita: Build 2D | 6 | 8 1D | 13 | 14
+Também aceita: Build 2DMAX | 2D | 7 | 14 | 15
 "#;
 
 // ============================================================
@@ -715,6 +717,11 @@ fn publicar_modelos(root: &Path, destino: &Path) {
     info(format!("modelos 3D publicados em {}", alvo.display()));
 }
 
+fn build_2dmax() {
+    log("Building 2DMAX mode...");
+    warn("2DMAX is not implemented yet; Output/2DMAX was not produced");
+}
+
 fn compilar_1d() {
     log("Compilando MiniApp 1D...");
     warn("sem exemplo/gerador WolfStorm 1D; Output/1D não foi produzido");
@@ -804,6 +811,7 @@ fn baixar_dependencias() {
 }
 
 fn compilar_tudo() {
+    build_2dmax();
     compilar_2d();
     compilar_1d();
     compilar_9l();
@@ -913,22 +921,23 @@ fn menu_principal() {
         log_write(&format!("Opção: {}", entrada));
 
         match entrada.as_str() {
-            "1" => compilar_2d(),
-            "2" => compilar_1d(),
-            "3" => compilar_9l(),
-            "4" => compilar_3d(),
-            "5" => compilar_3dmax(),
-            "6" => compilar_tudo(),
-            "7" => executar_runtime(),
-            "8" => executar_modo(),
-            "9" => limpar_output(),
-            "10" => listar_outputs(),
-            "11" => wolfstorm_glsl(),
-            "12" => nova_screen(),
-            "13" => compile_everything(),
-            "14" => baixar_dependencias(),
-            "16" => wolfstorm_dsl(),
-            "17" => ping(),
+            "1" => build_2dmax(),
+            "2" => compilar_2d(),
+            "3" => compilar_1d(),
+            "4" => compilar_9l(),
+            "5" => compilar_3d(),
+            "6" => compilar_3dmax(),
+            "7" => compilar_tudo(),
+            "8" => executar_runtime(),
+            "9" => executar_modo(),
+            "10" => limpar_output(),
+            "11" => listar_outputs(),
+            "12" => wolfstorm_glsl(),
+            "13" => nova_screen(),
+            "14" => compile_everything(),
+            "15" => baixar_dependencias(),
+            "17" => wolfstorm_dsl(),
+            "18" => ping(),
             "0" => {
                 log("Encerrando Squirrel UI Build System.");
                 break;
@@ -950,18 +959,19 @@ fn main() {
     println!("Squirrel UI Build System — VulkanFox");
     if let Some(arg) = std::env::args().nth(1) {
         match arg.to_ascii_uppercase().as_str() {
-            "2D" | "1" => compilar_2d(),
-            "1D" | "2" => compilar_1d(),
-            "9L" | "3" => compilar_9l(),
-            "3D" | "4" => compilar_3d(),
-            "3DMAX" | "5" => compilar_3dmax(),
-            "6" | "ALL" => compilar_tudo(),
-            "13" | "CARGO" => compile_everything(),
-            "14" | "BAIXAR" => baixar_dependencias(),
-            "17" | "PING" => ping(),
+            "2DMAX" | "1" => build_2dmax(),
+            "2D" | "2" => compilar_2d(),
+            "1D" | "3" => compilar_1d(),
+            "9L" | "4" => compilar_9l(),
+            "3D" | "5" => compilar_3d(),
+            "3DMAX" | "6" => compilar_3dmax(),
+            "7" | "ALL" => compilar_tudo(),
+            "14" | "CARGO" => compile_everything(),
+            "15" | "BAIXAR" => baixar_dependencias(),
+            "18" | "PING" => ping(),
             _ => {
                 err(format!("argumento desconhecido: {}", arg));
-                println!("Uso: Build [2D|1D|9L|3D|3DMAX|6|13|14|17]");
+                println!("Uso: Build [2DMAX|2D|1D|9L|3D|3DMAX|7|14|15|18]");
             }
         }
         return;
