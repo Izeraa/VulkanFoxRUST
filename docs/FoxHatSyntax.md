@@ -105,3 +105,5 @@ LynxLogic walks the FoxHat tree and calls SpiderWeb per element.
 SpiderWeb generates the Rust backend data and logic for each phase.
 Both currently exist only as connections and empty preset files.
 LeopardSkate is planned as the FoxHat backend (see TheZoo.md).
+
+See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.
