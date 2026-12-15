@@ -448,18 +448,25 @@ fn preparar_backends_2d(root: &Path, destino: &Path, frontend_wayland: Option<&P
         warn("fonte TurtleBackend.rs ausente; seguindo sem TurtleBackend");
     }
 
-    let hare_src = root.join("Libraries/Backend/Hare/HareBackend.rs");
-    if hare_src.is_file() {
-        let output = Command::new("rustc")
-            .current_dir(root).arg("--edition=2021").arg("--crate-type=cdylib")
-            .arg(&hare_src).arg("-o").arg(backend_comum.join("HareBackend.bin")).output();
+    let hare_manifest = root.join("Libraries/Backend/Hare/Cargo.toml");
+    if hare_manifest.is_file() {
+        let output = Command::new("cargo")
+            .current_dir(root)
+            .arg("build").arg("--release").arg("--manifest-path").arg(&hare_manifest)
+            .output();
         match output {
-            Ok(o) if o.status.success() => info("HareBackend compilado para Libraries/BackEnd"),
+            Ok(o) if o.status.success() => {
+                let built = root.join("Libraries/Backend/Hare/target/release/libhare_backend.so");
+                match fs::copy(&built, backend_comum.join("HareBackend.bin")) {
+                    Ok(_) => info("HareBackend compilado para Libraries/BackEnd"),
+                    Err(e) => err(format!("não consegui publicar HareBackend.bin: {e}")),
+                }
+            }
             Ok(o) => err_com_detalhes("falha ao compilar HareBackend", &String::from_utf8_lossy(&o.stderr)),
-            Err(e) => err(format!("não consegui iniciar rustc para HareBackend: {e}")),
+            Err(e) => err(format!("não consegui iniciar cargo para HareBackend: {e}")),
         }
     } else {
-        warn("fonte HareBackend.rs ausente; seguindo sem HareBackend");
+        warn("Cargo.toml do HareBackend ausente; seguindo sem HareBackend");
     }
 
     let eventos = frontend_wayland
