@@ -18,6 +18,12 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | BuildSystem.md | Build.rs, source files, Output/ and connections |
 | Status.md | Working parts, partial work, plans and known problems |
 | WolfStormSyntax.md | The 2D DSL and its Rust implementation |
+| WolfStormElements.md | WolfStorm element catalog and what each family means |
+| Hamster.md | Hamster runtime: parse, layout, input, render and adaptation |
+| regras/ResponsivenessPrinciples.md | Adaptation properties and which elements receive them |
+| regras/DogRock.md | DogRock translator rules and generator folders |
+| regras/AnubisStage.md | Complex-element presets and backend role |
+| regras/Build2DAnd2DMax.md | 2D txt output versus future 2D MAX Rust/binary output |
 | FoxHatSyntax.md | The 3D/backend DSL and its parser plan |
 | WorldsAndAssets.md | worlds/ and assets/ for 3D |
 | DatabaseRusqlite.md | DataRabbit and the rusqlite decision |
@@ -34,6 +40,10 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 - Filebox organizes subjects and objects. Turtle and Hare already have file-side code.
 - Database: rusqlite **[PLAN — not yet a dependency of any Cargo.toml]**. DataRabbit remains preserved as history.
 - DogRock translates WolfStorm into the two frontend files.
+- Code and commands are in English; only file headers and documentation may be in Portuguese.
+- Elements and adaptation properties are different concepts. The catalog has 157 element variants; 104 elements that need adaptation receive a translator preset, while simple elements receive none by default.
+- DogRock emits `adaptation=...`; Hamster reads it and applies mobile/desktop behavior in layout and input.
+- Build menu starts with `1) 2DMAX` as a placeholder and `2) 2D` as the implemented txt path. 2D MAX is documented, not implemented.
 - AnubisStage is the WolfStorm backend, replacing BatGalaxy.
 
 ## Repository map
