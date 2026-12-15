@@ -82,7 +82,7 @@ pub fn render_rgba_com_imagens(
             continue;
         }
         let element = &elements[i];
-        let panel_toggle = element.tag == Tag::WindowControl && matches!(element.generated_role, GeneratedRole::ToggleBlockLeft | GeneratedRole::ToggleBlockRight | GeneratedRole::ToggleBlockTop);
+        let panel_toggle = element.tag == Tag::WindowControl && matches!(element.generated_role, GeneratedRole::ToggleBlockLeft | GeneratedRole::ToggleBlockRight | GeneratedRole::ToggleBlockTop | GeneratedRole::WindowMobileMode | GeneratedRole::WindowDesktopMode);
         if !panel_toggle && !matches!(element.tag, Tag::Button | Tag::DropdownButton | Tag::Text | Tag::Head | Tag::Foot | Tag::Message) {
             continue;
         }
@@ -184,6 +184,7 @@ fn glyph(ch: char) -> Option<[u8; 7]> {
         '+' => [0,4,4,31,4,4,0], '-' | '−' => [0,0,0,31,0,0,0],
         '=' => [0,31,0,31,0,0,0], '.' => [0,0,0,0,0,12,12],
         ':' => [0,12,12,0,12,12,0], '/' => [1,2,2,4,8,8,16],
+        '📱' => [14,17,17,17,17,17,14], '💻' => [31,17,17,17,31,0,31],
         '📥' => [4,4,14,4,4,21,31],
         '📤' => [31,21,31,4,4,14,4],
         '↕' => [4,14,21,4,21,14,4],
