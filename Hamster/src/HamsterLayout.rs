@@ -701,7 +701,7 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
         adapted_chain[i] = !ctx.els[i].adaptation.is_empty()
             || ctx.els[i].parent.is_some_and(|parent| adapted_chain[parent]);
     }
-    if mobile && portrait_phone {
+    if mobile {
         let mini_sidebars: Vec<Rect> = ctx
             .els
             .iter()
@@ -762,7 +762,7 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
             .map_or(0.0, |m| vp.resolve(m, Axis::X, e.w.min(e.h)))
             .max(0.0);
         e.font_size = e.layout.font.map_or(vp.vh(DEFAULT_FONT_VH), |m| vp.resolve(m, Axis::Y, e.h));
-        if mobile && portrait_phone && adapted_chain[i] && !e.label.is_empty() && e.w > 0.0 {
+        if mobile && adapted_chain[i] && !e.label.is_empty() && e.w > 0.0 {
             // In portrait, vh font sizes grow with the tall screen while the
             // width shrinks. Fit adapted text to the width it really has.
             let chars = e.label.chars().count().max(1) as f32;
@@ -1061,6 +1061,23 @@ id=corpo
                 assert!(text_w <= element.w, "{} text {} > box {}", element.id, text_w, element.w);
             }
         }
+    }
+
+    #[test]
+    fn phone_and_computer_buttons_force_layout_mode() {
+        let texto = "[ELEMENT_0]\ntag=head\nid=title\nlabel=VULKANFOX SIMPLE 2D\nheight=12vh\nfont_size=4vh\nadaptation=UpAdaptation\n[ELEMENT_1]\ntag=main\nid=content\nadaptation=MainAdaptation\n";
+        let mut e = parse_frontend(texto).elements;
+        let mut ui = UiState::default();
+        ui.responsive_enabled = true;
+        set_layout_mode(&mut ui, LayoutMode::Mobile);
+        layout(&mut e, &mut ui, 1280, 800);
+        assert!(ui.mobile_mode);
+        let scale = ((e[0].font_size / 7.0).round()).clamp(1.0, 6.0);
+        assert!(e[0].label.chars().count() as f32 * 6.0 * scale <= e[0].w);
+
+        set_layout_mode(&mut ui, LayoutMode::Desktop);
+        layout(&mut e, &mut ui, 390, 844);
+        assert!(!ui.mobile_mode);
     }
 
     #[test]
