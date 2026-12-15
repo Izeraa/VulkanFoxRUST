@@ -8,7 +8,7 @@ use crate::elements::Element;
 
 #[path = "Comum.rs"]
 pub mod comum;
-#[path = "BodyApi.rs"]
+#[path = "BodyAPI.rs"]
 mod body_api;
 #[path = "Button.rs"]
 mod button;
@@ -16,7 +16,7 @@ mod button;
 mod dock_panel;
 #[path = "Fullscreen.rs"]
 mod fullscreen;
-#[path = "FullscreenApi.rs"]
+#[path = "FullscreenAPI.rs"]
 mod fullscreen_api;
 #[path = "Slider.rs"]
 mod slider;
@@ -27,9 +27,9 @@ fn tag_base(elemento: &Element) -> &'static str {
         Element::Head(_) => "head",
         Element::Foot(_) => "foot",
         Element::Body(_) => "body",
-        Element::BodyApi(_) => "bodyapi",
+        Element::BodyAPI(_) => "bodyapi",
         Element::Fullscreen(_) => "fullscreen",
-        Element::FullscreenApi(_) => "fullscreenapi",
+        Element::FullscreenAPI(_) => "fullscreenapi",
         Element::Sidebar(_) => "sidebar",
         Element::DivBox(_) => "divbox",
         Element::GroupBox(_) => "groupbox",
@@ -134,9 +134,9 @@ fn tag_base(elemento: &Element) -> &'static str {
 /// Gera o bloco Vulkan do elemento usando preset específico quando disponível.
 pub fn gerar(elemento: &Element) -> String {
     match elemento {
-        Element::BodyApi(e) => body_api::gerar(e),
+        Element::BodyAPI(e) => body_api::gerar(e),
         Element::Fullscreen(e) => fullscreen::gerar(e),
-        Element::FullscreenApi(e) => fullscreen_api::gerar(e),
+        Element::FullscreenAPI(e) => fullscreen_api::gerar(e),
         Element::Button(e) => button::gerar(e),
         Element::Slider(e) => slider::gerar(e),
         Element::DockPanel(e) => dock_panel::gerar(e),
