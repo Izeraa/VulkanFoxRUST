@@ -90,7 +90,8 @@ fn is_container(e: &Element) -> bool {
     if e.tag == Tag::Dropdown || matches!(e.tag, Tag::Sidebar | Tag::SidebarLeft | Tag::SidebarRight) {
         return true;
     }
-    matches!(e.tag, Tag::DockArea | Tag::DockPanel | Tag::SpecialDock)
+    e.has_adaptation(super::hamster_types::AdaptationProperty::BalloonAdaptation)
+        || matches!(e.tag, Tag::DockArea | Tag::DockPanel | Tag::SpecialDock)
 }
 
 /// Gira um ponto em volta do centro do elemento pela rotação do dock (graus)
