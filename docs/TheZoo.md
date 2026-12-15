@@ -28,8 +28,6 @@ Legend: **[OK]** has working code, **[PARTIAL]**, **[PLAN]**.
   focused on creating programs and what people see.
 - DogRock [PARTIAL] — translator of WolfStorm in Rust: turns the
   WolfStorm tree into FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt.
-- DogHat [PARTIAL] — the JS translator of WolfStorm. It receives the
-  struct-block syntax and generates the two frontend files.
 - AnubisStage [OK] — the WolfStorm backend. The jackal weighs the
   heart and decides the answer: table id + event -> action. The stage
   shows, Anubis decides. Elements that declare an action pass through
@@ -69,7 +67,7 @@ one wording.
   simple .txt database; dynamic variables and dynamic arrays in C,
   and a Rust version (DataRabbits.rs).
 - DBHeart [PARTIAL] — born with DataRabbit, from EagleHeart.
-  JS-style syntax without losing C compatibility; dynamic objects,
+  C-style syntax without losing C compatibility; dynamic objects,
   JSON, bridge to MySQL/MariaDB.
 - Filebox [PARTIAL] — system for organizing subjects/objects.
   Category = class, Subject = object.
