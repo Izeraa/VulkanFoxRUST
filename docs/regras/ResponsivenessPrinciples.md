@@ -27,7 +27,9 @@ Os nomes das propriedades e dos comandos ficam em inglês. A grafia correta é `
 
 ### Regiões e papéis da tela
 
-- `PanelAdaptation`: menu básico, no estilo de um menu simples de Windows XP ou Xubuntu.
+- `PanelAdaptation`: menu básico, no estilo de um menu simples de Windows XP ou Xubuntu. Exemplo enviado por Izera: menu vertical de sistema, com itens em lista, ícones à esquerda em alguns itens, seta à direita indicando submenu, atalho à direita quando existe, linhas separadoras entre grupos e item desativado em cinza.
+
+  ![Exemplo de menu Windows para PanelAdaptation](images/panel-adaptation-windows-menu.svg)
 - `MainAdaptation`: o body, o meio de qualquer aplicativo.
 - `FootAdaptation`: o painel de baixo, como o footer do HTML.
 
