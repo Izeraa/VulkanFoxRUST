@@ -33,7 +33,8 @@ use super::hamster_layers::{
     L2D_TRIGGER, LAYER_MAX, LAYER_MIN,
 };
 use super::hamster_types::{
-    Element, FlowDirection, LayoutBlock, Measure, MeasureUnit, Tag, MAX_CHILDREN, MAX_ELEMENTS,
+    AdaptationProperty, Element, FlowDirection, LayoutBlock, Measure, MeasureUnit, Tag,
+    MAX_CHILDREN, MAX_ELEMENTS,
 };
 
 /// Máximo de avisos guardados (o resto é descartado, para o log não crescer sem limite)
@@ -102,14 +103,14 @@ fn parse_rgba(texto: &str) -> Option<[f32; 4]> {
 /// Controles interativos desenham como Button; textos como Text; o resto é um bloco (Div).
 pub fn tag_from_name(nome: &str) -> Tag {
     match nome.trim().to_ascii_lowercase().as_str() {
-        "head" => Tag::Head,
-        "foot" => Tag::Foot,
-        "body" => Tag::Body,
-        "sidebar" => Tag::Sidebar,
+        "head" | "appbar" => Tag::Head,
+        "foot" | "bottomnavigation" | "taskbar" | "statusbar" => Tag::Foot,
+        "body" | "main" | "workspace" => Tag::Body,
+        "sidebar" | "navigationdrawer" => Tag::Sidebar,
         "sidebarleft" | "sidebar_left" => Tag::SidebarLeft,
         "sidebarright" | "sidebar_right" => Tag::SidebarRight,
-        "dropdown" => Tag::Dropdown,
-        "hamburger" => Tag::HamburgerButton,
+        "dropdown" | "dropdownleft" | "dropdownright" | "dropdownup" | "dropdowndown" | "select" => Tag::Dropdown,
+        "hamburger" | "hamburgerup" | "hamburgerdown" => Tag::HamburgerButton,
         "hamburgerleft" | "hamburger_left" => Tag::HamburgerLeft,
         "hamburgerright" | "hamburger_right" => Tag::HamburgerRight,
         "dockarea" => Tag::DockArea,
@@ -121,7 +122,7 @@ pub fn tag_from_name(nome: &str) -> Tag {
         "message" => Tag::Message,
         "text" | "label" | "tooltip" | "toast" => Tag::Text,
         "button" | "link" | "input" | "searchbox" | "textarea" | "editor" | "checkbox"
-        | "radiobutton" | "toggle" | "slider" | "spinner" | "select" | "selectoption"
+        | "radiobutton" | "toggle" | "slider" | "spinner" | "selectoption"
         | "progress" | "knob" | "colorpicker" | "datepicker" | "fileinput" | "scrollbar"
         | "menuitem" => Tag::Button,
         // window, divbox, groupbox, form, table..., e qualquer outro: bloco genérico
@@ -216,6 +217,35 @@ fn parse_element(idx: usize, sec: &Secao, warnings: &mut Vec<String>) -> Element
     e.mobile_only = e.mobile_only
         || verdadeiro(sec, "mobile_only")
         || (e.tag == Tag::HamburgerButton && matches!(e.layout_block, LayoutBlock::Left | LayoutBlock::Right));
+    e.adaptation = sec
+        .get("adaptation")
+        .map(|v| v.split(',').filter_map(AdaptationProperty::from_name).collect())
+        .unwrap_or_default();
+    e.adaptation_priority = sec
+        .get("adaptation_priority")
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    if e.layout_block == LayoutBlock::Auto {
+        e.layout_block = if e.has_adaptation(AdaptationProperty::UpAdaptation) {
+            LayoutBlock::Top
+        } else if e.has_adaptation(AdaptationProperty::FootAdaptation)
+            || e.has_adaptation(AdaptationProperty::DownAdaptation)
+        {
+            LayoutBlock::Bottom
+        } else if e.has_adaptation(AdaptationProperty::LeftAdaptation)
+            || e.has_adaptation(AdaptationProperty::LeftSideAdaptation)
+        {
+            LayoutBlock::Left
+        } else if e.has_adaptation(AdaptationProperty::RightAdaptation)
+            || e.has_adaptation(AdaptationProperty::RightSideAdaptation)
+        {
+            LayoutBlock::Right
+        } else if e.has_adaptation(AdaptationProperty::MainAdaptation) {
+            LayoutBlock::Center
+        } else {
+            LayoutBlock::Auto
+        };
+    }
     e.id = texto(sec, "id");
     e.label = texto(sec, "label");
     e.asset_file = texto(sec, "asset_file");
@@ -223,9 +253,15 @@ fn parse_element(idx: usize, sec: &Secao, warnings: &mut Vec<String>) -> Element
     e.open = verdadeiro(sec, "open");
 
     // camada: a declarada (limitada a 1..=210) ou a padrão da tag
-    e.layer = match sec.get("layer").and_then(|v| v.trim().parse::<i32>().ok()) {
+    e.layer = if e.has_adaptation(AdaptationProperty::BalloonAdaptation)
+        || e.has_adaptation(AdaptationProperty::PanelAdaptation)
+    {
+        L2D_OVERLAY
+    } else {
+        match sec.get("layer").and_then(|v| v.trim().parse::<i32>().ok()) {
         Some(l) => l.clamp(LAYER_MIN, LAYER_MAX),
-        None => default_layer(e.tag, e.open),
+            None => default_layer(e.tag, e.open),
+        }
     };
     e.sort_key = sort_key(e.layer, idx as i32);
 
@@ -264,6 +300,19 @@ fn parse_element(idx: usize, sec: &Secao, warnings: &mut Vec<String>) -> Element
     // relações com outros elementos e ações
     e.layout_parent_id = texto(sec, "parent_id");
     e.direction = texto(sec, "direction");
+    if e.direction.is_empty() {
+        e.direction = if e.has_adaptation(AdaptationProperty::DropdownUpAdaptation) {
+            "up".into()
+        } else if e.has_adaptation(AdaptationProperty::DropdownLeftAdaptation) {
+            "left".into()
+        } else if e.has_adaptation(AdaptationProperty::DropdownRightAdaptation) {
+            "right".into()
+        } else if e.has_adaptation(AdaptationProperty::DropdownDownAdaptation) {
+            "down".into()
+        } else {
+            String::new()
+        };
+    }
     e.side = texto(sec, "side");
     e.trigger_id = texto(sec, "trigger_id");
     e.target_sidebar = texto(sec, "target_sidebar");
