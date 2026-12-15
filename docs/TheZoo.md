@@ -80,3 +80,5 @@ one wording.
 - UFBX, Blender [PLAN] — FBX and Blender model sources.
 - Grifo — the agent harness; the griffin guards the treasure.
   (Another project; GrifoAgente uses SQLite for memory.)
+
+See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.
