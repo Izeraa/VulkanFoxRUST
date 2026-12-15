@@ -90,6 +90,12 @@ arquivo do autor (.rs com DSL FoxHat)
 
 O LeopardSkate entra como backend dessa família, em vez de deixar tudo nas costas do SpiderWeb.
 
+## Pastas no pós-build 3D
+
+O SpiderWeb é peça dos modos 3D. Antes do build ele mora em `Creator/SpiderWeb/`; no pós-build, `SpiderWeb.rs` e `SpiderWeb.bin` ficam junto da fase/cenário em `Output/3D/worlds/<world>/<phase>/<scenario>/`, e o mesmo vale para `Output/3DMAX/worlds/...`.
+
+A árvore completa dos modos 3D e 3DMAX está em `docs/regras/Build3DAnd3DMaxFolders.md`.
+
 ## Relação com o Filebox
 
 O Filebox organiza subjects e objetos em `Filebox/Category/Subject/`, com banco em SQLite via rusqlite.
