@@ -8,7 +8,7 @@ pub const NOME: &str = "DogRock";
 /// Pasta desta conexão, relativa à raiz do projeto
 pub const PASTA: &str = "Creator/DogRock";
 pub const PAPEL: &str = "frontend WolfStorm: traduz elementos e atributos para Vulkan/Wayland";
-pub const ESTADO: &str = "traduz a árvore WolfStorm (.js) em Vulkan.txt e Wayland.txt; geradores, recursos e saídas são organizados por formato e backend";
+pub const ESTADO: &str = "traduz a árvore WolfStorm DSL em Vulkan.txt e Wayland.txt; geradores, recursos e saídas são organizados por formato e backend";
 pub const PRODUZ: &[&str] = &["FrontEnd_Vulkan.txt", "FrontEnd_Wayland.txt"];
 pub const RECEBE_DE: &[&str] = &["WolfStorm"];
 pub const ENTREGA_PARA: &[&str] = &["Build", "Hamster"];

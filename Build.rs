@@ -744,7 +744,7 @@ fn compile_everything() {
     let root = raiz_projeto();
     log("Compile everything: cargo build --release via conexões Hamster, GLSL e GLTF");
     type Release = fn(&Path) -> Result<String, String>;
-    let alvos: [(&str, Release); 3] = [
+    let alvos: [(&str, Release); 5] = [
         (conexao_hamster::NOME, conexao_hamster::cargo_build_release),
         (conexao_glsl::NOME, conexao_glsl::cargo_build_release),
         (conexao_gltf::NOME, conexao_gltf::cargo_build_release),
