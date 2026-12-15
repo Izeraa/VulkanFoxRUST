@@ -2,7 +2,7 @@
 
 ## The whole pipeline (2D, the only mode implemented)
 
-    source file (.js)             written by the creator,
+    source file (.rs)             written in WolfStorm DSL,
                                   kept in prebuild/
             |  Build.rs picks the DSL: WolfStorm or FoxHat
             |  (today only WolfStorm generates output)
@@ -24,7 +24,8 @@
             v                        through Wayland + Vulkan
     window on screen
 
-The Hamster never sees WolfStorm source. It only reads the .txt files
+Build reads the creator's `.rs` file as DSL text; it is not compiled as
+an ordinary Rust program. The Hamster never sees WolfStorm source. It only reads the .txt files
 and loads the backend libraries. That is why the language can change
 without touching the engine ("the language commands; the engine
 adapts").
