@@ -401,8 +401,14 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
     } else {
         DEFAULT_RESPONSIVE_BREAKPOINT
     };
+    // Phone mode: a portrait place (height greater than width) adapts as a phone,
+    // even before the width breakpoint. Adaptation properties decide how each
+    // element behaves inside that mode.
+    let portrait_phone = h > w;
     let mobile = ui.layout_mode == LayoutMode::Mobile
-        || (ui.layout_mode == LayoutMode::Auto && ui.responsive_enabled && w < breakpoint as f32);
+        || (ui.layout_mode == LayoutMode::Auto
+            && ui.responsive_enabled
+            && (portrait_phone || w < breakpoint as f32));
     ui.mobile_mode = mobile;
     ui.layout_width = width;
     ui.layout_height = height;
@@ -687,14 +693,86 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
         }
     }
 
-    // 7) raio e fonte em pixels
-    for e in ctx.els.iter_mut() {
+    // 7) portrait phone adaptation for elements carrying an adaptation
+    // property, and for their children. The property says the element adapts;
+    // height greater than width says this is the phone place where it happens.
+    let mut adapted_chain = vec![false; n];
+    for i in 0..n {
+        adapted_chain[i] = !ctx.els[i].adaptation.is_empty()
+            || ctx.els[i].parent.is_some_and(|parent| adapted_chain[parent]);
+    }
+    if mobile && portrait_phone {
+        let mini_sidebars: Vec<Rect> = ctx
+            .els
+            .iter()
+            .filter(|e| {
+                sidebar_tag(e.tag)
+                    && (e.has_adaptation(AdaptationProperty::LeftSideAdaptation)
+                        || e.has_adaptation(AdaptationProperty::RightSideAdaptation))
+            })
+            .map(rect_de)
+            .collect();
+        let left_reserved = mini_sidebars
+            .iter()
+            .filter(|r| r.x <= w / 2.0)
+            .map(|r| r.x + r.w)
+            .fold(0.0f32, f32::max);
+        let right_reserved = mini_sidebars
+            .iter()
+            .filter(|r| r.x > w / 2.0)
+            .map(|r| w - r.x)
+            .fold(0.0f32, f32::max);
+
+        for i in 0..n {
+            if !adapted_chain[i] || ctx.els[i].w <= 0.0 {
+                continue;
+            }
+            let parent = ctx.els[i].parent;
+            let parent_is_mini_sidebar = parent.is_some_and(|parent| {
+                sidebar_tag(ctx.els[parent].tag)
+                    && (ctx.els[parent].has_adaptation(AdaptationProperty::LeftSideAdaptation)
+                        || ctx.els[parent].has_adaptation(AdaptationProperty::RightSideAdaptation))
+            });
+            if parent_is_mini_sidebar {
+                let area = rect_de(&ctx.els[parent.unwrap()]);
+                ctx.els[i].x = area.x + 4.0;
+                ctx.els[i].w = (area.w - 8.0).max(0.0);
+            } else if parent.is_some() {
+                // Content beside a mini sidebar starts after it instead of
+                // sliding underneath it, and text can use the remaining width.
+                let min_x = if left_reserved > 0.0 { left_reserved + 8.0 } else { 8.0 };
+                let max_right = w - if right_reserved > 0.0 { right_reserved + 8.0 } else { 8.0 };
+                if ctx.els[i].x < min_x {
+                    ctx.els[i].x = min_x;
+                }
+                if ctx.els[i].tag == Tag::Text && !ctx.els[i].label.is_empty() {
+                    ctx.els[i].w = ctx.els[i].w.max(max_right - ctx.els[i].x);
+                }
+                ctx.els[i].w = ctx.els[i].w.min((max_right - ctx.els[i].x).max(0.0));
+            }
+            ctx.els[i].x = ctx.els[i].x.clamp(0.0, (w - ctx.els[i].w).max(0.0));
+        }
+    }
+
+    // 8) raio e fonte em pixels
+    for (i, e) in ctx.els.iter_mut().enumerate() {
         e.border_radius = e
             .layout
             .radius
             .map_or(0.0, |m| vp.resolve(m, Axis::X, e.w.min(e.h)))
             .max(0.0);
         e.font_size = e.layout.font.map_or(vp.vh(DEFAULT_FONT_VH), |m| vp.resolve(m, Axis::Y, e.h));
+        if mobile && portrait_phone && adapted_chain[i] && !e.label.is_empty() && e.w > 0.0 {
+            // In portrait, vh font sizes grow with the tall screen while the
+            // width shrinks. Fit adapted text to the width it really has.
+            let chars = e.label.chars().count().max(1) as f32;
+            let scale = (((e.w - 8.0).max(0.0)) / (chars * 6.0)).floor();
+            if scale >= 1.0 {
+                e.font_size = e.font_size.min((scale + 0.49) * 7.0);
+            } else {
+                e.font_size = e.font_size.min(7.0);
+            }
+        }
     }
 }
 
@@ -963,6 +1041,26 @@ id=corpo
         let e = calcular("[ELEMENT_0]\ntag=body\n[ELEMENT_1]\ntag=button\nwidth=8vw\nheight=5vh\n", 1000, 500);
         assert_eq!(rects(&e[0]), (0.0, 0.0, 1000.0, 500.0));
         assert!(quase(e[1].w, 1000.0 * 0.08) || e[1].w == 1000.0);
+    }
+
+    #[test]
+    fn portrait_phone_adapts_text_and_mini_sidebar_children() {
+        let texto = "[ELEMENT_0]\ntag=head\nid=title\nlabel=VULKANFOX SIMPLE 2D\nheight=12vh\nfont_size=4vh\nadaptation=UpAdaptation\n[ELEMENT_1]\ntag=sidebarleft\nid=menu\nwidth=18vw\nadaptation=LeftSideAdaptation\n[ELEMENT_2]\nparent_index=1\ntag=button\nid=close\nlabel=CLOSE\nleft=2vw\ntop=20vh\nwidth=14vw\nheight=8vh\n[ELEMENT_3]\ntag=main\nid=content\nadaptation=MainAdaptation\n[ELEMENT_4]\nparent_index=3\ntag=heading\nid=hello\nlabel=HELLO WOLFSTORM\nleft=4vw\ntop=6vh\nwidth=50vw\nheight=10vh\nfont_size=5vh\n[ELEMENT_5]\ntag=foot\nid=footer\nlabel=VULKANFOX 2D\nheight=8vh\nadaptation=FootAdaptation\n";
+        let mut e = parse_frontend(texto).elements;
+        let mut ui = UiState::default();
+        ui.responsive_enabled = true;
+        layout(&mut e, &mut ui, 390, 844);
+        assert!(ui.mobile_mode);
+        assert!(e[2].x >= e[1].x && e[2].x + e[2].w <= e[1].x + e[1].w);
+        assert!(e[4].x >= e[1].x + e[1].w);
+        assert!(e[4].x + e[4].w <= 390.0);
+        for element in &e {
+            if !element.label.is_empty() {
+                let scale = ((element.font_size / 7.0).round()).clamp(1.0, 6.0);
+                let text_w = element.label.chars().count() as f32 * 6.0 * scale;
+                assert!(text_w <= element.w, "{} text {} > box {}", element.id, text_w, element.w);
+            }
+        }
     }
 
     #[test]
