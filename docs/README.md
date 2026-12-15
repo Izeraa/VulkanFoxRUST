@@ -24,6 +24,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | regras/DogRock.md | DogRock translator rules and generator folders |
 | regras/AnubisStage.md | Complex-element presets and backend role |
 | regras/Build2DAnd2DMax.md | 2D txt output versus future 2D MAX Rust/binary output |
+| legacy/README.md | Old documentation audit rules; legacy is memory, not automatic truth |
 | FoxHatSyntax.md | The 3D/backend DSL and its parser plan |
 | WorldsAndAssets.md | worlds/ and assets/ for 3D |
 | DatabaseRusqlite.md | DataRabbit and the rusqlite decision |
