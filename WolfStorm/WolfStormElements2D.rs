@@ -1196,6 +1196,81 @@ pub struct EmptyState {
     pub children: Vec<Element>,
 }
 
+
+// ============================================================================
+// < Elementos direcionais diferentes >
+// ============================================================================
+
+/// Menu hamburger do lado esquerdo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HamburgerLeft {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Menu hamburger do lado direito
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HamburgerRight {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Menu hamburger de cima
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HamburgerUp {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Menu hamburger de baixo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HamburgerDown {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Dropdown que abre para a esquerda
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DropdownLeft {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Dropdown que abre para a direita
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DropdownRight {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Dropdown que abre para cima
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DropdownUp {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Dropdown que abre para baixo
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct DropdownDown {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Barra lateral esquerda
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SidebarLeft {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
+/// Barra lateral direita
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SidebarRight {
+    pub core: Core,
+    pub children: Vec<Element>,
+}
+
 // ============================================================================
 // < Element: qualquer elemento do WolfStorm >
 // ============================================================================
@@ -1371,4 +1446,15 @@ pub enum Element {
     Rating(Rating),
     Skeleton(Skeleton),
     EmptyState(EmptyState),
+    // ─── Elementos direcionais diferentes ───
+    HamburgerLeft(HamburgerLeft),
+    HamburgerRight(HamburgerRight),
+    HamburgerUp(HamburgerUp),
+    HamburgerDown(HamburgerDown),
+    DropdownLeft(DropdownLeft),
+    DropdownRight(DropdownRight),
+    DropdownUp(DropdownUp),
+    DropdownDown(DropdownDown),
+    SidebarLeft(SidebarLeft),
+    SidebarRight(SidebarRight),
 }
