@@ -40,8 +40,8 @@ mod conexao_wolfstorm;
 mod conexao_foxhat;
 #[path = "Hamster/ConexãoHamster.rs"]
 mod conexao_hamster;
-#[path = "Creator/DogRock/ConexãoDogRock.rs"]
-mod conexao_dogrock;
+#[path = "Creator/DogRock/ConnectionDogRock.rs"]
+mod connection_dogrock;
 #[path = "Creator/AnubisStage/ConexãoAnubisStage.rs"]
 mod conexao_anubisstage;
 #[path = "Creator/GLSL/ConexãoGLSL.rs"]
@@ -529,9 +529,9 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
         }
     };
 
-    log("DogRock: traduzindo para FrontEnd_Vulkan.txt e FrontEnd_Wayland.txt");
-    let traducao = conexao_dogrock::traduzir(&nos, &avisos_leitura);
-    for aviso in &traducao.avisos { warn(aviso); }
+    log("DogRock: translating to FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt");
+    let translation = connection_dogrock::translate(&nos, &avisos_leitura);
+    for warning in &translation.warnings { warn(warning); }
 
     let _ = fs::remove_dir_all(arquivos);
     if let Err(e) = fs::create_dir_all(arquivos) {
@@ -539,8 +539,8 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
         return false;
     }
     for (nome, conteudo) in [
-        ("FrontEnd_Vulkan.txt", &traducao.vulkan),
-        ("FrontEnd_Wayland.txt", &traducao.wayland),
+        ("FrontEnd_Vulkan.txt", &translation.vulkan),
+        ("FrontEnd_Wayland.txt", &translation.wayland),
     ] {
         if let Err(e) = fs::write(arquivos.join(nome), conteudo) {
             err(format!("não consegui gravar {nome}: {e}"));
@@ -549,8 +549,8 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
     }
     info(format!(
         "frontends gerados: {} elemento(s), {} ação(ões) para o AnubisStage",
-        traducao.vulkan.matches("[ELEMENT_").count(),
-        traducao.eventos.len()
+        translation.vulkan.matches("[ELEMENT_").count(),
+        translation.events.len()
     ));
     true
 }
@@ -881,7 +881,7 @@ fn ping() {
         (conexao_wolfstorm::NOME, conexao_wolfstorm::PASTA, conexao_wolfstorm::PAPEL, conexao_wolfstorm::ping()),
         (conexao_foxhat::NOME, conexao_foxhat::PASTA, conexao_foxhat::PAPEL, conexao_foxhat::ping()),
         (conexao_hamster::NOME, conexao_hamster::PASTA, conexao_hamster::PAPEL, conexao_hamster::ping()),
-        (conexao_dogrock::NOME, conexao_dogrock::PASTA, conexao_dogrock::PAPEL, conexao_dogrock::ping()),
+        (connection_dogrock::NAME, connection_dogrock::FOLDER, connection_dogrock::ROLE, connection_dogrock::ping()),
         (conexao_anubisstage::NOME, conexao_anubisstage::PASTA, conexao_anubisstage::PAPEL, conexao_anubisstage::ping()),
         (conexao_glsl::NOME, conexao_glsl::PASTA, conexao_glsl::PAPEL, conexao_glsl::ping()),
         (conexao_gltf::NOME, conexao_gltf::PASTA, conexao_gltf::PAPEL, conexao_gltf::ping()),
