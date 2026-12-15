@@ -1,0 +1,67 @@
+# Mandatory Rules for AI Review and Code Changes
+
+> **ARCHITECTURAL RULE — DO NOT OVERRIDE**
+>
+> The initial source file of every WolfStorm or FoxHat program is a
+> `.rs` file from the very beginning. That file contains the project's
+> DSL syntax as plain text. It is not an ordinary Rust program and does
+> not require `main()`, imports, Rust structs, or Rust implementation
+> boilerplate.
+
+## Required interpretation
+
+- `.rs` is the only permitted extension for an authored program's
+  initial/entry source file.
+- Build must select the initial `.rs` file and pass its contents as
+  text to the appropriate Rust DSL parser.
+- WolfStorm and FoxHat are DSLs. Their syntax is not JavaScript and is
+  not ordinary Rust source code.
+- Rust is used to implement Build, lexers/parsers, typed structures,
+  syntax trees, translators, connections, and runtime infrastructure.
+- The DSL source file is not compiled directly with `rustc`.
+- There is no JavaScript entry stage and no JavaScript-to-Rust
+  conversion stage.
+
+## Prohibited changes
+
+Do not:
+
+- introduce `.js` files as program entry points or authoring sources;
+- add JavaScript parsers, JavaScript runtimes, or JavaScript libraries
+  to implement WolfStorm or FoxHat;
+- create a JS-to-Rust converter or a dual-format input pipeline;
+- restore deleted JavaScript files or recreate their former role;
+- preserve a legacy `.js` selector merely for backward compatibility;
+- reinterpret the DSL source `.rs` file as a conventional Rust module;
+- add `fn main()`, Rust imports, or implementation boilerplate to DSL
+  authoring files.
+
+## How to handle legacy JavaScript references
+
+Some existing implementation code may still contain `.js` filters,
+selectors, comments, menu labels, or old conversion paths. These are
+**migration leftovers**, not an approved feature and not evidence that
+the architecture accepts JavaScript.
+
+When reviewing or changing such code:
+
+1. Identify every remaining JavaScript-specific path.
+2. Replace the Build input selection and dispatch with the required
+   `.rs` DSL source workflow.
+3. Keep the DSL source separate from ordinary Rust implementation
+   modules, even though both use the `.rs` extension.
+4. Remove obsolete JavaScript conversion logic instead of extending it.
+5. Update tests, examples, menus, and documentation to match the
+   `.rs`-only entry rule.
+6. Do not claim the migration is complete until the actual code and
+   tests confirm it.
+
+If a requested change appears to conflict with this rule, stop and ask
+the project owner before changing the architecture.
+
+## Priority
+
+This document records an explicit project decision. Apply it together
+with the current architecture and status documents. Historical files,
+stale comments, old examples, or leftover code do not supersede this
+rule.

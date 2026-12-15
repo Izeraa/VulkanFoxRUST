@@ -4,10 +4,15 @@ docs/ is the organized documentation. README/ (when present in the author's tree
 
 Statements are checked against the repository. Plans are marked **[PLAN]**; known disagreements are listed in Status.md.
 
+## Mandatory rule for AI agents
+
+Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or generating code. It defines the non-negotiable `.rs`-only entry-file rule and explains how to treat remaining `.js` references as legacy migration leftovers—not supported architecture.
+
 ## Reading order
 
 | File | What it answers |
 |---|---|
+| AI_REVIEW_RULES.md | Mandatory constraints for AI review and code changes |
 | Architecture.md | Pipeline, Hamster, backends and layers |
 | Connections.md | The rule that only Build knows the subsystem map |
 | BuildSystem.md | Build.rs, source files, Output/ and connections |
