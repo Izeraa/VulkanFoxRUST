@@ -158,15 +158,19 @@ Hamster. A central faz a ligação entre eles.
 
 ## Separação entre autoria e infraestrutura
 
-Os arquivos `.js` usados como entrada de DSL são arquivos de autoria e
-seguem a sintaxe definida pelo projeto. Os arquivos
-`Conexão+Nome.rs` são infraestrutura Rust usada para comunicação entre o
-Build e os subsistemas.
+Os arquivos `.rs` de autoria contêm exclusivamente a sintaxe da DSL
+(WolfStorm ou FoxHat). Eles são lidos como texto pelo Build e interpretados
+pelo parser Rust correspondente; não são compilados diretamente como crates
+Rust e não precisam declarar `main()`.
+
+Os arquivos `Conexão+Nome.rs` são infraestrutura Rust usada para comunicação
+entre o Build e os subsistemas. Embora compartilhem a extensão, têm funções
+e gramáticas diferentes.
 
 Portanto:
 
-- conexões permanecem em Rust;
-- não criar versões `.js` das conexões;
-- não tratar `Conexão.rs` como fonte da DSL;
-- não mover para os arquivos de autoria as responsabilidades de localização,
-  compilação ou comunicação entre pastas.
+- a autoria das DSLs usa arquivos `.rs` com sintaxe própria;
+- conexões e parsers são implementados em Rust convencional;
+- o Build distingue arquivos de autoria de módulos de infraestrutura pelo
+  caminho e pela função, não apenas pela extensão;
+- não misturar código de conexão ou compilação dentro dos arquivos de autoria.
