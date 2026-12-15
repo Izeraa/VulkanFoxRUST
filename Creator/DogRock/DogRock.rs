@@ -117,6 +117,121 @@ fn asset_format(path: &str) -> &'static str {
     }
 }
 
+
+/// Adaptation preset for elements that need adaptation. Simple elements
+/// not listed here receive no adaptation property by default.
+fn default_adaptation(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "window" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "head" => &["UpAdaptation", "SafeAreaAdaptation"],
+        "foot" => &["FootAdaptation", "SafeAreaAdaptation"],
+        "body" => &["MainAdaptation"],
+        "main" => &["MainAdaptation"],
+        "sidebar" => &["LeftAdaptation"],
+        "divbox" => &["StackAdaptation"],
+        "groupbox" => &["CollapseAdaptation"],
+        "form" => &["StackAdaptation", "KeyboardAdaptation"],
+        "scrollarea" => &["OverflowAdaptation"],
+        "splitter" => &["StackAdaptation"],
+        "splitview" => &["StackAdaptation", "OrientationAdaptation"],
+        "tabs" => &["OverflowAdaptation"],
+        "tabpage" => &["StackAdaptation"],
+        "accordion" => &["CollapseAdaptation"],
+        "accordionitem" => &["CollapseAdaptation"],
+        "dropdown" => &["DropdownDownAdaptation"],
+        "hamburger" => &["UpAdaptation"],
+        "dialog" => &["BalloonAdaptation", "SafeAreaAdaptation"],
+        "popup" => &["BalloonAdaptation"],
+        "tooltip" => &["BalloonAdaptation", "HoverAdaptation"],
+        "toast" => &["BalloonAdaptation", "SafeAreaAdaptation"],
+        "input" => &["KeyboardAdaptation"],
+        "searchbox" => &["KeyboardAdaptation"],
+        "textarea" => &["KeyboardAdaptation"],
+        "editor" => &["KeyboardAdaptation", "OverflowAdaptation"],
+        "select" => &["DropdownDownAdaptation"],
+        "datepicker" => &["BalloonAdaptation"],
+        "colorpicker" => &["BalloonAdaptation"],
+        "fileinput" => &["BalloonAdaptation"],
+        "video" => &["OrientationAdaptation"],
+        "chart" => &["StackAdaptation", "OrientationAdaptation"],
+        "histogram" => &["StackAdaptation", "OrientationAdaptation"],
+        "list" => &["OverflowAdaptation"],
+        "treeview" => &["CollapseAdaptation", "OverflowAdaptation"],
+        "table" => &["OverflowAdaptation", "PriorityAdaptation"],
+        "menubar" => &["OverflowAdaptation", "PanelAdaptation"],
+        "menu" => &["PanelAdaptation"],
+        "contextmenu" => &["PanelAdaptation"],
+        "toolbar" => &["OverflowAdaptation", "PriorityAdaptation"],
+        "statusbar" => &["FootAdaptation", "OverflowAdaptation"],
+        "workspace" => &["MainAdaptation", "OrientationAdaptation"],
+        "dockarea" => &["StackAdaptation"],
+        "dockpanel" => &["PanelAdaptation", "CollapseAdaptation"],
+        "specialdock" => &["PanelAdaptation"],
+        "canvas" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "viewport" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "navigator" => &["BalloonAdaptation"],
+        "timeline" => &["OverflowAdaptation", "PriorityAdaptation"],
+        "propertyinspector" => &["RightSideAdaptation", "CollapseAdaptation"],
+        "propertygrid" => &["StackAdaptation"],
+        "layerlist" => &["LeftSideAdaptation", "CollapseAdaptation"],
+        "historylist" => &["RightSideAdaptation", "CollapseAdaptation"],
+        "assetbrowser" => &["StackAdaptation", "OverflowAdaptation"],
+        "console" => &["DownAdaptation", "KeyboardAdaptation"],
+        "nodeeditor" => &["OrientationAdaptation", "OverflowAdaptation"],
+        "colorswatches" => &["OverflowAdaptation"],
+        "gradienteditor" => &["StackAdaptation"],
+        "curveeditor" => &["OrientationAdaptation"],
+        "appbar" => &["UpAdaptation", "SafeAreaAdaptation"],
+        "bottomnavigation" => &["FootAdaptation", "SafeAreaAdaptation"],
+        "navigationdrawer" => &["LeftAdaptation"],
+        "bottomsheet" => &["DownAdaptation", "BalloonAdaptation"],
+        "actionsheet" => &["BalloonAdaptation", "SafeAreaAdaptation"],
+        "floatingactionbutton" => &["BalloonAdaptation", "SafeAreaAdaptation"],
+        "card" => &["StackAdaptation"],
+        "carousel" => &["StackAdaptation", "OrientationAdaptation"],
+        "chip" => &["OverflowAdaptation"],
+        "segmentedcontrol" => &["OverflowAdaptation"],
+        "row" => &["StackAdaptation"],
+        "column" => &["StackAdaptation"],
+        "gridlayout" => &["StackAdaptation", "PriorityAdaptation"],
+        "breadcrumb" => &["OverflowAdaptation"],
+        "pagination" => &["OverflowAdaptation"],
+        "datagrid" => &["OverflowAdaptation", "PriorityAdaptation"],
+        "ribbon" => &["OverflowAdaptation", "PanelAdaptation"],
+        "commandpalette" => &["BalloonAdaptation", "KeyboardAdaptation"],
+        "taskbar" => &["FootAdaptation", "OverflowAdaptation"],
+        "swipeableitem" => &["HoverAdaptation"],
+        "pulltorefresh" => &["OverflowAdaptation"],
+        "pininput" => &["KeyboardAdaptation"],
+        "mapview" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "cameraview" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "qrscanner" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "calendar" => &["StackAdaptation"],
+        "timepicker" => &["BalloonAdaptation"],
+        "passwordinput" => &["KeyboardAdaptation"],
+        "emptystate" => &["StackAdaptation"],
+        "hamburgerleft" => &["LeftAdaptation"],
+        "hamburgerright" => &["RightAdaptation"],
+        "hamburgerup" => &["UpAdaptation"],
+        "hamburgerdown" => &["DownAdaptation"],
+        "dropdownleft" => &["DropdownLeftAdaptation"],
+        "dropdownright" => &["DropdownRightAdaptation"],
+        "dropdownup" => &["DropdownUpAdaptation"],
+        "dropdowndown" => &["DropdownDownAdaptation"],
+        "sidebarleft" => &["LeftSideAdaptation"],
+        "sidebarright" => &["RightSideAdaptation"],
+        "bodyapi" => &["MainAdaptation"],
+        "fullscreen" => &["SafeAreaAdaptation", "OrientationAdaptation"],
+        "fullscreenapi" => &["SafeAreaAdaptation"],
+        "mouse" => &["BalloonAdaptation"],
+        "keyboard" => &["BalloonAdaptation"],
+        "joystick" => &["BalloonAdaptation"],
+        _ => &[],
+    }
+}
+
+const ADAPTATION_PROPERTIES: &[&str] = &["LeftAdaptation", "RightAdaptation", "LeftSideAdaptation", "RightSideAdaptation", "UpAdaptation", "DownAdaptation", "PanelAdaptation", "MainAdaptation", "FootAdaptation", "BalloonAdaptation", "DropdownDownAdaptation", "DropdownUpAdaptation", "DropdownLeftAdaptation", "DropdownRightAdaptation", "StackAdaptation", "OverflowAdaptation", "CollapseAdaptation", "PriorityAdaptation", "HoverAdaptation", "SafeAreaAdaptation", "KeyboardAdaptation", "OrientationAdaptation"];
+
 fn generate_element(
     e: &Element,
     index: usize,
@@ -228,6 +343,31 @@ fn generate_element(
                 warn(t, format!("scriptatt.{} ignored", c));
             }
         }
+    }
+
+    // ---- adaptatt: adaptation properties. The author may replace the
+    // preset with core.adaptatt { .adaptation = "LeftAdaptation,StackAdaptation" }.
+    let mut adaptation: Vec<String> = default_adaptation(&kind).iter().map(|v| v.to_string()).collect();
+    if let Some(g) = e.group("adaptatt") {
+        for (c, v) in g {
+            match key(c).as_str() {
+                "adaptation" | "properties" | "property" => {
+                    adaptation.clear();
+                    for name in v.split(',').map(|x| x.trim()).filter(|x| !x.is_empty()) {
+                        if ADAPTATION_PROPERTIES.contains(&name) {
+                            adaptation.push(name.to_string());
+                        } else {
+                            warn(t, format!("unknown adaptation property '{}'", name));
+                        }
+                    }
+                }
+                "priority" => lines.push(("adaptation_priority".into(), line(v))),
+                _ => warn(t, format!("adaptatt.{} ignored", c)),
+            }
+        }
+    }
+    if !adaptation.is_empty() {
+        lines.push(("adaptation".into(), adaptation.join(",")));
     }
 
     // ---- dockatt
