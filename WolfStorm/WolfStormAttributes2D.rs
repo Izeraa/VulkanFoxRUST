@@ -1064,3 +1064,188 @@ pub struct BalloonAttributes {
     /// On mobile, allows the balloon to grow into a larger panel.
     pub expand_on_mobile: bool,
 }
+
+// ============================================================================
+// < Adaptation properties (AdaptationAttributes) >
+// ============================================================================
+
+// Scope: 2D
+// Adaptation properties are not elements. They say how an element that
+// needs adaptation changes between desktop and mobile. Not every element
+// needs one: simple leaves usually receive none.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdaptationProperty {
+    LeftAdaptation,
+    RightAdaptation,
+    LeftSideAdaptation,
+    RightSideAdaptation,
+    UpAdaptation,
+    DownAdaptation,
+    PanelAdaptation,
+    MainAdaptation,
+    FootAdaptation,
+    BalloonAdaptation,
+    DropdownDownAdaptation,
+    DropdownUpAdaptation,
+    DropdownLeftAdaptation,
+    DropdownRightAdaptation,
+    StackAdaptation,
+    OverflowAdaptation,
+    CollapseAdaptation,
+    PriorityAdaptation,
+    HoverAdaptation,
+    SafeAreaAdaptation,
+    KeyboardAdaptation,
+    OrientationAdaptation,
+}
+
+impl AdaptationProperty {
+    pub fn name(self) -> &'static str {
+        match self {
+            AdaptationProperty::LeftAdaptation => "LeftAdaptation",
+            AdaptationProperty::RightAdaptation => "RightAdaptation",
+            AdaptationProperty::LeftSideAdaptation => "LeftSideAdaptation",
+            AdaptationProperty::RightSideAdaptation => "RightSideAdaptation",
+            AdaptationProperty::UpAdaptation => "UpAdaptation",
+            AdaptationProperty::DownAdaptation => "DownAdaptation",
+            AdaptationProperty::PanelAdaptation => "PanelAdaptation",
+            AdaptationProperty::MainAdaptation => "MainAdaptation",
+            AdaptationProperty::FootAdaptation => "FootAdaptation",
+            AdaptationProperty::BalloonAdaptation => "BalloonAdaptation",
+            AdaptationProperty::DropdownDownAdaptation => "DropdownDownAdaptation",
+            AdaptationProperty::DropdownUpAdaptation => "DropdownUpAdaptation",
+            AdaptationProperty::DropdownLeftAdaptation => "DropdownLeftAdaptation",
+            AdaptationProperty::DropdownRightAdaptation => "DropdownRightAdaptation",
+            AdaptationProperty::StackAdaptation => "StackAdaptation",
+            AdaptationProperty::OverflowAdaptation => "OverflowAdaptation",
+            AdaptationProperty::CollapseAdaptation => "CollapseAdaptation",
+            AdaptationProperty::PriorityAdaptation => "PriorityAdaptation",
+            AdaptationProperty::HoverAdaptation => "HoverAdaptation",
+            AdaptationProperty::SafeAreaAdaptation => "SafeAreaAdaptation",
+            AdaptationProperty::KeyboardAdaptation => "KeyboardAdaptation",
+            AdaptationProperty::OrientationAdaptation => "OrientationAdaptation",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AdaptationAttributes {
+    /// Properties explicitly chosen for this element. Empty means the
+    /// translator preset for the element kind applies.
+    pub properties: Vec<AdaptationProperty>,
+    /// Lower priority elements disappear first when space tightens.
+    pub priority: i32,
+}
+
+/// Default adaptation preset for elements that need adaptation.
+/// Elements not listed here receive no adaptation property by default.
+pub fn default_adaptation_properties(element_kind: &str) -> &'static [AdaptationProperty] {
+    match element_kind {
+        "Window" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Head" => &[AdaptationProperty::UpAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "Foot" => &[AdaptationProperty::FootAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "Body" => &[AdaptationProperty::MainAdaptation],
+        "Main" => &[AdaptationProperty::MainAdaptation],
+        "Sidebar" => &[AdaptationProperty::LeftAdaptation],
+        "DivBox" => &[AdaptationProperty::StackAdaptation],
+        "GroupBox" => &[AdaptationProperty::CollapseAdaptation],
+        "Form" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::KeyboardAdaptation],
+        "ScrollArea" => &[AdaptationProperty::OverflowAdaptation],
+        "Splitter" => &[AdaptationProperty::StackAdaptation],
+        "SplitView" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Tabs" => &[AdaptationProperty::OverflowAdaptation],
+        "TabPage" => &[AdaptationProperty::StackAdaptation],
+        "Accordion" => &[AdaptationProperty::CollapseAdaptation],
+        "AccordionItem" => &[AdaptationProperty::CollapseAdaptation],
+        "Dropdown" => &[AdaptationProperty::DropdownDownAdaptation],
+        "Hamburger" => &[AdaptationProperty::UpAdaptation],
+        "Dialog" => &[AdaptationProperty::BalloonAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "Popup" => &[AdaptationProperty::BalloonAdaptation],
+        "Tooltip" => &[AdaptationProperty::BalloonAdaptation, AdaptationProperty::HoverAdaptation],
+        "Toast" => &[AdaptationProperty::BalloonAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "Input" => &[AdaptationProperty::KeyboardAdaptation],
+        "SearchBox" => &[AdaptationProperty::KeyboardAdaptation],
+        "TextArea" => &[AdaptationProperty::KeyboardAdaptation],
+        "Editor" => &[AdaptationProperty::KeyboardAdaptation, AdaptationProperty::OverflowAdaptation],
+        "Select" => &[AdaptationProperty::DropdownDownAdaptation],
+        "DatePicker" => &[AdaptationProperty::BalloonAdaptation],
+        "ColorPicker" => &[AdaptationProperty::BalloonAdaptation],
+        "FileInput" => &[AdaptationProperty::BalloonAdaptation],
+        "Video" => &[AdaptationProperty::OrientationAdaptation],
+        "Chart" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Histogram" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::OrientationAdaptation],
+        "List" => &[AdaptationProperty::OverflowAdaptation],
+        "TreeView" => &[AdaptationProperty::CollapseAdaptation, AdaptationProperty::OverflowAdaptation],
+        "Table" => &[AdaptationProperty::OverflowAdaptation, AdaptationProperty::PriorityAdaptation],
+        "MenuBar" => &[AdaptationProperty::OverflowAdaptation, AdaptationProperty::PanelAdaptation],
+        "Menu" => &[AdaptationProperty::PanelAdaptation],
+        "ContextMenu" => &[AdaptationProperty::PanelAdaptation],
+        "Toolbar" => &[AdaptationProperty::OverflowAdaptation, AdaptationProperty::PriorityAdaptation],
+        "StatusBar" => &[AdaptationProperty::FootAdaptation, AdaptationProperty::OverflowAdaptation],
+        "Workspace" => &[AdaptationProperty::MainAdaptation, AdaptationProperty::OrientationAdaptation],
+        "DockArea" => &[AdaptationProperty::StackAdaptation],
+        "DockPanel" => &[AdaptationProperty::PanelAdaptation, AdaptationProperty::CollapseAdaptation],
+        "SpecialDock" => &[AdaptationProperty::PanelAdaptation],
+        "Canvas" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Viewport" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Navigator" => &[AdaptationProperty::BalloonAdaptation],
+        "Timeline" => &[AdaptationProperty::OverflowAdaptation, AdaptationProperty::PriorityAdaptation],
+        "PropertyInspector" => &[AdaptationProperty::RightSideAdaptation, AdaptationProperty::CollapseAdaptation],
+        "PropertyGrid" => &[AdaptationProperty::StackAdaptation],
+        "LayerList" => &[AdaptationProperty::LeftSideAdaptation, AdaptationProperty::CollapseAdaptation],
+        "HistoryList" => &[AdaptationProperty::RightSideAdaptation, AdaptationProperty::CollapseAdaptation],
+        "AssetBrowser" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::OverflowAdaptation],
+        "Console" => &[AdaptationProperty::DownAdaptation, AdaptationProperty::KeyboardAdaptation],
+        "NodeEditor" => &[AdaptationProperty::OrientationAdaptation, AdaptationProperty::OverflowAdaptation],
+        "ColorSwatches" => &[AdaptationProperty::OverflowAdaptation],
+        "GradientEditor" => &[AdaptationProperty::StackAdaptation],
+        "CurveEditor" => &[AdaptationProperty::OrientationAdaptation],
+        "AppBar" => &[AdaptationProperty::UpAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "BottomNavigation" => &[AdaptationProperty::FootAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "NavigationDrawer" => &[AdaptationProperty::LeftAdaptation],
+        "BottomSheet" => &[AdaptationProperty::DownAdaptation, AdaptationProperty::BalloonAdaptation],
+        "ActionSheet" => &[AdaptationProperty::BalloonAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "FloatingActionButton" => &[AdaptationProperty::BalloonAdaptation, AdaptationProperty::SafeAreaAdaptation],
+        "Card" => &[AdaptationProperty::StackAdaptation],
+        "Carousel" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Chip" => &[AdaptationProperty::OverflowAdaptation],
+        "SegmentedControl" => &[AdaptationProperty::OverflowAdaptation],
+        "Row" => &[AdaptationProperty::StackAdaptation],
+        "Column" => &[AdaptationProperty::StackAdaptation],
+        "GridLayout" => &[AdaptationProperty::StackAdaptation, AdaptationProperty::PriorityAdaptation],
+        "Breadcrumb" => &[AdaptationProperty::OverflowAdaptation],
+        "Pagination" => &[AdaptationProperty::OverflowAdaptation],
+        "DataGrid" => &[AdaptationProperty::OverflowAdaptation, AdaptationProperty::PriorityAdaptation],
+        "Ribbon" => &[AdaptationProperty::OverflowAdaptation, AdaptationProperty::PanelAdaptation],
+        "CommandPalette" => &[AdaptationProperty::BalloonAdaptation, AdaptationProperty::KeyboardAdaptation],
+        "Taskbar" => &[AdaptationProperty::FootAdaptation, AdaptationProperty::OverflowAdaptation],
+        "SwipeableItem" => &[AdaptationProperty::HoverAdaptation],
+        "PullToRefresh" => &[AdaptationProperty::OverflowAdaptation],
+        "PinInput" => &[AdaptationProperty::KeyboardAdaptation],
+        "MapView" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "CameraView" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "QRScanner" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "Calendar" => &[AdaptationProperty::StackAdaptation],
+        "TimePicker" => &[AdaptationProperty::BalloonAdaptation],
+        "PasswordInput" => &[AdaptationProperty::KeyboardAdaptation],
+        "EmptyState" => &[AdaptationProperty::StackAdaptation],
+        "HamburgerLeft" => &[AdaptationProperty::LeftAdaptation],
+        "HamburgerRight" => &[AdaptationProperty::RightAdaptation],
+        "HamburgerUp" => &[AdaptationProperty::UpAdaptation],
+        "HamburgerDown" => &[AdaptationProperty::DownAdaptation],
+        "DropdownLeft" => &[AdaptationProperty::DropdownLeftAdaptation],
+        "DropdownRight" => &[AdaptationProperty::DropdownRightAdaptation],
+        "DropdownUp" => &[AdaptationProperty::DropdownUpAdaptation],
+        "DropdownDown" => &[AdaptationProperty::DropdownDownAdaptation],
+        "SidebarLeft" => &[AdaptationProperty::LeftSideAdaptation],
+        "SidebarRight" => &[AdaptationProperty::RightSideAdaptation],
+        "BodyAPI" => &[AdaptationProperty::MainAdaptation],
+        "Fullscreen" => &[AdaptationProperty::SafeAreaAdaptation, AdaptationProperty::OrientationAdaptation],
+        "FullscreenAPI" => &[AdaptationProperty::SafeAreaAdaptation],
+        "Mouse" => &[AdaptationProperty::BalloonAdaptation],
+        "Keyboard" => &[AdaptationProperty::BalloonAdaptation],
+        "Joystick" => &[AdaptationProperty::BalloonAdaptation],
+        _ => &[],
+    }
+}
