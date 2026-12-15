@@ -15,13 +15,13 @@ SidebarLeft menu() {
     Button home_button() {
         core.htmlatt { .text = "Home" }
         core.scriptatt { .onclick = "screen:0" }
-        core.layoutatt { .x = "2vw", .y = "20vh", .width = "14vw", .height = "8vh" }
+        core.layoutatt { .x = "2vw", .y = "8vh", .width = "14vw", .height = "8vh" }
     }
 
     Button close_button() {
         core.htmlatt { .text = "Close" }
         core.scriptatt { .onclick = "window:close" }
-        core.layoutatt { .x = "2vw", .y = "32vh", .width = "14vw", .height = "8vh" }
+        core.layoutatt { .x = "2vw", .y = "20vh", .width = "14vw", .height = "8vh" }
     }
 }
 
@@ -31,19 +31,19 @@ Main content() {
     Heading hello() {
         core.htmlatt { .text = "Hello, WolfStorm" }
         core.styleatt { .fontcolor = "#111827", .fontsize = "5vh" }
-        core.layoutatt { .x = "26vw", .y = "24vh", .width = "50vw", .height = "10vh" }
+        core.layoutatt { .x = "4vw", .y = "6vh", .width = "50vw", .height = "10vh" }
     }
 
     Paragraph description() {
-        core.htmlatt { .text = "Simple 2D file. Build option 2 translates this into txt." }
-        core.styleatt { .fontcolor = "#374151", .fontsize = "3vh" }
-        core.layoutatt { .x = "26vw", .y = "38vh", .width = "56vw", .height = "12vh" }
+        core.htmlatt { .text = "Build option 2 translates this into txt." }
+        core.styleatt { .fontcolor = "#374151", .fontsize = "2.4vh" }
+        core.layoutatt { .x = "4vw", .y = "20vh", .width = "56vw", .height = "12vh" }
     }
 
     Button start_button() {
         core.htmlatt { .text = "Start" }
         core.scriptatt { .onclick = "screen:1" }
-        core.layoutatt { .x = "26vw", .y = "56vh", .width = "20vw", .height = "9vh" }
+        core.layoutatt { .x = "4vw", .y = "38vh", .width = "20vw", .height = "9vh" }
     }
 }
 
