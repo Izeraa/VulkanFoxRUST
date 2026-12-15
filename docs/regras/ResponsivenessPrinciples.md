@@ -58,3 +58,33 @@ Estas propriedades não são elementos novos. São jeitos de um elemento que já
 - `SafeAreaAdaptation`: o elemento respeita notch, barra de status e bordas do celular.
 - `KeyboardAdaptation`: o elemento sobe ou encolhe quando o teclado virtual do celular abre, para não ficar escondido atrás dele.
 - `OrientationAdaptation`: o elemento muda de comportamento entre celular em pé e deitado.
+
+## Propriedades colocadas nos elementos
+
+Nem todo elemento precisa de propriedade de adaptação. Elementos simples, como `Button`, `Text`, `Label`, `Icon`, `Checkbox` e `Image`, não recebem propriedade por padrão.
+
+Os elementos que precisam recebem um preset do tradutor. Exemplos:
+
+- `Head` e `AppBar`: `UpAdaptation` + `SafeAreaAdaptation`.
+- `Body`, `Main`, `Workspace` e `BodyAPI`: `MainAdaptation`.
+- `Foot`, `BottomNavigation`, `StatusBar` e `Taskbar`: `FootAdaptation`.
+- `Sidebar`, `NavigationDrawer` e `HamburgerLeft`: `LeftAdaptation`; `HamburgerRight`: `RightAdaptation`.
+- `SidebarLeft` e `LayerList`: `LeftSideAdaptation`; `SidebarRight` e `PropertyInspector`: `RightSideAdaptation`.
+- `Dropdown` e `Select`: `DropdownDownAdaptation`; os dropdowns direcionais recebem a propriedade da sua direção.
+- `Dialog`, `Popup`, `Tooltip`, `Toast`, `CommandPalette`, `Mouse`, `Keyboard` e `Joystick`: `BalloonAdaptation`.
+- `Menu`, `ContextMenu`, `MenuBar`, `DockPanel` e `Ribbon`: `PanelAdaptation`.
+- Containers como `DivBox`, `Row`, `Column`, `GridLayout`, `Card` e `Form`: `StackAdaptation`.
+- Listas, tabelas, abas, barras e grades: `OverflowAdaptation`, com `PriorityAdaptation` onde sumir por importância faz sentido.
+- `GroupBox`, `Accordion`, `TreeView` e painéis recolhíveis: `CollapseAdaptation`.
+- Campos de entrada: `KeyboardAdaptation`.
+- `Canvas`, `Viewport`, `MapView`, `CameraView` e `QRScanner`: `SafeAreaAdaptation` + `OrientationAdaptation`.
+
+Quem escreve pode trocar o preset no arquivo WolfStorm:
+
+```text
+Sidebar menu() {
+    core.adaptatt { .adaptation = "LeftSideAdaptation", .priority = "10" }
+}
+```
+
+O DogRock emite isso no frontend como `adaptation=...` e `adaptation_priority=...`.
