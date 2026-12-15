@@ -1,98 +1,59 @@
 # VulkanFoxRUST — Documentation
 
-docs/ is the organized documentation. README/ (when present in the
-author's tree) is Anderson's place of mess and ideas — drafts,
-history and experiments live there, and information may be copied
-into docs/ when it becomes decision.
+docs/ is the organized documentation. README/ (when present in the author's tree) is Anderson's place for drafts, history and experiments. Information may be copied into docs/ when it becomes a decision.
 
-Every statement in these files was checked against the code of the
-repository snapshot. Where something is a plan and not a fact, it is
-marked **[PLAN]**. Where docs and code disagree, the code is the
-final truth and the disagreement is listed in Status.md.
+Statements are checked against the repository. Plans are marked **[PLAN]**; known disagreements are listed in Status.md.
 
 ## Reading order
 
 | File | What it answers |
 |---|---|
-| Architecture.md | How the pieces fit: pipeline, Hamster, backends, layers |
-| Connections.md | The telephone rule: only the Build knows the map |
-| BuildSystem.md | What Build.rs does today, prebuild/, Output/ layout, connections |
-| Status.md | What works, what is partial, what is plan, known problems |
-| WolfStormSyntax.md | The 2D DSL: syntax and organization |
-| FoxHatSyntax.md | The 3D/backend DSL: syntax and prototype state |
-| WorldsAndAssets.md | worlds/ and assets/ for 3D (plan) |
-| DatabaseRusqlite.md | DataRabbit today, rusqlite as the decision |
-| JsTransition.md | Why there is JS next to Rust |
-| TheZoo.md | The meaning of every name |
+| Architecture.md | Pipeline, Hamster, backends and layers |
+| Connections.md | The rule that only Build knows the subsystem map |
+| BuildSystem.md | Build.rs, source files, Output/ and connections |
+| Status.md | Working parts, partial work, plans and known problems |
+| WolfStormSyntax.md | The 2D DSL and its Rust implementation |
+| FoxHatSyntax.md | The 3D/backend DSL and its parser plan |
+| WorldsAndAssets.md | worlds/ and assets/ for 3D |
+| DatabaseRusqlite.md | DataRabbit and the rusqlite decision |
+| TheZoo.md | Meaning and role of project names |
 
-## Current decisions (2026-12-13)
+## Current decisions
 
-- Syntax: struct blocks, simple to write, classic to compile, as
-  compatible as possible with C and Rust. Names in English.
-  See WolfStormSyntax.md.
-- Three sibling projects, same organization and file names:
-  VulkanFoxC, VulkanFoxRUST, VulkanFoxJS. This repository is the
-  Rust one. Each module has its own JS library, united in a single
-  library to help whoever is writing. The JS entry syntax avoids
-  declaring main and is not a loose .txt without help.
-- 2D programs generate .txt (FrontEnd_Vulkan.txt and
-  FrontEnd_Wayland.txt, read by the Hamster). 3D programs work with
-  glib and Rust in layers **[PLAN]**. See WorldsAndAssets.md.
-- worlds/ (phases, scenarios) and assets/ (meshes, bitmaps) are to
-  be created by the build in the 3D/3DMAX outputs, not stored in the
-  repository **[PLAN — not implemented in Build.rs yet]**.
-- Filebox organizes subjects/objects. It does not work yet, so
-  changing its component now breaks nothing. Turtle and Hare
-  already have its file-side code.
-- Database: rusqlite **[PLAN — not yet a dependency of any
-  Cargo.toml]**. DataRabbit (Anderson's own simple .txt database)
-  stays preserved as history. See DatabaseRusqlite.md.
-- FoxHat is the future 3D: characters walking and animating,
-  perhaps downloaded animations, organized by Filebox. Anderson does
-  not intend to model 3D.
-- Translators (DogRock in Rust, DogHat in JS) turn WolfStorm into
-  FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt. The translator
-  language is a choice; the Hamster engine is what matters most.
-- The WolfStorm backend is AnubisStage. It replaced BatGalaxy,
-  which stays in Creator/BatGalaxy only as history. Elements that
-  declare an action pass through AnubisStage: the build generates
-  AnubisStage.rs and the output gets AnubisStage.bin.
+- WolfStorm and FoxHat are domain-specific languages (DSLs).
+- Authoring files use the `.rs` extension but contain only the respective DSL syntax. They are read as text by Build and interpreted by Rust parsers. They are not ordinary Rust programs and do not need `main()`, imports or Rust boilerplate.
+- Parser, typed structures, translators, connections and infrastructure are implemented in Rust.
+- The author writes only the DSL. The extension does not change its grammar.
+- 2D programs generate `FrontEnd_Vulkan.txt` and `FrontEnd_Wayland.txt`, read by Hamster.
+- 3D programs, worlds/ and assets/ remain planned; see WorldsAndAssets.md.
+- Filebox organizes subjects and objects. Turtle and Hare already have file-side code.
+- Database: rusqlite **[PLAN — not yet a dependency of any Cargo.toml]**. DataRabbit remains preserved as history.
+- DogRock translates WolfStorm into the two frontend files.
+- AnubisStage is the WolfStorm backend, replacing BatGalaxy.
 
 ## Repository map
 
-    Build.rs            the maestro (menu + 2D build)
-    Build               compiled binary of Build.rs (committed)
-    prebuild/           the creator's .js files: what the Build reads
-    WolfStorm/          2D DSL: syntax reader (WolfStormTree2D.rs),
-                        JS library (LibWolffStorm.js joins the pieces),
-                        connection, Examples/*.js (samples)
-    FoxHat/             3D/backend DSL: JS prototype (Libfoxhat.js joins
-                        the pieces) + examples
-    Hamster/            engine/runtime (Rust crate, bin "squirrel")
-    Creator/            translators, backends, compilers
-      DogRock/          translator: WolfStorm tree -> Vulkan/Wayland .txt
-      DogHat/           same idea, JS
-      AnubisStage/      WolfStorm backend: generates AnubisStage.rs/.bin
-      BatGalaxy/        previous backend (history)
+    Build.rs            central coordinator and build menu
+    Build               compiled Build executable
+    prebuild/           author-written .rs files containing DSL text
+    WolfStorm/          2D DSL: Rust parser, typed structures and connection
+    FoxHat/             3D/backend DSL: Rust parser plan and examples
+    Hamster/            engine/runtime (Rust crate, binary "squirrel")
+    Creator/            translators, backends and compilers
+      DogRock/          WolfStorm -> Vulkan/Wayland translator
+      AnubisStage/      WolfStorm backend
+      BatGalaxy/        previous backend, preserved as history
       GLSL/             GLSL -> SPIR-V crate (naga)
       GLTF/             glTF/GLB importer crate
-      LynxLogic/        FoxHat translator (presets still empty)
-      SpiderWeb/        FoxHat scenario generator (presets empty)
-      LeopardSkate/     FoxHat backend (empty, JS/Rust connection)
-      EeagleHeart/      notes, 3D API sketch, SVG idea
-      UFBX/, Blender/   connection + run.sh; the Build option 14
-                        downloads the external projects into them
-    Libraries/          Backend (Turtle, Hare, DataRabbit...),
-                        EternalLibraries, Fonts, data/models
-    Output/             build products (empty in the repository)
-    Hamster/docs/       Engine_e_UI.txt (most up to date notes)
+      LynxLogic/        planned FoxHat translator
+      SpiderWeb/        planned FoxHat scenario generator
+      LeopardSkate/     planned FoxHat backend
+      EeagleHeart/      notes and 3D API sketch
+      UFBX/, Blender/   external project connections
+    Libraries/          backends, fonts, data and shared libraries
+    Output/             build products
+    Hamster/docs/       engine notes
 
-## From README/ (copied information)
+## From README/
 
-The three main documents in README/ remain the deep reference:
-01 - Arquitetura (architecture, state legend OK/PARCIAL/PLANO),
-02 - Contexto para IA (operational context for agents),
-03 - Guia de Codigo (practical guide for humans).
-They are not part of this snapshot. They may contain contradictions
-with older drafts; when they disagree with the decisions above, the
-decisions above win, and the code is the final truth.
+The three main documents in README/ remain the deep reference: architecture, AI context and code guide. They are not part of this snapshot. When older drafts disagree with current decisions, the decisions above and the code take precedence.
