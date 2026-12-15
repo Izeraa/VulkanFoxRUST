@@ -4,22 +4,21 @@ Build.rs is the maestro: one Rust file at the root, compiled to the
 `Build` executable, with an interactive menu and command-line
 arguments. Each folder answers through its own connection file.
 
-## prebuild/ — where the creator's .js files live
+## prebuild/ — where the creator's DSL source files live
 
-`prebuild/` is a folder in the project root. It holds the `.js`
-files written by whoever uses the engine, and it is the only place
-the Build reads sources from (options 1 and 16).
+`prebuild/` is a folder in the project root. It holds `.rs` files written
+in WolfStorm or FoxHat syntax. Build reads them as text; they are not
+ordinary Rust programs and are not compiled directly with rustc.
 
     prebuild/
-      menu_jogo.js        one file = one program (WolfStorm syntax)
-      outro_app.js
+      menu_jogo.rs        one file = one program (WolfStorm DSL)
+      outro_app.rs
       README.md           short note (the Build ignores it)
 
 Rules:
 
-- Only `.js` files directly inside `prebuild/` are listed; the Build
-  does not look in subfolders. If the folder has no `.js` at all, the
-  old `.rs` examples are listed instead (legacy path).
+- Only `.rs` files directly inside `prebuild/` are listed; the Build
+does not look in subfolders. Each selected file is parsed as DSL text.
 - The Build creates `prebuild/` when it does not exist and warns
   when it is empty. The project root is found without it, so
   deleting the folder is safe.
@@ -27,9 +26,9 @@ Rules:
   (not read by the Build): copy one into `prebuild/` to build it.
 - The Build never writes into `prebuild/`; everything it produces
   goes to `Output/`.
-- Which DSL a file belongs to is decided by the Build: a file with
-  `layer N { Time (...) }` is FoxHat (not generating output yet),
-  a file with `Type name() { ... }` is WolfStorm.
+- Which DSL a file belongs to is decided by the Build/parser: a file with
+  `layer N { Time (...) }` is FoxHat; a file with `Type name() { ... }`
+  is WolfStorm.
 
 ## Running
 
@@ -50,7 +49,7 @@ has both `Build.rs` and `WolfStorm/`.
 
 | Option | Action | State |
 |---|---|---|
-| 1 | 2D — choose a `.js` from prebuild/, build Output/2D | **implemented** |
+| 1 | 2D — choose a `.rs` DSL file from prebuild/, build Output/2D | **implemented** |
 | 2 | 1D MiniApp | stub: warns "no generator", produces nothing |
 | 3 | 9L LightApps | stub |
 | 4 | 3D games | stub |
@@ -103,9 +102,8 @@ downloads. The addresses and folders are the constants `DESTINO` and
 
 ## What option 1 (2D) does, in order
 
-1. Lists `prebuild/*.js`; you pick one. (If the folder has
-   no `.js`, the old path is used: `.rs` examples compiled with rustc
-   that write the two files themselves.)
+1. Lists `prebuild/*.rs`; you pick one. The selected file is read as text
+   and interpreted by the DSL parser; it is not compiled as a Rust program.
 2. The Build chooses the DSL: the FoxHat connection recognizes
    `layer N { Time (...) }`; today it only warns, because only
    WolfStorm generates output.
@@ -182,7 +180,7 @@ the backend source (`fonte_backend`); WolfStorm's reads the syntax
 Registered in Build.rs (11): WolfStorm, FoxHat, Hamster, DogRock,
 AnubisStage, GLSL, GLTF, UFBX, Blender, Libraries, EternalLibraries.
 
-Not registered: BatGalaxy (replaced), DogHat, LeopardSkate, LynxLogic,
+Not registered: BatGalaxy (replaced), LeopardSkate, LynxLogic,
 SpiderWeb, EeagleHeart. Their connection files exist but Build.rs
 does not import them.
 
@@ -192,6 +190,6 @@ Build.rs imports exist (`FoxHat/ConexãoFoxHat.rs`, `Creator/UFBX/ConexãoUFBX.r
 UFBX and Blender have no crate yet; the connections only download
 the external projects (option 14).
 
-Every connection is Rust (docs/Connections.md); there are no JS
-connections. Connections never import each other: the Build is the
-only place that knows the map.
+Every connection is implemented in Rust (docs/Connections.md).
+Connections never import each other: the Build is the only place that
+knows the map.
