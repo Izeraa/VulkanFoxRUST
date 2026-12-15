@@ -65,3 +65,28 @@ This document records an explicit project decision. Apply it together
 with the current architecture and status documents. Historical files,
 stale comments, old examples, or leftover code do not supersede this
 rule.
+
+## Language rule
+
+> **LANGUAGE RULE — DO NOT OVERRIDE**
+>
+> All code is written in English. Commands are in English. Everything
+> in the implementation is in English, except file headers and
+> documentation.
+
+This applies to, among other things:
+
+- source code, including identifiers, types, functions, variables,
+  modules, and DSL commands;
+- command names, command-line options, and build/menu commands;
+- file and folder names created for code or commands;
+- code-facing labels and messages produced by commands.
+
+The only exceptions are file headers and documentation, which may be
+written in Portuguese. Those exceptions do not permit Portuguese code,
+Portuguese commands, or Portuguese identifiers.
+
+Existing Portuguese names in code or paths are legacy leftovers to be
+migrated to English, not a precedent for new code. Before a rename
+that could break imports, paths, or saved data, confirm the migration
+plan with the project owner.
