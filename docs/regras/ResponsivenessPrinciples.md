@@ -35,7 +35,7 @@ Os nomes das propriedades e dos comandos ficam em inglês. A grafia correta é `
 
 ### Elemento flutuante
 
-- `BalloonAdaptation`: elemento flutuante tipo balão, por cima da tela. No desktop, aparece perto do elemento que o chamou, como ajuda ou mini painel. No celular, abre por toque e pode crescer até virar um painel maior, sem espremer o conteúdo de trás.
+- `BalloonAdaptation`: elemento flutuante tipo balão, por cima da tela. No desktop, aparece perto do elemento que o chamou, como ajuda ou mini painel. No celular, abre por toque e pode crescer até virar um painel maior, sem espremer o conteúdo de trás. Os elementos especiais `Mouse`, `Keyboard` e `Joystick` recebem essa propriedade Balloon.
 
 ### Dropdowns
 
