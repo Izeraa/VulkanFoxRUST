@@ -23,7 +23,8 @@
 //! janela, hamburger e controles da timeline), que o C criava dentro do layout.
 
 use super::hamster_types::{
-    Element, FlowDirection, LayoutBlock, LayoutBox, LayoutMode, Measure, MeasureUnit, Tag, UiState,
+    AdaptationProperty, Element, FlowDirection, LayoutBlock, LayoutBox, LayoutMode, Measure,
+    MeasureUnit, Tag, UiState,
     DEFAULT_RESPONSIVE_BREAKPOINT,
 };
 
@@ -245,6 +246,7 @@ struct Ctx<'a> {
     /// Elementos de região, que já têm o retângulo definido
     colocado: Vec<bool>,
     vp: Viewport,
+    mobile: bool,
 }
 
 /// Posiciona os filhos de `pai` dentro de `area`. Devolve a altura que o conteúdo usou
@@ -254,7 +256,9 @@ fn colocar_filhos(c: &mut Ctx, pai: usize, area: Rect, altura_conhecida: bool) -
     let n = c.els.len();
     let fluxo = c.els[pai].flow;
     let filhos = c.els[pai].child_ids.clone();
-    let linha = fluxo.direction == FlowDirection::Row;
+    let stack = c.mobile && c.els[pai].has_adaptation(AdaptationProperty::StackAdaptation);
+    let linha = fluxo.direction == FlowDirection::Row && !stack;
+    let overflow = c.els[pai].has_adaptation(AdaptationProperty::OverflowAdaptation);
     let vp = c.vp;
 
     let pad = fluxo
@@ -327,6 +331,14 @@ fn colocar_filhos(c: &mut Ctx, pai: usize, area: Rect, altura_conhecida: bool) -
             }
         }
 
+        if overflow && !absoluto && ((linha && x + w > interna.x + interna.w + 0.5)
+            || (!linha && altura_conhecida && y + h_explicita.unwrap_or(0.0) > interna.y + interna.h + 0.5))
+        {
+            // OverflowAdaptation: o excesso sai do fluxo em vez de espremer os outros.
+            dar_rect(&mut c.els[f], Rect::default());
+            c.els[f].open = false;
+            continue;
+        }
         c.els[f].x = x;
         c.els[f].y = y;
         c.els[f].w = w;
@@ -544,6 +556,13 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
             if mobile && sw > w * MOBILE_MAX_FRACTION {
                 sw = w * MOBILE_MAX_FRACTION;
             }
+            let mini = mobile
+                && (els[i].has_adaptation(AdaptationProperty::LeftSideAdaptation)
+                    || els[i].has_adaptation(AdaptationProperty::RightSideAdaptation));
+            if mini {
+                // LeftSide/RightSide: mini sidebar, bem mini mesmo.
+                sw = (w * 0.12).clamp(48.0, 72.0).min(w);
+            }
             let direita_ = lado_direito(&els[i]);
             let x = if direita_ {
                 let x = w - cursor_lateral_direita - sw;
@@ -555,7 +574,13 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
                 x
             };
             dar_rect(&mut els[i], Rect { x, y: body_y, w: sw, h: body_h });
-            els[i].open = if mobile && ui.mobile_sidebars_hamburger {
+            els[i].open = if mini {
+                true
+            } else if mobile
+                && (ui.mobile_sidebars_hamburger
+                    || els[i].has_adaptation(AdaptationProperty::LeftAdaptation)
+                    || els[i].has_adaptation(AdaptationProperty::RightAdaptation))
+            {
                 painel_mobile_aberto(ui, i, direita_)
             } else {
                 true
@@ -625,7 +650,7 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
 
     // 5) a árvore: cada raiz recebe a janela; os filhos que não são região fluem dentro do Body
     let raizes: Vec<usize> = (0..n).filter(|&i| els[i].parent.is_none()).collect();
-    let mut ctx = Ctx { els, caixas, colocado, vp };
+    let mut ctx = Ctx { els, caixas, colocado, vp, mobile };
     for r in raizes {
         let area = if ctx.colocado[r] {
             rect_de(&ctx.els[r])
@@ -637,7 +662,32 @@ pub fn layout(els: &mut [Element], ui: &mut UiState, width: u32, height: u32) {
         colocar_filhos(&mut ctx, r, area, true);
     }
 
-    // 6) raio e fonte em pixels
+    // 6) adaptação: balão, área segura, teclado virtual e recolhimento
+    for (i, e) in ctx.els.iter_mut().enumerate() {
+        if e.has_adaptation(AdaptationProperty::CollapseAdaptation) && e.dock.collapsed {
+            e.h = e.h.min(vp.vh(3.0).max(20.0));
+        }
+        if mobile && e.has_adaptation(AdaptationProperty::BalloonAdaptation) && e.w > 0.0 {
+            // BalloonAdaptation: flutua por cima e no celular pode virar painel maior.
+            e.w = e.w.max((w * 0.92).min(520.0)).min(w);
+            e.x = e.x.clamp(0.0, (w - e.w).max(0.0));
+            e.y = e.y.clamp(0.0, (h - e.h).max(0.0));
+        }
+        if mobile && e.has_adaptation(AdaptationProperty::SafeAreaAdaptation) && e.w > 0.0 {
+            let inset = 8.0;
+            e.x = e.x.clamp(inset, (w - e.w - inset).max(inset));
+            e.y = e.y.clamp(inset, (h - e.h - inset).max(inset));
+        }
+        if mobile
+            && e.has_adaptation(AdaptationProperty::KeyboardAdaptation)
+            && ui.focused_id == i as i32
+        {
+            // Sobe para não ficar atrás do teclado virtual.
+            e.y = e.y.min((h * 0.45 - e.h).max(0.0));
+        }
+    }
+
+    // 7) raio e fonte em pixels
     for e in ctx.els.iter_mut() {
         e.border_radius = e
             .layout
@@ -913,5 +963,16 @@ id=corpo
         let e = calcular("[ELEMENT_0]\ntag=body\n[ELEMENT_1]\ntag=button\nwidth=8vw\nheight=5vh\n", 1000, 500);
         assert_eq!(rects(&e[0]), (0.0, 0.0, 1000.0, 500.0));
         assert!(quase(e[1].w, 1000.0 * 0.08) || e[1].w == 1000.0);
+    }
+
+    #[test]
+    fn adaptacao_do_dogrock_muda_o_layout_mobile() {
+        let texto = "[ELEMENT_0]\ntag=window\n[ELEMENT_1]\nparent_index=0\ntag=sidebarleft\nid=mini\nwidth=30vw\nadaptation=LeftSideAdaptation\n[ELEMENT_2]\nparent_index=0\ntag=main\nid=corpo\nadaptation=MainAdaptation\n[ELEMENT_3]\nparent_index=2\ntag=row\nid=linha\nflex_direction=row\nadaptation=StackAdaptation\n[ELEMENT_4]\nparent_index=3\ntag=button\nwidth=40vw\nheight=5vh\n[ELEMENT_5]\nparent_index=3\ntag=button\nwidth=40vw\nheight=5vh\n";
+        let mut r = parse_frontend(texto);
+        let mut ui = UiState { responsive_enabled: true, ..UiState::default() };
+        layout(&mut r.elements, &mut ui, 400, 800);
+        assert!(ui.mobile_mode);
+        assert!(r.elements[1].w <= 72.0 && r.elements[1].open);
+        assert!(r.elements[5].y > r.elements[4].y);
     }
 }
