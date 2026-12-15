@@ -1,0 +1,6 @@
+Limites atuais
+Renderização na CPU (sem pipeline Vulkan 3D nem depth buffer).
+Sem texturas, skinning, animação ou morph targets.
+Sem FBX/.blend ainda.
+Sem controles de câmera em tempo real; enquadramento automático.
+Triângulo que cruza o plano próximo é descartado (sem recorte ainda).

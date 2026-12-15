@@ -1,0 +1,118 @@
+📋 Tabela completa de comandos (todos em inglês):
+🏗️ Básico
+Comando
+O que faz
+DataRabbit::new()
+Cria vazio
+DataRabbit::load(path)
+Carrega do arquivo
+DataRabbit::from_2d(matriz)
+Cria de matriz
+db.get(row, col)
+Lê célula
+db.set(row, col, value)
+Escreve célula
+db.len() / db.rows() / db.cols()
+Dimensões
+db.push_row(values)
+Adiciona linha
+db.to_2d() / db.as_2d()
+Matriz 2D
+db.save(path) / db.save_here()
+Salva
+db.to_csv(path)
+Exporta CSV
+🎨 Tipos de célula
+Comando
+O que faz
+db.get_type(row, col)
+Retorna tipo da célula
+db.get_text(row, col)
+Conteúdo sem tags
+db.get_html(row, col)
+HTML (converte Markdown)
+db.set_html(row, col, html)
+HTML direto
+db.set_markdown(row, col, md)
+Markdown
+🔗 Referências de arquivo
+Comando
+O que faz
+db.set_file_ref(label, path)
+Guarda caminho
+db.get_file_ref(label)
+Recupera caminho
+db.list_file_refs()
+Lista todos
+db.remove_file_ref(label)
+Remove
+🎮 Diálogos condicionais
+Comando
+O que faz
+db.set_conditional(row, cond, text, action)
+Cria diálogo
+db.get_dialog(row)
+Pega diálogo
+db.list_dialogs()
+Lista todos
+👤 Subject (entidades com propriedades)
+Comando
+O que faz
+db.set_subject(row, name, props, extra)
+Cria sujeito
+db.get_subject(row)
+Pega sujeito
+db.list_subjects()
+Lista todos
+🎒 ListBag genérico
+Comando
+O que faz
+db.set_list_bag(row, name, items)
+Cria bolsa
+db.get_list_bag(row)
+Pega bolsa
+db.list_bags()
+Lista todas
+db.add_to_bag(row, item)
+Adiciona item
+db.remove_from_bag(row, item)
+Remove item
+db.bag_count(row)
+Conta itens
+db.bag_contains(row, item)
+Verifica se tem
+✨ Listas tipadas (Spells / Friends / Events)
+Tipo
+Criar
+Pegar
+Add
+Remove
+Tem?
+Contar
+Spells
+set_spells()
+get_spells()
+add_spell()
+remove_spell()
+has_spell()
+spell_count()
+Friends
+set_friends()
+get_friends()
+add_friend()
+remove_friend()
+has_friend()
+friend_count()
+Events
+set_events()
+get_events()
+add_event()
+remove_event()
+has_event()
+event_count()
+Listagem geral:
+list_all_typed() → todas as listas tipadas
+list_by_type(ListType::Spells) → só magias
+list_by_type(ListType::Friends) → só amigos
+list_by_type(ListType::Events) → só eventos
+📄 Exemplo de arquivo salvo com TODOS os tipos:

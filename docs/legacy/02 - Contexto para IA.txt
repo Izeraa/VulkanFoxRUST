@@ -1,0 +1,461 @@
+§ 1.00 : 🤖 CONTEXTO OPERACIONAL PARA I.As
+===========================================================================
+Projeto: VulkanFox / WolfStorm / Hamster
+Atualizado em: 2026-11-30
+Idioma do projeto: português (nomes de arquivos, funções e comentários).
+Público deste arquivo: agentes de código (LLMs) que vão ler, alterar ou
+depurar o repositório.
+
+OBJETIVO
+  Dar o estado real do projeto, os comandos que funcionam, as invariantes e
+  as armadilhas — para evitar que a IA "complete" recursos que não existem
+  ou replique a documentação antiga, que estava à frente do código.
+
+REGRA Nº 1
+  O código é a fonte da verdade. Antes de afirmar que algo funciona, procure
+  a referência no código. Antes de alterar, rode o build/teste.
+
+REGRA Nº 2
+  Não invente APIs, arquivos, campos ou comportamentos. Se não encontrar,
+  diga que não existe e proponha a implementação.
+
+
+§ 2.00 : 📌 ESTADO REAL EM UMA TELA
+---------------------------------------------------------------------------
+FUNCIONA PONTA A PONTA (modo 2D):
+  exemplo .rs → Tree → WolfTranslate + DogRock → FrontEnd_Vulkan.txt
+  → Build.rs → squirrel → HamsterParse → HamsterLayout → HamsterRaster
+  → blit Vulkan na swapchain Wayland.
+
+FUNCIONA PONTA A PONTA (3D):
+  viewport.src → asset_file/asset_format → Build copia Libraries/data/models
+  → HamsterAssets escolhe o backend pela extensão:
+      glTF/GLB → wolfstorm_gltf (malha, textura, skin, animação e morph)
+      FBX      → wolfstorm_fbx (ufbx; skinning/morph/transform via evaluate)
+      .blend   → wolfstorm_blender (Blender headless exporta GLB em cache)
+  → HamsterVulkan3D (cor + depth, offscreen) → RGBA composto na UI.
+  Câmera: enquadramento automático; arrastar orbita, scroll dá zoom.
+  `.blend` exige Blender instalado; glTF/GLB e FBX não.
+
+EXISTE MAS NÃO ESTÁ LIGADO:
+  HamsterInput, HamsterClock, HamsterFont, HamsterPng (só no preview-cena),
+  HamsterPresets3D, HamsterPipeline, DataRabbits.rs.
+
+NÃO EXISTE:
+  parser da linguagem .wolf; modos 1D/9L/3D/3DMAX no build; Screen 1 no
+  runtime; teclado; despacho genérico de eventos; pipeline Vulkan da UI
+  2D; leitura de mode.conf no run(); leitura nativa de .blend (só via
+  Blender headless).
+
+FALHA CONHECIDA:
+  Nenhum teste vermelho: Hamster 146, wolfstorm_gltf 4, wolfstorm_fbx 6 e
+  wolfstorm_blender 2 passam.
+  (As fixtures antigas de HamsterRender foram corrigidas com w/h > 0.)
+
+DIVERGÊNCIA DE ESTADO:
+  Build.rs publica em Output/2D; o checkout ainda tem Output/2DA ao lado.
+  Ao rodar o build, o nome correto é 2D.
+
+
+§ 3.00 : 🗺️ MAPA MÍNIMO DE ARQUIVOS
+---------------------------------------------------------------------------
+Controle de build:
+  Build.rs                          ferramenta standalone (rustc)
+  WolfStorm/ConexãoWolfStorm.rs     manifesto
+  Hamster/ConexãoHamster.rs         manifesto de fontes
+  Creator/*/Conexão*.rs             manifestos/pings
+  Libraries/ConexãoLibraries.rs     manifesto
+
+DSL e tradução:
+  WolfStorm/WolfStormElements2D.rs       structs/Element
+  WolfStorm/WolfStormAttributes2D.rs     Core/Html/Style/Script
+  WolfStorm/WolfStormSpecialElements.rs  BodyApi/Fullscreen
+  WolfStorm/WolfStormTree2D.rs           Tree/TreeNode
+  WolfStorm/WolfStormTranslate2D.rs      árvore → .txt
+  Creator/DogRock/Presets/Vulkan/2D/     presets/emissores
+  WolfStorm/Examples/calculadora.rs      referência de app 2D
+  WolfStorm/Examples/menu_hamburguer.rs  referência responsiva
+
+Runtime:
+  Hamster/HamsterWindow.rs          Wayland + GPU-blit + loop + chrome
+  Hamster/HamsterPaths.rs           descoberta de layout
+  Hamster/HamsterParse.rs           parser do .txt
+  Hamster/HamsterTypes.rs           tipos/constantes
+  Hamster/HamsterLayout.rs          layout
+  Hamster/HamsterRender.rs          ordem/visibilidade/hit-test
+  Hamster/HamsterRaster.rs          raster CPU + fonte 5x7
+  Hamster/HamsterLayers.rs          camadas/modos
+  Hamster/HamsterBackendRuntime.rs  dlopen/ABI
+
+Backends:
+  Libraries/Backend/Turtle/TurtleBackend.rs   arquivos/Screen
+  Libraries/Backend/Hare/HareBackend.rs       Filebox/classes
+  Creator/BatGalaxy/ConexãoBatGalaxy.rs       gera eventos por Screen
+
+Shaders e 3D:
+  Creator/GLSL/src/*.rs             compilador Naga
+  Creator/GLSL/ConexãoGLSL.rs       catálogo e ensure_compiled
+  Creator/GLTF/src/lib.rs           importador glTF; API Rust + ABI C
+  Creator/UFBX/src/lib.rs           importador FBX (wolfstorm_fbx/ufbx)
+  Creator/Blender/src/lib.rs        bridge .blend → GLB via Blender headless
+  Libraries/data/models/*.gltf|glb  modelos de exemplo (cubo.gltf)
+  Libraries/data/models/*.fbx       modelo de exemplo (barbaro_animado.fbx)
+  Hamster/HamsterAssets.rs          carrega asset_file dos body3d
+  Hamster/HamsterCamera3D.rs        matemática/câmera (usada no 3D)
+  Hamster/HamsterGltf.rs            cena, câmera, controles, CPU preview
+  Hamster/HamsterVulkan3D.rs        pipeline 3D Vulkan (cor + depth)
+  Hamster/HamsterPresets3D.rs       presets 3D (não usados)
+  Hamster/HamsterPipeline.rs        planejamento de pipelines (não usado)
+  WolfStorm/Examples/cena3d.rs      exemplo com viewport glTF
+  WolfStorm/Examples/cena3d_fbx.rs  exemplo com viewport FBX
+  Hamster/PreviewCena.rs            PNG headless da UI 2D (`preview-cena`)
+
+Formato/documentação:
+  FrontEnd_Vulkan_formato.txt       especificação do .txt
+  README/01 - Arquitetura.txt       arquitetura atual
+  README/03 - Guia de Código (Humanos).txt  tutorial
+
+
+§ 4.00 : 🛠️ COMANDOS CONFIÁVEIS
+---------------------------------------------------------------------------
+Compilar a ferramenta de build:
+  rustc --edition=2021 -O Build.rs -o Build
+
+Build do modo 2D:
+  ./Build 2D
+  (interativo: ./Build e escolher 1; o build lista os .rs de
+   WolfStorm/Examples)
+
+Rodar o app gerado:
+  Output/2D/squirrel
+  (precisa de sessão Wayland e driver Vulkan)
+
+Checar o runtime:
+  cargo check --manifest-path Hamster/Cargo.toml --bin squirrel
+
+Testar:
+  cargo test --manifest-path Hamster/Cargo.toml
+  (146 testes, todos passam)
+  cargo test --manifest-path Creator/GLTF/Cargo.toml
+  (4 testes: cubo, textura, skin/animação e morph)
+  cargo test --manifest-path Creator/UFBX/Cargo.toml
+  (6 testes: malha, textura, skin, morph, transform e modelo completo)
+  cargo test --manifest-path Creator/Blender/Cargo.toml
+  (2 testes: cache e bridge com um Blender falso)
+
+Ver a UI sem abrir janela (grava PNG):
+  cargo run --manifest-path Hamster/Cargo.toml --bin preview-cena -- \
+      Libraries/data/models/cubo.gltf Output/preview-cena.png
+  (não desenha o 3D Vulkan; para isso rode Output/2D/squirrel)
+
+Testar a DSL isolada:
+  rustc --edition=2021 --test WolfStorm/Examples/calculadora.rs \
+      -o /tmp/opencode/wolf_test && /tmp/opencode/wolf_test
+
+Compilar shaders (via Build, opção 1):
+  o Build chama o crate Creator/GLSL e copia output/presets/*.spv.
+  Manual:
+    cargo run --manifest-path Creator/GLSL/Cargo.toml
+    cargo run --manifest-path Creator/GLSL/Cargo.toml -- \
+      shaders/3d/mesh3d.vert mesh3d.vert.spv
+
+Limpar artefatos:
+  rm -rf Output Hamster/target Creator/GLSL/target Creator/GLTF/target
+  (não faça isso sem confirmar com o usuário)
+
+
+§ 5.00 : 🔄 FLUXO DE DADOS EXATO
+---------------------------------------------------------------------------
+1. O app monta um `Element` raiz (normalmente Window) e chama
+   `Tree::montar(raiz)`.
+2. `Tree::montar` achata a hierarquia em `nodes` + `order` (pai antes dos
+   filhos) e preenche `by_id` (primeiro id vence).
+3. O exemplo chama
+   `wolfstorm_translate_2d::traduzir(&tree, "FrontEnd_Vulkan.txt", gerar)`.
+4. `traduzir` escreve, para cada nó:
+     [ELEMENT_i]
+     parent_index, parent_id, depth, child_count
+     + o texto devolvido por `gerar(&element)`.
+5. O exemplo também gera o `FrontEnd_Wayland.txt` (função local do exemplo).
+6. O Build compila o exemplo, executa e copia os .txt.
+7. O Build extrai a seção [EVENTS] do Wayland, gera `BatGalaxy.rs` e compila
+   `BatGalaxy.bin`.
+8. O runtime lê `FrontEnd_Vulkan.txt`, calcula layout a cada redraw,
+   rasteriza em RGBA e envia à swapchain.
+9. Clique: hit-test → controles gerados → hamburger/dock → ação do BatGalaxy
+   (somente "onclick") → handler em `process_batgalaxy_action`.
+
+
+§ 6.00 : 📄 FORMATO DO .TXT (CONTRATO)
+---------------------------------------------------------------------------
+Leitor: Hamster/HamsterParse.rs
+Escritor: WolfStormTranslate2D.rs + Creator/DogRock/Presets/Vulkan/2D
+
+Regras:
+  • linhas começando com # são comentário;
+  • seção [ELEMENT_n];
+  • chave=valor; espaços ao redor de = ignorados;
+  • chave repetida: primeira vence;
+  • chave desconhecida: ignorada;
+  • valor inválido vira warning e cai no padrão;
+  • parent_index deve apontar para elemento ANTERIOR;
+  • máximo 256 elementos, 64 filhos, 50 avisos.
+
+Chaves lidas (fonte: parse_element):
+  parent_index, tag, id, label, layer,
+  left, top, width, height, border_radius, font_size,
+  mobile_left/mobile_x, mobile_top/mobile_y, mobile_width, mobile_height,
+  flex_direction (row/row-reverse → linha; resto → coluna),
+  gap, padding, fg_rgba, bg_rgba, text_align,
+  parent_id, direction, side, trigger_id, target_sidebar, engine_action,
+  open, mobile_only,
+  onclick/on_pointer_button, onmousemove/on_pointer_motion,
+  onmouseenter/on_pointer_enter, onmouseleave/on_pointer_leave,
+  onkeydown/on_keyboard_key, onchange/on_change, onfocus/on_focus,
+  onblur/on_blur,
+  dock_region, dock_orientation, dock_target_area, dock_tab_group,
+  dock_tab_index, dock_active_tab, dock_floating, dock_float_x/y,
+  dock_closable, dock_collapsible, dock_collapsed, dock_auto_hide,
+  dock_split_ratio, dock_snap_enabled, dock_snap_distance,
+  dock_panel_title, dock_panel_icon, dock_workspace, dock_enabled,
+  dock_movable, dock_resizable, dock_accepts_panels,
+  dock_width, dock_height, dock_min_width, dock_max_width,
+  dock_min_height, dock_max_height, dock_rotation(_degrees),
+  asset_file, asset_format.
+
+Medidas:
+  vw = % largura da janela; vh = % altura; % = % do pai;
+  px = pixel da vista de projeto; cm = 96 dpi.
+  Sem unidade: eixo X (left/width/radius/gap/padding) usa vw;
+               eixo Y (top/height/font) usa vh.
+
+Importante: o parser aceita mais chaves do que o emissor genérico escreve.
+Se você adicionar um campo em StyleAttributes, ele NÃO chega ao runtime até
+ser emitido em Comum.rs/preset e lido em parse_element.
+
+
+§ 7.00 : 🧱 ELEMENTOS E CAMPOS SUPORTADOS PELO EMISSOR
+---------------------------------------------------------------------------
+Emissor base (Comum::escrever_base) escreve SOMENTE:
+  tag, id, label,
+  left, top, width, height, border_radius, font_size,
+  fg_rgba, bg_rgba, text_align,
+  flex_direction, layout_block, gap, padding.
+
+Presets especializados:
+  Button.rs, Slider.rs, DockPanel.rs, BodyApi.rs, Fullscreen.rs,
+  FullscreenApi.rs. Os demais elementos passam pelo emissor base.
+
+Tag emitida:
+  por padrão, o nome do tipo (button, text, sidebar...),
+  ou `core.html.r#type` quando preenchido.
+
+Mapeamento do parser (tag_from_name):
+  head/foot/body/sidebar/sidebarleft/sidebarright/dropdown/hamburger/
+  hamburgerleft/hamburgerright/dockarea/dockpanel/specialdock/timeline/
+  viewport/body3d/layer/message/text/label/tooltip/toast/button/link/input/
+  searchbox/textarea/editor/checkbox/radiobutton/toggle/slider/spinner/
+  select/selectoption/progress/knob/colorpicker/datepicker/fileinput/
+  scrollbar/menuitem.
+  Todo o resto → Tag::Div.
+
+Consequência: Window, DivBox, Table, etc. são tratados como bloco genérico.
+Não há diferença de render entre, por exemplo, `label`, `tooltip` e `text`:
+todos viram Tag::Text.
+
+
+§ 8.00 : 📐 LAYOUT — REGRAS QUE NÃO PODEM SER QUEBRADAS
+---------------------------------------------------------------------------
+• Regiões (Head, Foot, sidebars, docks) são calculadas primeiro e não se
+  sobrepõem; o Body recebe o restante.
+• `left`/`top` tiram o elemento do fluxo e posicionam absoluto no pai.
+• `%` nunca ultrapassa o pai; `vw`/`vh` acompanham a janela.
+• `px` e `cm` escalam junto com o tamanho da janela em relação à vista de
+  projeto (design_view_width/height).
+• Mobile: `layout_mode == Mobile` OU (Auto + responsive + w < 720).
+  Sidebar mobile abre por hamburger; largura máxima 82%.
+• Visibilidade exige w > 0 e h > 0 (causa das 2 falhas de teste).
+• Camadas 1..=150 só aparecem com active_3d; 151..=200 no modo 2D.
+• `HamsterRender::visibility()` é chamado repetidamente; não introduza
+  custo O(n²) pior sem medir.
+
+
+§ 9.00 : 🎚️ CONSTANTES E LIMITES
+---------------------------------------------------------------------------
+MAX_ELEMENTS 256          MAX_CHILDREN 64
+MAX_TEXT 256              MAX_ID 128
+MAX_MENU_ITEMS 64         MAX_MODULES 8
+MAX_ACTION 32             MAX_WARNINGS 50
+Camadas 1..=210           2D 151..=200
+Breakpoint mobile 720     Atlas de fonte 512x512
+ASCII 32..=126            PX_PER_CM = 96 / 2.54
+JSON/format: chave=valor; medidas com sufixo vw/vh/%/px/cm.
+
+
+§ 10.00 : 🔧 MAPA "SE MUDAR X, ATUALIZE Y"
+---------------------------------------------------------------------------
+Adicionar campo visual a um elemento:
+  WolfStormAttributes2D.rs → DogRock/Comum.rs (ou preset) →
+  HamsterParse.rs → HamsterTypes.rs → HamsterLayout/Render/Raster → teste.
+
+Adicionar tipo de elemento:
+  WolfStormElements2D.rs (struct + enum Element) → Tree::separar/core →
+  DogRock/mod.rs (tag_base + match) → preset opcional →
+  HamsterParse::tag_from_name → HamsterTypes::Tag → render/layout.
+
+Adicionar preset de backend:
+  Creator/DogRock/Presets/Vulkan/2D/<Nome>.rs →
+  mod.rs (mod + despacho no `gerar`).
+
+Mudar o formato .txt:
+  WolfStormTranslate2D.rs (escrita) + HamsterParse.rs (leitura) +
+  FrontEnd_Vulkan_formato.txt + testes de ambos.
+
+Mudar eventos:
+  exemplo (FrontEnd_Wayland) → Build (extrair_eventos_wayland) →
+  ConexãoBatGalaxy.rs → HamsterWindow (consulta e handler).
+
+Mudar layout/medidas:
+  HamsterLayout.rs + FrontEnd_Vulkan_formato.txt + testes de layout.
+
+Mudar camadas/modos:
+  HamsterLayers.rs + WolfStormLayers.rs + Build mode.conf +
+  (hoje) HamsterWindow::run (hardcoded TwoD).
+
+Mudar backends/ABI:
+  Backend .rs + HamsterBackendRuntime.rs + Build preparar_backends_2d +
+  versão de ABI nos dois lados.
+
+Mudar build:
+  Build.rs + README/01 + README/03 + este arquivo.
+
+Adicionar shader:
+  Creator/GLSL/shaders/... + ConexãoGLSL.rs (catálogo SHADERS) +
+  Build.rs (cópia) + HamsterPaths (caminho) + runtime (se for usar).
+
+
+§ 11.00 : ⚠️ ARMADILHAS CONHECIDAS (EVITE)
+---------------------------------------------------------------------------
+1. NÃO afirme que TODA a UI é Vulkan. O Vulkan copia o RGBA da UI 2D
+   para a swapchain; a geometria 3D usa um pipeline Vulkan offscreen
+   próprio (HamsterVulkan3D) e é composta nesse RGBA.
+2. NÃO afirme que existe parser WolfStorm. A "DSL" é API Rust.
+3. NÃO use `append_camera_projected` como caminho principal do 3D: ele é
+   o preview CPU (pintor). O runtime usa HamsterVulkan3D, com depth,
+   textura, skinning, animação e morph targets calculados na CPU.
+4. NÃO presuma que todos os campos de StyleAttributes são emitidos. Só os
+   listados na §7 chegam ao .txt pelo emissor base.
+5. NÃO use acentos/emojis em labels esperando renderização. O raster 5x7
+   descarta qualquer caractere sem glifo; o bitmap cobre ASCII simples.
+   (Os controles internos usam emojis, mas caem no fallback.)
+6. NÃO altere `BatGalaxy.rs` gerado em Output; ele é sobrescrito pelo Build.
+7. NÃO presuma que `mode.conf` é lido. O runtime fixa 2D.
+8. NÃO presuma Screen 1. Só `paths.vulkan` (Screen 0) é carregado.
+9. NÃO presuma teclado. Não há `wl_keyboard` no runtime.
+10. NÃO presuma que `onclick` genérico funciona. Só existe o handler
+    `calculadora.clique(...)`; qualquer outra ação gera warning.
+11. NÃO rode build em debug para medir desempenho. O Build usa
+    `cargo build --release`, mas o raster continua CPU.
+12. NÃO mova arquivos `Conexão*.rs`: são incluídos por `#[path]` no Build.rs
+    e nos manifestos.
+13. NÃO crie um Cargo workspace sem verificar: Hamster é uma crate isolada;
+    GLSL e GLTF são crates separadas; Build.rs não é crate Cargo.
+14. NÃO apague `work/`, `Output/2DA`, headers `.h` ou `Nova pasta` sem
+    confirmar com o usuário: são legado, mas podem conter referência.
+15. NÃO confie em `DefaultSizes.max_layers = 16`; o runtime usa 210
+    (HamsterLayers). É uma inconsistência antiga.
+16. NÃO quebre o contrato do asset: `asset_file` é relativo à raiz do
+    programa (o Build copia Libraries/data/models), e o formato vazio é
+    deduzido pela extensão. glTF/GLB, FBX e .blend são aceitos; o backend
+    é escolhido em HamsterAssets.
+17. NÃO mova `Hamster/PreviewCena.rs` sem ajustar `[[bin]] preview-cena`:
+    ele grava a UI 2D em PNG sem abrir janela e valida o carregamento da
+    cena, mas não executa o pipeline 3D Vulkan.
+18. NÃO altere `Build.rs` sem atualizar a documentação e testar
+    `./Build 2D` de verdade.
+19. NÃO assuma que `Output/2DA` é o nome oficial; o código escreve `2D`.
+
+
+§ 12.00 : ✅ CHECKLIST ANTES DE ENTREGAR MUDANÇA
+---------------------------------------------------------------------------
+[ ] `cargo check --manifest-path Hamster/Cargo.toml --bin squirrel`
+[ ] `cargo test --manifest-path Hamster/Cargo.toml` (146)
+[ ] `cargo test --manifest-path Creator/GLTF/Cargo.toml` (4)
+[ ] `cargo test --manifest-path Creator/UFBX/Cargo.toml` (6)
+[ ] `cargo test --manifest-path Creator/Blender/Cargo.toml` (2)
+[ ] `rustc --edition=2021 -O Build.rs -o Build` compila
+[ ] `./Build 2D` gera Output/2D completa (se a mudança toca o build)
+[ ] o .txt gerado continua compatível com HamsterParse
+[ ] documentação atualizada (README/01, README/02, README/03)
+[ ] nenhum artefato gerado foi editado à mão
+[ ] IDs de exemplo continuam únicos
+[ ] nenhuma promessa de recurso que não existe
+
+
+§ 13.00 : 🧪 TESTES — O QUE COBREM
+---------------------------------------------------------------------------
+Hamster (146, todos passam):
+  types, parse, layout, render (ordem/visibilidade/hit-test), layers,
+  paths, assets (carga glTF e FBX, textura, skin/animação e morph), gltf
+  (câmera/pintor), png, camera3d, presets3d, pipeline, clock, backend.
+
+glTF (4, passam):
+  cubo de exemplo (primitivas, índices, bounds), textura de cor base,
+  skin + animação (coluna) e morph targets (pesos animados).
+
+FBX (6, passam):
+  malha estática (Suzanne), textura embutida, skin + animação
+  (Kenney), morph targets (shape weight anim), animação de transformação
+  e um modelo completo (bárbaro: textura + skin + morph + animação).
+
+Blender (2, passam):
+  invalidação do cache GLB quando o .blend muda e o bridge completo usando
+  um "Blender" falso que copia um glTF autocontido.
+
+DSL (5):
+  tradução da árvore, ordem de percurso, medidas e cores do DogRock.
+
+Não cobertos: Wayland, Vulkan, swapchain, interação real, render final,
+eventos, build.rs, backends em runtime e deformação na GPU.
+
+
+§ 14.00 : 🧭 CONVENÇÕES DE EDIÇÃO
+---------------------------------------------------------------------------
+• Mantenha nomes e comentários em português, como o resto do projeto.
+• Arquivos usam PascalCase (HamsterWindow.rs) e são incluídos por #[path].
+• Não renomeie funções públicas sem atualizar Build.rs/manifestos.
+• Preserve a Regra R2: erros recuperáveis viram warning; não use panic,
+  unwrap ou exit no caminho de UI.
+• Não aumente limites silenciosamente; MAX_ELEMENTS=256 é contrato do
+  parser.
+• Prefira mudanças pequenas e testáveis; cada módulo tem testes no fim do
+  arquivo.
+• Ao criar função nova de build, isole a etapa e registre no build.log.
+• Ao criar elemento novo, siga o padrão de `Button` (struct + Default +
+  Core + children) e o despacho de `DogRock/mod.rs`.
+• Medidas sempre com unidade explícita nos exemplos (vw/vh) para evitar
+  ambiguidade.
+
+
+§ 15.00 : 🚦 O QUE AINDA NÃO DEVE SER "CONSERTADO" SEM PEDIDO
+---------------------------------------------------------------------------
+Estas áreas são grandes e podem ser trabalho em andamento do usuário:
+  • 3D: glTF/FBX/.blend, GPU, textura, skin, animação e morph já
+    funcionam; mipmaps, sombras e PBR completa continuam em aberto;
+  • fontes TTF e atlas na GPU;
+  • migração de render CPU para pipeline Vulkan;
+  • Screen 1 e navegação SPA;
+  • modo 1D/9L/3D/3DMAX no Build;
+  • DataRabbit/Hare/Filebox.
+
+Se a tarefa pedir uma dessas áreas, comece lendo o módulo correspondente e
+proponha o menor passo integrado + teste, em vez de reescrever tudo.
+
+
+§ 16.00 : 📎 REFERÊNCIAS CRUZADAS
+---------------------------------------------------------------------------
+Arquitetura detalhada:  README/01 - Arquitetura.txt
+Tutorial humano:        README/03 - Guia de Código (Humanos).txt
+Inventário de pastas:   README/estrutura.txt
+Formato do .txt:        FrontEnd_Vulkan_formato.txt
+Histórico:              README/historico/

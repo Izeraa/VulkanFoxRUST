@@ -1,0 +1,13 @@
+🐶🎸 DogRock  🦇🌌 BatGalaxy
+Creator	Criador
+Maker	Fabricante, criador
+Constructor	Construtor
+Generator	Gerador de código, arquivos ou conteúdo
+Assembler	Montador de componentes
+Composer	Compositor, organizador de elementos
+Designer	Projetista, criador de designs
+Architect	Arquiteto, responsável pela estrutura
+Craftsman	Artesão
+Forge	Forja; criação ou transformação
+Factory	Fábrica; sistema que produz algo
+Engine	Motor ou mecanismo que executa e produz algo

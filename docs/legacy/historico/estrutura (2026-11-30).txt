@@ -1,0 +1,177 @@
+ESTRUTURA DO PROJETO
+====================
+Gerada a partir do "ls -R" enviado. Para ficar legível, foram omitidos:
+  - target/ (arquivos gerados pelo cargo, em GLSL e GLTF)
+  - UFBX/data, UFBX/test e UFBX/misc (centenas de arquivos de teste da biblioteca ufbx)
+Pastas marcadas com (vazia) existem, mas não têm arquivos.
+
+./
+├── Arquivo de texto.txt
+├── Build
+├── Build.rs
+├── README/
+│   └── estrutura.txt
+├── VulkanFox_ Ecossistema Linux em Ação.png
+│
+├── Creator/
+│   ├── Arquivo de texto.txt
+│   │
+│   ├── BatGalaxy/
+│   │   ├── ConexãoBatGalaxy.rs
+│   │   └── Presets/
+│   │       ├── Generators/
+│   │       │   ├── Resources/                (vazia)
+│   │       │   └── TXT/                      (vazia)
+│   │       ├── OpenGL/
+│   │       │   ├── 2D/                       (vazia)
+│   │       │   └── 3D/                       (vazia)
+│   │       ├── Vulkan/
+│   │       │   ├── 2D/                       (vazia)
+│   │       │   └── 3D/                       (vazia)
+│   │       └── Wayland/
+│   │           ├── Input/                    (vazia)
+│   │           ├── Surface/                  (vazia)
+│   │           └── Window/                   (vazia)
+│   │
+│   ├── Blender/
+│   │   ├── ConexãoBlender.rs
+│   │   ├── CMakeLists.txt
+│   │   ├── CMakePresets.json
+│   │   ├── Taskfile.yml
+│   │   ├── LICENSE
+│   │   ├── README.md
+│   │   ├── cmake/
+│   │   │   ├── CMakeLists.txt
+│   │   │   └── project_options/              (vazia)
+│   │   ├── include/
+│   │   │   ├── cblend.hpp
+│   │   │   ├── cblend_format.hpp
+│   │   │   ├── cblend_query.hpp
+│   │   │   ├── cblend_reflection.hpp
+│   │   │   ├── cblend_stream.hpp
+│   │   │   └── cblend_types.hpp
+│   │   ├── natvis/
+│   │   │   └── tl.natvis
+│   │   ├── source/
+│   │   │   ├── cblend.cpp
+│   │   │   ├── cblend_format.cpp
+│   │   │   ├── cblend_query.cpp
+│   │   │   ├── cblend_reflection.cpp
+│   │   │   └── cblend_stream.cpp
+│   │   ├── tests/
+│   │   │   ├── default.blend
+│   │   │   └── read.cpp
+│   │   └── third_party/
+│   │       ├── CMakeLists.txt
+│   │       ├── Catch2/                       (vazia)
+│   │       ├── expected/                     (vazia)
+│   │       ├── optional/                     (vazia)
+│   │       └── range-v3/                     (vazia)
+│   │
+│   ├── DogRock/
+│   │   ├── ConexãoDogRock.rs
+│   │   └── Presets/
+│   │       ├── Generators/
+│   │       │   ├── Resources/                (vazia)
+│   │       │   └── TXT/                      (vazia)
+│   │       ├── OpenGL/
+│   │       │   ├── 2D/                       (vazia)
+│   │       │   └── 3D/                       (vazia)
+│   │       ├── Vulkan/
+│   │       │   ├── 2D/                       (vazia)
+│   │       │   └── 3D/                       (vazia)
+│   │       └── Wayland/
+│   │           ├── Input/                    (vazia)
+│   │           ├── Surface/                  (vazia)
+│   │           └── Window/                   (vazia)
+│   │
+│   ├── GLSL/                                 (projeto Cargo: wolfstorm_glsl)
+│   │   ├── ConexãoGLSL.rs
+│   │   ├── Cargo.toml
+│   │   ├── Cargo.lock
+│   │   ├── mesh3d.vert.spv
+│   │   ├── unlit.frag.spv
+│   │   ├── src/
+│   │   │   ├── lib.rs
+│   │   │   ├── main.rs
+│   │   │   ├── compiler.rs
+│   │   │   ├── emitter.rs
+│   │   │   ├── validator.rs
+│   │   │   └── presets/
+│   │   │       └── mod.rs
+│   │   ├── shaders/
+│   │   │   ├── 3d/
+│   │   │   │   ├── mesh3d.vert
+│   │   │   │   └── unlit.frag
+│   │   │   ├── base/
+│   │   │   │   ├── button.vert.glsl
+│   │   │   │   └── vertex.glsl
+│   │   │   ├── effects/                      (vazia)
+│   │   │   └── presets/
+│   │   │       ├── button.frag.glsl
+│   │   │       ├── button.vert.glsl
+│   │   │       ├── image.frag.glsl
+│   │   │       └── text.frag.glsl
+│   │   ├── output/
+│   │   │   ├── base/                         (vazia)
+│   │   │   └── presets/
+│   │   │       ├── button.frag.spv
+│   │   │       ├── button.vert.spv
+│   │   │       ├── image.frag.spv
+│   │   │       ├── image.vert.spv
+│   │   │       ├── text.frag.spv
+│   │   │       └── text.vert.spv
+│   │   ├── presets/                          (vazia)
+│   │   ├── tests/                            (vazia)
+│   │   └── target/                           (omitido: gerado pelo cargo)
+│   │
+│   ├── GLTF/                                 (projeto Cargo: wolfstorm_gltf)
+│   │   ├── ConexãoGLTF.rs
+│   │   ├── Cargo.toml
+│   │   ├── Cargo.lock
+│   │   ├── README.md
+│   │   ├── src/
+│   │   │   └── lib.rs
+│   │   └── target/                           (omitido: gerado pelo cargo)
+│   │
+│   └── UFBX/                                 (biblioteca ufbx)
+│       ├── ConexãoUFBX.rs
+│       ├── ufbx.c
+│       ├── ufbx.h
+│       ├── LICENSE
+│       ├── README.md
+│       ├── bindgen/
+│       │   ├── parsette.py
+│       │   ├── ufbx_ir.py
+│       │   └── ufbx_parser.py
+│       ├── examples/
+│       │   ├── picort/                       (picort.cpp, picort.h, picort_bvh.cpp, picort_gui.cpp, picort_opts.cpp, picort_png.cpp)
+│       │   └── viewer/                       (viewer.c, external.c, README.md, external/, shaders/)
+│       ├── extra/                            (ufbx_libc.c/.h, ufbx_math.c/.h, ufbx_os.h, ufbx_stl.h)
+│       ├── data/                             (omitido: modelos .fbx/.obj de teste)
+│       ├── misc/                             (omitido: scripts e casos de teste)
+│       └── test/                             (omitido: testes)
+│
+├── FoxHat/
+│   ├── ConexãoFoxHat.rs
+│   └── DSL_FoxHat_logo.png
+│
+├── Hamster/
+│   ├── ConexãoHamster.rs
+│   └── hamster_logo.png
+│
+└── WolfStorm/
+    ├── ConexãoWolfStorm.rs
+    ├── DSL_WolfStorm_Logo.png
+    ├── WolfStormAttributes2D.rs
+    ├── WolfStormElements2D.rs
+    └── WolfStormLayers.rs
+
+
+PADRÕES QUE APARECEM NA ESTRUTURA
+---------------------------------
+- Cada módulo tem um arquivo "Conexão<Nome>.rs": BatGalaxy, Blender, DogRock, GLSL,
+  GLTF, UFBX, FoxHat, Hamster e WolfStorm.
+- GLSL e GLTF já são projetos Cargo; o WolfStorm ainda é só uma pasta de .rs isolados.
+- DogRock e BatGalaxy têm a mesma organização de Presets: por backend (OpenGL, Vulkan,
+  Wayland) e, dentro de OpenGL e Vulkan, por 2D e 3D. Todas essas pastas ainda estão vazias.
