@@ -40,14 +40,15 @@ Rules:
 ## Running
 
     ./Build              interactive menu
-    ./Build 2D           (also: 1) build the 2D output
-    ./Build 6            (also: ALL) build everything
-    ./Build 13           (also: CARGO) cargo build via Hamster, GLSL, GLTF
-    ./Build 14           (also: BAIXAR) download UFBX, Blender, Blender MCP
-    ./Build 17           (also: PING) ping all connections
+    ./Build 2DMAX        (also: 1) placeholder, not implemented yet
+    ./Build 2D           (also: 2) build the 2D output
+    ./Build 7            (also: ALL) build everything
+    ./Build 14           (also: CARGO) cargo build via Hamster, GLSL, GLTF
+    ./Build 15           (also: BAIXAR) download UFBX, Blender, Blender MCP
+    ./Build 18           (also: PING) ping all connections
 
-Accepted arguments: `2D|1`, `1D|2`, `9L|3`, `3D|4`, `3DMAX|5`,
-`6|ALL`, `13|CARGO`, `14|BAIXAR`, `17|PING`. Anything else prints the usage line.
+Accepted arguments: `2DMAX|1`, `2D|2`, `1D|3`, `9L|4`, `3D|5`,
+`3DMAX|6`, `7|ALL`, `14|CARGO`, `15|BAIXAR`, `18|PING`. Anything else prints the usage line.
 Build.rs must find the project root: it walks up from the current
 directory (then from the executable) until it finds a folder that
 has both `Build.rs` and `WolfStorm/`.
@@ -56,24 +57,25 @@ has both `Build.rs` and `WolfStorm/`.
 
 | Option | Action | State |
 |---|---|---|
-| 1 | 2D — choose the initial `.rs` DSL file from prebuild/, build Output/2D | implemented for WolfStorm; FoxHat is recognized but has no generator yet |
-| 2 | 1D MiniApp | stub: warns "no generator", produces nothing |
-| 3 | 9L LightApps | stub |
-| 4 | 3D games | stub |
-| 5 | 3DMAX | stub |
-| 6 | Build all (runs 1–5) | works, but only 2D produces output |
-| 7 | Run the Hamster runtime | TODO |
-| 8 | Run a mode | TODO |
-| 9 | Clean Output/ | TODO |
-| 10 | List outputs | TODO |
-| 11 | WolfStormGLSL presets | TODO (GLSL runs inside option 1) |
-| 12 | New Screen in a mode | TODO |
-| 13 | Compile everything: `cargo build` on the Hamster, GLSL and GLTF connections | **implemented** |
-| 14 | Download UFBX, Blender and Blender MCP | **implemented** |
-| 16 | WolfStorm: choose a `.rs` DSL file from prebuild/ and generate the two `.txt` into Output/.stage/<name>/ | implemented |
-| 17 | Ping all connections | implemented |
+| 1 | 2DMAX | placeholder: documented future Rust/binary output, not implemented |
+| 2 | 2D — choose the initial `.rs` DSL file from prebuild/, build Output/2D | implemented for WolfStorm |
+| 3 | 1D MiniApp | stub |
+| 4 | 9L LightApps | stub |
+| 5 | 3D games | stub |
+| 6 | 3DMAX | stub |
+| 7 | Build all | works, but only 2D produces real output |
+| 8 | Run the Hamster runtime | TODO |
+| 9 | Run a mode | TODO |
+| 10 | Clean Output/ | TODO |
+| 11 | List outputs | TODO |
+| 12 | WolfStormGLSL presets | TODO |
+| 13 | New Screen in a mode | TODO |
+| 14 | Compile everything with Cargo | implemented |
+| 15 | Download UFBX, Blender and Blender MCP | implemented |
+| 17 | WolfStorm: choose a `.rs` DSL file and generate the two `.txt` | implemented |
+| 18 | Ping all connections | implemented |
 
-## What option 13 (Compile everything) does
+## What option 14 (Compile everything) does
 
 Build.rs calls one function in each of the three connections:
 `conexao_hamster::cargo_build_release(root)`,
@@ -88,7 +90,7 @@ Cargo error output. A failure is logged (details in build.log) and
 the next one still runs; the last line reports how many succeeded.
 It does not copy anything to Output/ (that is option 1).
 
-## What option 14 (download) does
+## What option 15 (download) does
 
 Build.rs asks each connection to create its folder and download its
 project (`baixar(root)`, shared code in `Libraries/BaixarRepositorio.rs`):
@@ -107,7 +109,7 @@ The Blender source is large, so Build asks `[s/N]` before it
 downloads. The addresses and folders are the constants `DESTINO` and
 `REPOSITORIOS` at the top of each connection.
 
-## What option 1 (2D) does, in order
+## What option 2 (2D) does, in order
 
 1. Lists only `prebuild/*.rs`; you pick the program's initial source
    file. That `.rs` file already contains DSL text and is read as text,
@@ -116,9 +118,10 @@ downloads. The addresses and folders are the constants `DESTINO` and
 2. The Build chooses the DSL: the FoxHat connection recognizes
    `layer N { Time (...) }`; today it only warns, because only
    WolfStorm generates output.
-3. WolfStorm reads the syntax into a tree (`WolfStormTree2D.rs`) and
-   DogRock translates it into `FrontEnd_Vulkan.txt` and
-   `FrontEnd_Wayland.txt` (`Output/.stage/calculadora/`). A syntax
+3. WolfStorm reads the syntax into neutral nodes
+   (`WolfStormParser2D.rs`) and DogRock translates them into
+   `FrontEnd_Vulkan.txt` and `FrontEnd_Wayland.txt`, including
+   `adaptation=...` presets for elements that need adaptation. A syntax
    error stops this step with the line number; unknown elements,
    fields and bad values are warnings.
 4. `cargo build --release --manifest-path Hamster/Cargo.toml --bin
