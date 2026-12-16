@@ -92,8 +92,22 @@ O DogRock emite isso no frontend como `adaptation=...` e `adaptation_priority=..
 ## Hamster usando a adaptação
 
 O Hamster lê `adaptation=...` e `adaptation_priority=...` do frontend. No modo mobile, `LeftAdaptation`/`RightAdaptation` viram painel lateral que abre e fecha, `LeftSideAdaptation`/`RightSideAdaptation` viram mini sidebar, `StackAdaptation` empilha filhos, `OverflowAdaptation` tira o excesso do fluxo, `BalloonAdaptation` flutua em camada de overlay e pode crescer, `SafeAreaAdaptation` respeita uma margem segura, `KeyboardAdaptation` sobe o elemento focado e `CollapseAdaptation` respeita o estado recolhido. Toque em elemento `Balloon`, `Hover` ou dropdown adaptado abre e fecha.
+
 ## Modo celular em retrato
 
 Quando a altura é maior que a largura, o Hamster entra em modo celular. O elemento que tem propriedade de adaptação se adapta nesse lugar: texto encolhe para caber na largura real, filhos da mini sidebar ficam dentro dela e o conteúdo principal começa depois da mini sidebar em vez de ficar embaixo dela.
 
 Ver também: `PhoneComputerMode.md`, com os botões 📱/💻 e a regra altura maior que largura.
+
+## Requisito de entrada por teclado
+
+`requires-keyboard` é uma capacidade de entrada planejada, não uma propriedade visual de adaptação. Ela declara que o elemento precisa aceitar entrada por teclado; o runtime consulta as capacidades reais do ambiente e pode solicitar um teclado virtual quando não houver teclado físico e a plataforma oferecer esse recurso.
+
+Ela não classifica o ambiente como Android, Linux, celular ou PC. Um celular pode ter teclado físico conectado, e um desktop pode não ter teclado disponível. A engine deve verificar capacidades reais, não presumir pelo nome do dispositivo.
+
+A propriedade é distinta de `KeyboardAdaptation`:
+
+- `requires-keyboard`: declara a necessidade de entrada por teclado.
+- `KeyboardAdaptation`: adapta o layout quando o teclado virtual está visível.
+
+A sintaxe planejada é `core.inputatt { .requires_keyboard = true }`. O grupo, o parser, a tradução e o runtime ainda não estão implementados. Ver [InputCapabilities.md](../planned/InputCapabilities.md) para o contrato completo e a lista de implementação.
