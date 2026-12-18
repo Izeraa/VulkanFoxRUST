@@ -24,7 +24,7 @@
 #[path = "Script3DTree3D.rs"]
 pub mod tree;
 
-pub use tree::{Argument, Command, Layer, Scene, TimeBlock};
+pub use tree::{Argument, Command, EventBlock, Layer, Scene, TimeBlock};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Parsed {
@@ -290,12 +290,23 @@ impl Parser {
         self.expect_symbol('{')?;
 
         let mut times = Vec::new();
+        let mut events = Vec::new();
         loop {
             if self.accept_symbol('}') {
                 break;
             }
             if self.peek().is_none() {
                 return Err(self.error("unterminated layer block"));
+            }
+            // Evento do personagem: alice.on("collide") { ... }
+            let is_time = matches!(
+                self.peek().map(|token| &token.kind),
+                Some(TokenKind::Ident(name)) if name == "Time"
+            );
+            if !is_time {
+                events.push(self.parse_event()?);
+                while self.accept_symbol(';') {}
+                continue;
             }
             let time = self.parse_time()?;
             if let Some(previous) = times.last() {
@@ -310,7 +321,7 @@ impl Parser {
             times.push(time);
             while self.accept_symbol(';') {}
         }
-        Ok(Layer { number, times })
+        Ok(Layer { number, times, events })
     }
 
     fn parse_time(&mut self) -> Result<TimeBlock, String> {
@@ -344,6 +355,31 @@ impl Parser {
             while self.accept_symbol(';') {}
         }
         Ok(TimeBlock { at_seconds, commands })
+    }
+
+    fn parse_event(&mut self) -> Result<EventBlock, String> {
+        let subject = self.expect_ident("subject name")?;
+        self.expect_symbol('.')?;
+        self.expect_keyword("on")?;
+        self.expect_symbol('(')?;
+        let event = match self.next() {
+            Some(Token { kind: TokenKind::Text(text), .. }) => text,
+            _ => return Err(self.error("expected event name in text, e.g. \"collide\"")),
+        };
+        self.expect_symbol(')')?;
+        self.expect_symbol('{')?;
+        let mut commands = Vec::new();
+        loop {
+            if self.accept_symbol('}') {
+                break;
+            }
+            if self.peek().is_none() {
+                return Err(self.error("unterminated event block"));
+            }
+            commands.push(self.parse_command()?);
+            while self.accept_symbol(';') {}
+        }
+        Ok(EventBlock { subject, event, commands })
     }
 
     fn parse_command(&mut self) -> Result<Command, String> {

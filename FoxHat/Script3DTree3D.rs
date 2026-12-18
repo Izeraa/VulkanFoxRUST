@@ -14,6 +14,16 @@ pub struct Scene {
 pub struct Layer {
     pub number: u32,
     pub times: Vec<TimeBlock>,
+    /// Eventos declarados do personagem: `alice.on("collide") { ... }`.
+    pub events: Vec<EventBlock>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventBlock {
+    pub subject: String,
+    /// `collide`, `animation_end`, `arrive`, `zone_enter`, `zone_exit`...
+    pub event: String,
+    pub commands: Vec<Command>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -46,6 +56,12 @@ impl Scene {
             .iter()
             .flat_map(|layer| &layer.times)
             .map(|time| time.commands.len())
-            .sum()
+            .sum::<usize>()
+            + self
+                .layers
+                .iter()
+                .flat_map(|layer| &layer.events)
+                .map(|event| event.commands.len())
+                .sum::<usize>()
     }
 }

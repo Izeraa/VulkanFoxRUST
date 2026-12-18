@@ -13,6 +13,12 @@ layer 5 {
   Time (00:08) {
       alice.animation("jump")
   }
+  alice.on("collide") {
+      alice.animation("fall")
+  }
+  alice.on("animation_end") {
+      alice.animation("idle")
+  }
 }
 
 layer 6 {

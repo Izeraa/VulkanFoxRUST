@@ -64,6 +64,26 @@ pub fn generate_phase_rs(translated: &TranslatedScene) -> String {
          }\n\n\
          pub const EVENTS: &[PhaseEvent] = &[\n",
     );
+    // Evento declarado no FoxHat manda: alice.on("collide") { ... }
+    for event in &translated.events {
+        let action = event
+            .commands
+            .first()
+            .map(|command| {
+                if command.arguments.is_empty() {
+                    command.name.clone()
+                } else {
+                    format!("{}({})", command.name, command.arguments.join(", "))
+                }
+            })
+            .unwrap_or_default();
+        out.push_str(&format!(
+            "    PhaseEvent {{ subject: \"{}\", event: \"{}\", action: \"{}\" }},\n",
+            escape(&event.subject),
+            escape(&event.event),
+            escape(&action)
+        ));
+    }
     for subject in &subjects {
         for (event, action) in [
             ("animation_end", "idle"),
@@ -72,6 +92,9 @@ pub fn generate_phase_rs(translated: &TranslatedScene) -> String {
             ("zone_enter", "look"),
             ("zone_exit", "idle"),
         ] {
+            if translated.events.iter().any(|e| &e.subject == subject && e.event == event) {
+                continue;
+            }
             out.push_str(&format!(
                 "    PhaseEvent {{ subject: \"{}\", event: \"{}\", action: \"{}\" }},\n",
                 escape(subject), event, action

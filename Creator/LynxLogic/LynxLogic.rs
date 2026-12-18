@@ -21,9 +21,18 @@ pub struct TranslatedCommand {
     pub known: bool,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct TranslatedEvent {
+    pub layer: u32,
+    pub subject: String,
+    pub event: String,
+    pub commands: Vec<TranslatedCommand>,
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TranslatedScene {
     pub commands: Vec<TranslatedCommand>,
+    pub events: Vec<TranslatedEvent>,
     pub warnings: Vec<String>,
 }
 
@@ -59,6 +68,29 @@ pub fn translate(scene: &Scene) -> TranslatedScene {
                     known,
                 });
             }
+        }
+    }
+    for layer in &scene.layers {
+        for event in &layer.events {
+            let commands = event
+                .commands
+                .iter()
+                .map(|command| TranslatedCommand {
+                    layer: layer.number,
+                    at_seconds: 0.0,
+                    subject: command.subject.clone(),
+                    name: command.name.clone(),
+                    arguments: command.arguments.iter().map(argument_text).collect(),
+                    unit: command.unit.clone(),
+                    known: command_spec(&command.name).is_some(),
+                })
+                .collect();
+            translated.events.push(TranslatedEvent {
+                layer: layer.number,
+                subject: event.subject.clone(),
+                event: event.event.clone(),
+                commands,
+            });
         }
     }
     translated
