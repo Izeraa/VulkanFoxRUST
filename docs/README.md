@@ -65,7 +65,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
       GLTF/             glTF/GLB importer crate
       LynxLogic/        planned FoxHat translator
       SpiderWeb/        planned FoxHat scenario generator
-      LeopardSkate/     planned FoxHat backend
+      LeopardSkate/     FoxHat specification library and backend
       EeagleHeart/      notes and 3D API sketch
       UFBX/, Blender/   external project connections
     Libraries/          backends, fonts, data and shared libraries

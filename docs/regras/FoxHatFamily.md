@@ -10,7 +10,8 @@ Família WolfStorm (2D)
 
 Família FoxHat (3D e lógica)
   FoxHat -> LynxLogic -> SpiderWeb -> artefatos da fase -> Hamster
-                         LeopardSkate = backend da FoxHat
+                         LeopardSkate = biblioteca de especificações
+                                        e backend da FoxHat
 ```
 
 ## Peças da família
@@ -54,7 +55,7 @@ Papel: percorrer a árvore que o parser da FoxHat montar e chamar o SpiderWeb po
 
 É o equivalente, na família FoxHat, ao papel de tradução que o DogRock faz na família WolfStorm, mas voltado para cenário e lógica, não para frontend 2D.
 
-Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/LynxLogic/` e presets vazios. O tradutor em si ainda não existe e o Build ainda não registra o LynxLogic.
+Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/LynxLogic/` e presets vazios, registrado no Build (telefone e ping). O tradutor em si ainda não existe.
 
 ### SpiderWeb
 
@@ -66,15 +67,17 @@ A ideia do nome é a teia: o cenário é organizado como uma teia de aranha, com
 
 SpiderWeb **não é exatamente o backend**. Ele monta o cenário e gera os artefatos da fase.
 
-Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/SpiderWeb/` e presets vazios. O gerador em si ainda não existe e o Build ainda não registra o SpiderWeb.
+Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/SpiderWeb/` e presets vazios, registrado no Build (telefone e ping). O gerador em si ainda não existe.
 
 ### LeopardSkate
 
-O backend da FoxHat.
+A biblioteca de especificações e o backend da FoxHat (decisão de 2026-12-18).
 
-Papel planejado: ser a parte rápida e elegante que executa o backend da FoxHat, fazendo as manobras por baixo da DSL.
+O FoxHat tem 3 funções: linguagem lógica, linguagem 3D e compatível com Rust para quem quer escrever Rust diretamente. Os blocos de tradução são `script { }` (JS básico traduzido literalmente para Rust), `script3D { }` (cena 3D) e `rustscript { }` (Rust direto). O LeopardSkate é a biblioteca que ajuda a tradução e as 3 lógicas: ela sabe o que elas significam — catálogo de comandos, API do subject que os três blocos chamam do mesmo jeito, tipos, unidades e eventos. O LynxLogic traduz apontando para essa biblioteca, e o HareBackend, que trabalha direto com o FoxHat, consome as mesmas especificações.
 
-Estado: **plano**. A pasta `Creator/LeopardSkate/` existe, com README e conexão, mas ainda está vazia de implementação.
+Papel: ser a parte rápida e elegante que executa o backend da FoxHat, fazendo as manobras por baixo da DSL.
+
+Estado: **plano documentado**. A pasta `Creator/LeopardSkate/` tem README e conexão, registrada no Build (telefone e ping); a implementação da biblioteca ainda não existe.
 
 ## Pipeline planejado
 
@@ -88,7 +91,7 @@ arquivo do autor (.rs com DSL FoxHat)
             -> Hamster carrega e executa
 ```
 
-O LeopardSkate entra como backend dessa família, em vez de deixar tudo nas costas do SpiderWeb.
+O LeopardSkate entra como biblioteca de especificações e backend dessa família, em vez de deixar tudo nas costas do SpiderWeb: o LynxLogic traduz para as especificações dele, e o HareBackend lê as mesmas especificações.
 
 ## Pastas no pós-build 3D
 
@@ -104,9 +107,9 @@ Na FoxHat, o subject da cena aponta para esse mundo organizado: modelo, animaç�
 
 ## Decisões abertas
 
-- Qual forma da FoxHat é o padrão: `layer/Time`, a forma rica de cena, ou as duas convivendo.
-- Confirmar de vez a divisão: **SpiderWeb monta cenário/fase** e **LeopardSkate é o backend**. Notas antigas chamavam o SpiderWeb de backend da FoxHat; a decisão mais recente no repo separa os dois papéis.
-- Registrar LynxLogic, SpiderWeb e LeopardSkate no Build quando tiverem trabalho real para fazer.
+- A forma rica de cena `foxhat! { scene ... }` convive com o layer/Time como descrição futura completa; falta implementar.
+- Divisão confirmada em 2026-12-18: **SpiderWeb monta cenário/fase** e **LeopardSkate é a biblioteca de especificações e backend**. Notas antigas chamavam o SpiderWeb de backend da FoxHat.
+- LynxLogic, SpiderWeb e LeopardSkate registrados no Build em 2026-12-18 (telefone e ping); falta o trabalho real de cada um.
 - Criar `worlds/` e `assets/` pelo Build, como previsto para fases/cenários e meshes/bitmaps.
 
 ## Onde olhar

@@ -21,7 +21,7 @@ PLAN = idea or decision without code.
 | GLTF crate | PARTIAL | import works (rlib + C ABI); marked "incompleto" in its connection |
 | FoxHat | PARTIAL | Rust parser for the layer/Time form (`FoxHat/FoxHatParser.rs`) reads the scene into a typed tree and writes `FoxHat_Scene.txt` as proof; LynxLogic/SpiderWeb and the rich scene form remain plan |
 | LynxLogic, SpiderWeb | PLAN | connections only; all 32 preset files are empty |
-| LeopardSkate | PLAN | empty |
+| LeopardSkate | PLAN | FoxHat specification library and backend (command catalog, subject API, types, units, events for script/script3D/rustscript); documented and registered in Build, implementation does not exist yet |
 | Build 2D | OK/PARTIAL | Minimal path closes: `prebuild/menu.rs` -> WolfStorm parser -> DogRock -> AnubisStage -> `Output/2D`; menu starts `1) 2DMAX` placeholder, `2) 2D`; legacy Portuguese names and stage folder naming remain |
 | Build 2DMAX, 1D, 9L, 3D, 3DMAX | PLAN | 2DMAX is documented as future Rust/binary output; all are placeholders/stubs today |
 | worlds/ and assets/ | PLAN | not created by any code |

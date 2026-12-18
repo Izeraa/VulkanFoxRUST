@@ -118,7 +118,17 @@ created by Build; this is not implemented yet (see WorldsAndAssets.md).
 The parser step exists. LynxLogic will walk the FoxHat tree and call
 SpiderWeb per element; SpiderWeb will generate the Rust backend data
 and logic for each phase. Both currently exist only as connections and
-empty preset files. LeopardSkate is planned as the FoxHat backend
-(see TheZoo.md).
+empty preset files. LeopardSkate is the FoxHat specification library
+and backend (see TheZoo.md and `docs/regras/FoxHatFamily.md`).
+
+FoxHat has three functions: logic language, 3D language, and Rust
+compatibility for whoever wants to write Rust directly. The planned
+translation blocks are `script { }` (basic JavaScript-style logic,
+translated literally to Rust by LynxLogic), `script3D { }` (3D scene
+logic) and `rustscript { }` (direct Rust, no translation).
+LeopardSkate is the library that knows what the three logics mean —
+command catalog, subject API, types, units and events — so LynxLogic
+translates pointing at it and HareBackend consumes the same
+specifications. The parser does not accept the three blocks yet.
 
 See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.

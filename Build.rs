@@ -38,6 +38,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 mod connection_wolfstorm;
 #[path = "FoxHat/ConexãoFoxHat.rs"]
 mod conexao_foxhat;
+// Família FoxHat: LynxLogic traduz, SpiderWeb monta o cenário e
+// LeopardSkate é a biblioteca de especificações e backend das três
+// lógicas do FoxHat (script, script3D, rustscript).
+#[path = "Creator/LynxLogic/ConexãoLynxLogic.rs"]
+mod conexao_lynxlogic;
+#[path = "Creator/SpiderWeb/ConexãoSpiderWeb.rs"]
+mod conexao_spiderweb;
+#[path = "Creator/LeopardSkate/ConexaoLeopardSkate.rs"]
+mod conexao_leopardskate;
 #[path = "Hamster/ConexãoHamster.rs"]
 mod conexao_hamster;
 #[path = "Creator/DogRock/ConnectionDogRock.rs"]
@@ -935,6 +944,9 @@ fn ping() {
     let respostas = [
         (connection_wolfstorm::NAME, connection_wolfstorm::FOLDER, connection_wolfstorm::ROLE, connection_wolfstorm::ping()),
         (conexao_foxhat::NOME, conexao_foxhat::PASTA, conexao_foxhat::PAPEL, conexao_foxhat::ping()),
+        (conexao_lynxlogic::NOME, conexao_lynxlogic::PASTA, conexao_lynxlogic::PAPEL, conexao_lynxlogic::ping()),
+        (conexao_spiderweb::NOME, conexao_spiderweb::PASTA, conexao_spiderweb::PAPEL, conexao_spiderweb::ping()),
+        (conexao_leopardskate::NOME, conexao_leopardskate::PASTA, conexao_leopardskate::PAPEL, conexao_leopardskate::ping()),
         (conexao_hamster::NOME, conexao_hamster::PASTA, conexao_hamster::PAPEL, conexao_hamster::ping()),
         (connection_dogrock::NAME, connection_dogrock::FOLDER, connection_dogrock::ROLE, connection_dogrock::ping()),
         (conexao_anubisstage::NOME, conexao_anubisstage::PASTA, conexao_anubisstage::PAPEL, conexao_anubisstage::ping()),
