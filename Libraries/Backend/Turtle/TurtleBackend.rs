@@ -215,3 +215,47 @@ pub unsafe extern "C" fn turtle_filebox_list(root: *const c_char) -> c_int {
     println!("{} categoria(s), {} subject(s)", categorias.len(), subjects);
     0
 }
+
+// ============================================================================
+// IDs: Turtle registra, Hare entrega (2026-12-18)
+// Ao montar a estrutura, o Turtle escreve a lista oficial dos ids
+// declarados em Elements.txt (uma linha `id=tipo` por elemento).
+// O Hare lê essa lista e entrega o elemento pelo id com o programa
+// rodando. Um registro só, dois trabalhos.
+// ============================================================================
+
+fn elements_file(root: &Path) -> PathBuf { root.join("Elements.txt") }
+
+fn register_element(root: &Path, id: &str, tipo: &str) -> c_int {
+    if !root.is_dir() { log("raiz do projeto não existe"); return -1; }
+    let file = elements_file(root);
+    let current = fs::read_to_string(&file).unwrap_or_default();
+    let mut lines: Vec<String> = current
+        .lines()
+        .filter(|line| !line.trim().is_empty() && !line.starts_with(&format!("{id}=")))
+        .map(str::to_owned)
+        .collect();
+    lines.push(format!("{id}={tipo}"));
+    lines.sort();
+    match fs::write(&file, lines.join("\n") + "\n") {
+        Ok(()) => 0,
+        Err(e) => { log(&format!("não consegui registrar id {id}: {e}")); -1 }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn turtle_element_register(root: *const c_char, id: *const c_char, tipo: *const c_char) -> c_int {
+    let Some(root) = caminho(root) else { return -1; };
+    let Some(id) = nome_c(id) else { log("id de elemento inválido"); return -1; };
+    let Some(tipo) = nome_c(tipo) else { log("tipo de elemento inválido"); return -1; };
+    register_element(&root, &id, &tipo)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn turtle_elements_total(root: *const c_char) -> c_int {
+    let Some(root) = caminho(root) else { return -1; };
+    match fs::read_to_string(elements_file(&root)) {
+        Ok(text) => text.lines().filter(|line| !line.trim().is_empty()).count() as c_int,
+        Err(_) => 0,
+    }
+}

@@ -353,6 +353,24 @@ impl HareBackend {
         if self.elementos.remove(id).is_some() { HARE_OK } else { HARE_ERR_NOT_FOUND }
     }
 
+    // Lê a lista oficial que o Turtle escreveu ao montar a estrutura
+    // (Elements.txt, uma linha `id=tipo` por elemento) e registra
+    // tudo: Turtle registra, Hare entrega.
+    pub fn elementos_carregar_lista(&mut self, caminho: &str) -> HareStatus {
+        let texto = match fs::read_to_string(caminho) {
+            Ok(t) => t,
+            Err(_) => return HARE_ERR_IO,
+        };
+        for linha in texto.lines() {
+            let linha = linha.trim();
+            if linha.is_empty() { continue; }
+            if let Some((id, tipo)) = linha.split_once('=') {
+                self.elemento_registrar(id.trim(), tipo.trim());
+            }
+        }
+        HARE_OK
+    }
+
     pub fn elementos_total(&self) -> usize {
         self.elementos.len()
     }
@@ -1107,6 +1125,13 @@ pub extern "C" fn hare_element_remove(h: *mut HareBackend, id: *const c_char) ->
 pub extern "C" fn hare_elements_total(h: *const HareBackend) -> usize {
     if h.is_null() { return 0; }
     unsafe { &*h }.elementos_total()
+}
+
+#[no_mangle]
+pub extern "C" fn hare_elements_load_list(h: *mut HareBackend, caminho: *const c_char) -> HareStatus {
+    if h.is_null() || caminho.is_null() { return HARE_ERR_ARG; }
+    let caminho = unsafe { CStr::from_ptr(caminho) }.to_string_lossy();
+    unsafe { &mut *h }.elementos_carregar_lista(&caminho)
 }
 
 #[no_mangle]
