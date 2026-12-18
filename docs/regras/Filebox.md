@@ -54,3 +54,22 @@ o dono que a fábula já deu:
 
 Um registro só, dois trabalhos: a tartaruga escreve a lista certa, a
 lebre corre com ela na mão. Ninguém faz o trabalho do outro.
+
+
+## Papel ampliado: organizar, propriedades e classes (2026-12-18)
+
+A intenção do Filebox tem três responsabilidades, nesta ordem:
+
+1. **Organizar** os elementos e recursos em uma estrutura localizável.
+2. **Atribuir propriedades** aos objetos/subjects e às categorias.
+3. **Construir classes** reutilizáveis a partir de conjuntos de propriedades e regras.
+
+A estrutura atual Category/Subject e os bancos SQLite são a base documentada; a terceira responsabilidade representa a direção de evolução do sistema, não uma afirmação de que um construtor visual/completo de classes já esteja pronto.
+
+O Filebox pode organizar recursos de tipos diferentes: modelos 3D, animações, SVGs, imagens PNG, áudio e configurações. Também pode organizar objetos funcionais usados pelo programa, como câmeras e fontes de luz, por meio de seus registros, propriedades e referências. Isso não significa que o Filebox renderize esses objetos: ele os organiza e descreve.
+
+## Relação com mundos e SpiderWeb
+
+O arquivo de mundo/fase/cenário gerado ou descrito pelo SpiderWeb guarda a composição: coordenadas, posicionamento, relações e referências aos subjects/recursos. Os objetos e arquivos reutilizáveis permanecem organizados no Filebox. Assim, SpiderWeb pode solicitar/carregar um SVG de animação referenciado pela cena sem incorporar o conteúdo pesado no arquivo .rs.
+
+assets/ é uma biblioteca separada de exemplos e recursos 3D para um futuro criador/organizador de mundos. Ela fornece matéria-prima; Filebox organiza subjects e recursos associados; SpiderWeb descreve onde e como os elementos são usados no mundo.
