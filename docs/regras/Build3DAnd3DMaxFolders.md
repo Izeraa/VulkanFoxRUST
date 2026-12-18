@@ -110,3 +110,14 @@ Quem monta o pós-build é o Build.
 - `worlds/` e `assets/` já são criados vazios pelo Build.
 - SpiderWeb ainda não está registrado no Build.
 - Hoje o 2D copia modelos para `Output/2D/Libraries/data/models/`; nos modos 3D, `assets/` é a pasta planejada para esse papel.
+
+
+## Referências do mundo e recursos futuros (2026-12-18)
+
+O arquivo de fase/cenário do SpiderWeb deve guardar a composição do mundo — coordenadas, posicionamento, relações e referências — enquanto os objetos e recursos pesados continuam no Filebox. SpiderWeb poderá resolver e carregar os SVGs de animação indicados por essas referências; os SVGs não devem ser embutidos no .rs da fase.
+
+A pasta assets/ é uma biblioteca de exemplos e recursos 3D para um futuro criador/organizador de mundos voltado a jogos e animes/vídeos. Ela contém matéria-prima reutilizável, não a descrição do mundo.
+
+Câmera e fontes de luz (por exemplo, um objeto funcional chamado Sol) pertencem à composição/controle de renderização da cena. Não são sprites visíveis por padrão; podem ter propriedades e referências organizadas pelo Filebox.
+
+A geração futura de quadros PNG em SVGs com layers nomeadas, incluindo uma layer de boca para sincronização labial, pertence ao pipeline OwnProgram/EagleHeart. É uma direção futura, não parte implementada do pós-build atual.
