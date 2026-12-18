@@ -82,3 +82,14 @@ one wording.
   (Another project; GrifoAgente uses SQLite for memory.)
 
 See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.
+
+
+## Direção futura: mundos, SVG e objetos de renderização (2026-12-18)
+
+- **Filebox**: primeiro organiza, depois atribui propriedades e, como evolução, constrói classes. Pode catalogar recursos e objetos funcionais, incluindo câmeras e fontes de luz; não é o renderizador.
+- **SpiderWeb**: monta mundos/fases/cenários. O arquivo .rs da fase descreve coordenadas, relações e referências aos objetos/recursos do Filebox. Deve poder buscar/carregar SVGs de animação referenciados pela cena, sem copiar os arquivos pesados para dentro do .rs.
+- **Assets/**: biblioteca de exemplos e recursos 3D para um futuro criador/organizador de mundos destinado a jogos e animes/vídeos. Não confundir com o arquivo de composição do mundo nem com o Filebox.
+- **Câmera e Sol**: objetos funcionais do programa/renderização. A câmera controla a vista; o Sol representa uma fonte de iluminação. Não são sprites visíveis por padrão, embora possam ser organizados e configurados pelo Filebox.
+- **OwnProgram / EagleHeart**: direção futura para visualizar/renderizar animações 3D em quadros PNG organizados em SVGs com camadas nomeadas. A boca pode ser uma camada independente para sincronização labial, separada da animação corporal. A geração e a sincronização ainda não estão implementadas.
+
+Esses itens registram a arquitetura pretendida, não mudam os estados [OK], [PARTIAL] e [PLAN] das implementações.
