@@ -309,9 +309,17 @@ impl ObjetoHare {
 // 9. BACKEND (espelho de HareBackend)
 // ============================================================================
 
+pub struct ElementoRegistrado {
+    pub id: String,
+    pub tipo: String,
+    c_tipo: CString,
+}
+
 pub struct HareBackend {
     classes: HashMap<String, EsquemaClasse>,
     ordem: Vec<String>,
+    // IDs: Turtle registra, Hare entrega (2026-12-18).
+    elementos: HashMap<String, ElementoRegistrado>,
 }
 
 impl HareBackend {
@@ -319,7 +327,34 @@ impl HareBackend {
         HareBackend {
             classes: HashMap::new(),
             ordem: Vec::new(),
+            elementos: HashMap::new(),
         }
+    }
+
+    // Turtle registra os ids declarados ao montar a estrutura; o Hare
+    // também registra o elemento que nasce dinâmico, no mesmo registro.
+    pub fn elemento_registrar(&mut self, id: &str, tipo: &str) -> HareStatus {
+        if !nome_valido(id) || tipo.is_empty() { return HARE_ERR_ARG; }
+        self.elementos.insert(id.to_string(), ElementoRegistrado {
+            id: id.to_string(),
+            tipo: tipo.to_string(),
+            c_tipo: CString::new(tipo).unwrap_or_default(),
+        });
+        HARE_OK
+    }
+
+    // Hare entrega: a lógica pede pelo id, por exemplo
+    // getElementByIdD("btn_jogar"), e recebe o elemento registrado.
+    pub fn elemento_por_id(&self, id: &str) -> Option<&ElementoRegistrado> {
+        self.elementos.get(id)
+    }
+
+    pub fn elemento_remover(&mut self, id: &str) -> HareStatus {
+        if self.elementos.remove(id).is_some() { HARE_OK } else { HARE_ERR_NOT_FOUND }
+    }
+
+    pub fn elementos_total(&self) -> usize {
+        self.elementos.len()
     }
 }
 
@@ -1044,6 +1079,37 @@ pub extern "C" fn hare_class_describe(h: *const HareBackend, nome: *const c_char
 }
 
 #[no_mangle]
+pub extern "C" fn hare_element_register(h: *mut HareBackend, id: *const c_char, tipo: *const c_char) -> HareStatus {
+    if h.is_null() || id.is_null() || tipo.is_null() { return HARE_ERR_ARG; }
+    let id = unsafe { CStr::from_ptr(id) }.to_string_lossy();
+    let tipo = unsafe { CStr::from_ptr(tipo) }.to_string_lossy();
+    unsafe { &mut *h }.elemento_registrar(&id, &tipo)
+}
+
+#[no_mangle]
+pub extern "C" fn hare_element_by_id(h: *const HareBackend, id: *const c_char) -> *const c_char {
+    if h.is_null() || id.is_null() { return std::ptr::null(); }
+    let id = unsafe { CStr::from_ptr(id) }.to_string_lossy();
+    match unsafe { &*h }.elemento_por_id(&id) {
+        Some(elemento) => elemento.c_tipo.as_ptr(),
+        None => std::ptr::null(),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn hare_element_remove(h: *mut HareBackend, id: *const c_char) -> HareStatus {
+    if h.is_null() || id.is_null() { return HARE_ERR_ARG; }
+    let id = unsafe { CStr::from_ptr(id) }.to_string_lossy();
+    unsafe { &mut *h }.elemento_remover(&id)
+}
+
+#[no_mangle]
+pub extern "C" fn hare_elements_total(h: *const HareBackend) -> usize {
+    if h.is_null() { return 0; }
+    unsafe { &*h }.elementos_total()
+}
+
+#[no_mangle]
 pub extern "C" fn hare_text_free(text: *mut c_char) {
     if !text.is_null() {
         unsafe { drop(CString::from_raw(text)); }
@@ -1097,6 +1163,18 @@ mod tests {
         assert_eq!(loaded.valores.get("life").map(String::as_str), Some("321"));
         assert_eq!(loaded.extras[0].valor, "sqlite");
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn hare_delivers_element_by_id() {
+        let mut backend = HareBackend::novo();
+        assert_eq!(backend.elemento_registrar("btn_jogar", "Button"), HARE_OK);
+        assert_eq!(backend.elemento_registrar("alice", "Subject"), HARE_OK);
+        assert_eq!(backend.elementos_total(), 2);
+        assert_eq!(backend.elemento_por_id("btn_jogar").map(|e| e.tipo.as_str()), Some("Button"));
+        assert!(backend.elemento_por_id("nao_existe").is_none());
+        assert_eq!(backend.elemento_remover("alice"), HARE_OK);
+        assert_eq!(backend.elemento_remover("alice"), HARE_ERR_NOT_FOUND);
     }
 
     #[test]
