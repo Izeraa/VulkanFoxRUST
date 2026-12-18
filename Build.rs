@@ -548,7 +548,26 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
                     lido.scene.command_count(),
                     cena.display()
                 ));
-                warn("FoxHat ainda não gera frontend 2D nem fase 3D: LynxLogic/SpiderWeb são o próximo degrau");
+                // Família FoxHat trabalhando junta, pela central:
+                // FoxHat declara, LynxLogic traduz conferindo no
+                // LeopardSkate, SpiderWeb monta a fase.
+                let traduzida = conexao_lynxlogic::translator::translate(&lido.scene);
+                for aviso in &traduzida.warnings { warn(aviso); }
+                let caminho_traduzida = arquivos.join("LynxLogic_Translated.txt");
+                if let Err(e) = fs::write(&caminho_traduzida, conexao_lynxlogic::translator::translated_text(&traduzida)) {
+                    err(format!("não consegui gravar {}: {e}", caminho_traduzida.display()));
+                    return false;
+                }
+                let fase = arquivos.join("SpiderWeb_Phase.txt");
+                if let Err(e) = fs::write(&fase, conexao_spiderweb::generator::generate_phase(&traduzida)) {
+                    err(format!("não consegui gravar {}: {e}", fase.display()));
+                    return false;
+                }
+                info(format!(
+                    "FoxHat: LynxLogic traduziu {} comando(s) e SpiderWeb montou a fase em {}",
+                    traduzida.commands.len(),
+                    fase.display()
+                ));
             }
             Err(e) => err_com_detalhes("FoxHat: sintaxe inválida", &e),
         }

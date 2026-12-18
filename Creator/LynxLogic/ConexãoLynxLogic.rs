@@ -1,5 +1,8 @@
 //! Conexão LynxLogic: recebe a árvore da FoxHat e entrega ao SpiderWeb.
 
+#[path = "LynxLogic.rs"]
+pub mod translator;
+
 /// Nome desta conexão
 pub const NOME: &str = "LynxLogic";
 pub const PASTA: &str = "Creator/LynxLogic";

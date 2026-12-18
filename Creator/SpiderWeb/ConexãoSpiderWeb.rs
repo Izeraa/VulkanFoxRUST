@@ -1,5 +1,8 @@
 //! Conexão SpiderWeb: gerador do backend Rust de cada fase (SpiderWeb.rs e .bin).
 
+#[path = "SpiderWeb.rs"]
+pub mod generator;
+
 /// Nome desta conexão
 pub const NOME: &str = "SpiderWeb";
 pub const PASTA: &str = "Creator/SpiderWeb";
