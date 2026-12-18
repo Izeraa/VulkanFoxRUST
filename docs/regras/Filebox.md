@@ -37,3 +37,20 @@ Migração: se só existir `Class.txt` ou `Properties.txt` antigo, o Hare lê o 
 ## Estado atual
 
 O Build 2D ainda não cria nem copia o Filebox para `Output/2D`. A descrição e os backends conhecem o Filebox; publicar a árvore no pacote é passo seguinte.
+
+## IDs: Turtle registra, Hare entrega (2026-12-18)
+
+Tudo no WolfStorm tem id, e o Hare ou o Turtle precisa saber entregar
+o ID dos elementos para os elementos. São dois trabalhos, cada um com
+o dono que a fábula já deu:
+
+- **Turtle registra.** Ao montar a estrutura (screens, pastas do
+  Filebox, árvore), ele escreve a lista oficial dos ids declarados:
+  `btn_jogar`, `titulo`, `alice`. Firme, sem pressa, sem errar.
+- **Hare entrega.** Com o programa rodando, ele entrega o elemento
+  pelo id quando a lógica pede — por exemplo
+  `getElementByIdD("btn_jogar") { ... }` — e registra no mesmo
+  registro o elemento que nasce dinâmico. Corrida é com a lebre.
+
+Um registro só, dois trabalhos: a tartaruga escreve a lista certa, a
+lebre corre com ela na mão. Ninguém faz o trabalho do outro.
