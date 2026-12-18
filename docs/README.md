@@ -27,6 +27,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | regras/Build2DAnd2DMax.md | 2D txt output versus future 2D MAX Rust/binary output |
 | legacy/README.md | Old documentation audit rules; legacy is memory, not automatic truth |
 | FoxHatSyntax.md | The 3D/backend DSL; layer/Time parser implemented, scene form planned |
+| EagleHeart.md | Baking 3D into named SVG/PNG layers; game gets progressively lighter |
 | WorldsAndAssets.md | worlds/ and assets/ for 3D |
 | DatabaseRusqlite.md | DataRabbit and the rusqlite decision |
 | TheZoo.md | Meaning and role of project names |

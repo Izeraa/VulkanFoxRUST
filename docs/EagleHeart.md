@@ -1,0 +1,93 @@
+# EagleHeart 🦅
+
+Caçar com velocidade e determinação o que eu quero.
+
+O EagleHeart é uma biblioteca antiga do Izera, mãe de várias peças —
+dela nasceram o DataRabbit e o DBHeart. Em 2026-12-18, o nome dela
+voltou para um subprojeto que alguém fez o Izera desistir uma vez e
+que ele decidiu implementar: **transformar 3D em SVG/PNG em camadas
+nomeadas por layer**, para o jogo ficar progressivamente mais leve.
+
+## A ideia
+
+A engine nasceu para duas coisas: fazer jogos e gravar vídeos
+(o 3DMAX é o lado de edição de vídeo).
+
+Um modelo 3D não precisa ser renderizado em 3D o tempo todo.
+Dependendo da visualização, ele pode ser transformado em **SVG ou
+PNG em camadas**, cada layer com seu nome e sua organização. Uma
+animação 3D vira sequência de imagens leves. Como está em camadas
+separadas, dá para trocar só uma camada sem renderizar o personagem
+inteiro de novo: o **sorriso** numa layer, a **iluminação** em outra.
+
+O argumento central: para quem assiste, um jogo é basicamente 2D,
+porque a tela é 2D. Renderizar 3D de verdade a cada quadro é pagar
+caro por uma profundidade que o jogador nunca vê — só vê o resultado
+achatado. É um truque antigo dos jogos pré-renderizados, com a
+diferença do desenho do VulkanFox: layers nomeadas e organizadas,
+declaradas no FoxHat, servindo jogo e vídeo da mesma cena.
+
+## Filebox nasceu um pouco com essa ideia
+
+O Filebox também nasceu com essa ideia, desde a época do coração de
+águia. Cada sujeito tem a sua pasta no Filebox, e essa pasta pode
+guardar os **SVG das animações e dos elementos** daquele sujeito, ao
+lado dos modelos e das propriedades.
+
+Enquanto o jogo roda, ele vai transformando elementos que são 3D em
+camadas SVG/PNG — e o jogo fica **progressivamente mais leve**: o que
+já foi transformado não precisa ser renderizado em 3D de novo,
+compõe-se a camada pronta.
+
+Isso é escolha de quem joga: nas configurações (Screen 1) a engine
+pode ter a opção de **não fazer isso** e renderizar tudo em 3D
+sempre. Complexidade opcional e progressiva: simples para quem quer
+leveza, completo para quem quer o 3D inteiro.
+
+## As peças
+
+- **`Creator/EagleHeart/`** — a casa do subprojeto: README, telefone
+  `ConexaoEagleHeart.rs` e o módulo de configurações.
+- **`Creator/EagleHeart/EagleHeartSettings.rs`** — o backend de
+  decisão: se transforma, quando (antes de jogar, progressivo
+  durante o jogo, na primeira vez que a peça aparece, nunca), em que
+  formato (SVG, PNG ou automático), a partir de qual fonte
+  (OwnProgram, API do Blender, MCP do Blender ou o próprio jogo),
+  em que ritmo (peças por quadro, orçamento de milissegundos) e onde
+  guarda (pasta `Layers/` do sujeito no Filebox, reaproveitando
+  camada já registrada). **Não é do Hamster**: o Hamster só compõe
+  as camadas prontas; quem decide e registra é o EagleHeart.
+- **`OwnProgram/`** — o visualizador 3D separado que cria os presets
+  a partir de um ângulo e registra as animações em SVG em camadas.
+  A animação não nasce nele: pode vir do Blender e passar pelo
+  programa para registrar os SVG. No futuro entra no editor
+  (3DMAX); por enquanto é uma peça separada que funciona.
+- **`Creator/RustBlenderMcp/`** — o MCP do Blender do projeto, uma
+  das fontes possíveis da transformação, junto com a API do Blender.
+
+## Como conversa com a família
+
+- **FoxHat** declara a cena em layer/Time, com eventos do personagem
+  (`alice.on("collide") { ... }`).
+- **LynxLogic** traduz, conferindo no catálogo do **LeopardSkate**.
+- **SpiderWeb** monta a fase: saída `.rs` que vira `.bin`, com
+  eventos compilados.
+- **EagleHeart** assa o 3D em camadas SVG/PNG nomeadas por layer,
+  guardadas na pasta do sujeito no **Filebox**, para o jogo compor
+  leve — e para o 3DMAX editar vídeo com as mesmas camadas.
+- **Turtle** registra os ids e a estrutura; **Hare** entrega o
+  elemento pelo id com o programa rodando.
+
+## Estado
+
+- [x] Ideia registrada e decidida (2026-12-18)
+- [x] README e telefone em `Creator/EagleHeart/`
+- [x] Módulo de configurações com a decisão do backend e testes
+- [x] OwnProgram: OBJ, ângulo do preset, SVG em camadas, `--frames`
+- [ ] Prova compilando no notebook do Izera
+- [ ] Gerar camadas a partir da cena traduzida (FoxHat/LynxLogic)
+- [ ] Guardar e reaproveitar camadas no Filebox de verdade
+- [ ] Hamster compor as camadas prontas durante o jogo
+- [ ] Opção nas configurações (Screen 1) ligada ao módulo
+- [ ] Fontes Blender API/MCP ligadas
+- [ ] Apagar a pasta antiga `Creator/EeagleHeart/`
