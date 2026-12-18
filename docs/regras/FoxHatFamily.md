@@ -119,3 +119,12 @@ Na FoxHat, o subject da cena aponta para esse mundo organizado: modelo, animaç�
 - `docs/regras/Filebox.md`: subjects, objetos e banco SQLite.
 - `FoxHat/`: DSL, exemplos e referências.
 - `Creator/LynxLogic/`, `Creator/SpiderWeb/`, `Creator/LeopardSkate/`: conexões e presets das peças planejadas.
+
+
+## Referências visuais e composição da fase (2026-12-18)
+
+O arquivo de mundo/fase/cenário que o SpiderWeb gera deve descrever a composição do lugar: coordenadas, posicionamento, relações entre subjects e referências aos recursos necessários. Os objetos e seus arquivos reutilizáveis ficam organizados no Filebox. SpiderWeb poderá buscar/carregar os SVGs de animação indicados pelas referências; não precisa incorporar o conteúdo pesado desses arquivos no .rs.
+
+A pasta assets/ é uma biblioteca separada de exemplos/recursos 3D que poderá alimentar um futuro criador/organizador de mundos para jogos e animes/vídeos.
+
+Câmeras e fontes de luz são objetos funcionais de controle da cena/renderização, não sprites visíveis por padrão. Podem ser organizadas e configuradas via Filebox. A geração de SVGs com quadros PNG em layers, incluindo boca independente para lip-sync, é uma direção futura do pipeline OwnProgram/EagleHeart, não uma responsabilidade já implementada do SpiderWeb.
