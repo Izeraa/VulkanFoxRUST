@@ -1,21 +1,18 @@
-//! ScriptFunctions: Functions, modulo importante da logica JavaScript.
+//! ScriptFunctions: Functions, módulo importante da lógica JavaScript
+//! (somente campos, sem lógica).
 //!
-//! O autor escreve `function`, palavra cheia e legivel; o LynxLogic
-//! traduz para `fn` no Rust por baixo.
+//! Regras:
+//! - A DSL é declarativa: a struct só declara a peça.
+//! - O autor escreve `function`, palavra cheia e legível; o que ela
+//!   vira no Rust é o tradutor (LynxLogic) quem diz.
 
-#[derive(Debug, Clone, PartialEq)]
+// ============================================================================
+// < Função >
+// ============================================================================
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Function {
     pub name: String,
     pub parameters: Vec<String>,
     pub body: Vec<String>,
-}
-
-impl Function {
-    pub fn javascript_keyword(&self) -> &'static str {
-        "function"
-    }
-
-    pub fn rust_keyword(&self) -> &'static str {
-        "fn"
-    }
 }

@@ -1,6 +1,10 @@
-//! ScriptTree: a arvore tipada da logica JavaScript, como a
-//! Script3DTree3D e para o script3d. Um trabalho por arquivo:
-//! cada modulo importante tem a sua struct, a arvore junta tudo.
+//! ScriptTree: árvore da lógica JavaScript (somente campos, sem lógica).
+//!
+//! Regras:
+//! - Um trabalho por arquivo: cada módulo importante tem a sua struct,
+//!   a árvore só junta as peças declaradas.
+//! - A árvore não traduz nem executa nada; só o tradutor (LynxLogic)
+//!   diz o que cada peça é e como funciona.
 
 #[path = "ScriptVariables.rs"]
 pub mod variables;
@@ -16,6 +20,10 @@ pub mod classes;
 pub mod asynchronous;
 #[path = "ScriptElements.rs"]
 pub mod elements;
+
+// ============================================================================
+// < Peça e árvore >
+// ============================================================================
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Statement {

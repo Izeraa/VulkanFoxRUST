@@ -1,34 +1,36 @@
-//! ScriptOperators: Operators, modulo importante da logica JavaScript.
+//! ScriptOperators: Operators, módulo importante da lógica JavaScript
+//! (somente campos, sem lógica).
 //!
-//! Operadores do basico, muito compativeis com C. `===` e `!==`
-//! viram `==` e `!=` no Rust; o resto e quase 1 para 1.
+//! Regras:
+//! - A DSL é declarativa: aqui só ficam os símbolos declarados.
+//! - O que cada operador vira no Rust é o tradutor (LynxLogic) quem diz,
+//!   apontando para as especificações do LeopardSkate.
+
+// ============================================================================
+// < Operadores declarados >
+// ============================================================================
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Operator {
-    pub javascript: &'static str,
-    pub rust: &'static str,
+    pub symbol: &'static str,
 }
 
 pub const OPERATORS: &[Operator] = &[
-    Operator { javascript: "+", rust: "+" },
-    Operator { javascript: "-", rust: "-" },
-    Operator { javascript: "*", rust: "*" },
-    Operator { javascript: "/", rust: "/" },
-    Operator { javascript: "%", rust: "%" },
-    Operator { javascript: "=", rust: "=" },
-    Operator { javascript: "===", rust: "==" },
-    Operator { javascript: "!==", rust: "!=" },
-    Operator { javascript: "<", rust: "<" },
-    Operator { javascript: ">", rust: ">" },
-    Operator { javascript: "<=", rust: "<=" },
-    Operator { javascript: ">=", rust: ">=" },
-    Operator { javascript: "&&", rust: "&&" },
-    Operator { javascript: "||", rust: "||" },
-    Operator { javascript: "!", rust: "!" },
-    Operator { javascript: "++", rust: "+= 1" },
-    Operator { javascript: "--", rust: "-= 1" },
+    Operator { symbol: "+" },
+    Operator { symbol: "-" },
+    Operator { symbol: "*" },
+    Operator { symbol: "/" },
+    Operator { symbol: "%" },
+    Operator { symbol: "=" },
+    Operator { symbol: "===" },
+    Operator { symbol: "!==" },
+    Operator { symbol: "<" },
+    Operator { symbol: ">" },
+    Operator { symbol: "<=" },
+    Operator { symbol: ">=" },
+    Operator { symbol: "&&" },
+    Operator { symbol: "||" },
+    Operator { symbol: "!" },
+    Operator { symbol: "++" },
+    Operator { symbol: "--" },
 ];
-
-pub fn operator(javascript: &str) -> Option<&'static Operator> {
-    OPERATORS.iter().find(|op| op.javascript == javascript)
-}

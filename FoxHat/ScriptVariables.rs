@@ -1,7 +1,14 @@
-//! ScriptVariables: Variables, modulo importante da logica JavaScript.
+//! ScriptVariables: Variables, módulo importante da lógica JavaScript
+//! (somente campos, sem lógica).
 //!
-//! So o basico de curso: `let` e `const`, palavra cheia e legivel.
-//! O LynxLogic traduz para Rust por baixo; aqui fica a struct.
+//! Regras:
+//! - A DSL é declarativa: a struct só declara a peça.
+//! - Só o tradutor (LynxLogic) diz o que ela é e como funciona.
+//! - Só o básico de curso: `let` e `const`, palavra cheia e legível.
+
+// ============================================================================
+// < Variável >
+// ============================================================================
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum VariableKind {
@@ -9,23 +16,9 @@ pub enum VariableKind {
     Const,
 }
 
-impl VariableKind {
-    pub fn javascript(&self) -> &'static str {
-        match self {
-            VariableKind::Let => "let",
-            VariableKind::Const => "const",
-        }
-    }
-
-    /// Em Rust os dois viram `let`; `const` do autor e so leitura.
-    pub fn rust(&self) -> &'static str {
-        "let"
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Variable {
-    pub kind: VariableKind,
+    pub kind: Option<VariableKind>,
     pub name: String,
     pub value: Option<String>,
 }

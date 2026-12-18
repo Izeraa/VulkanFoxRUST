@@ -1,9 +1,14 @@
 //! ScriptControlStructuresAndLoops: Control Structures and Loops,
-//! modulo importante da logica JavaScript.
+//! módulo importante da lógica JavaScript (somente campos, sem lógica).
 //!
-//! `if`/`else`, `for` e `while` do basico de curso, iguais em
-//! JavaScript, C e Rust. Pode ter `if` dentro do bloco
-//! `getElementByIdD("id") { ... }`.
+//! Regras:
+//! - A DSL é declarativa: a struct só declara a peça.
+//! - Só o tradutor (LynxLogic) diz o que ela é e como funciona.
+//! - Pode ter `if` dentro do bloco `getElementByIdD("id") { ... }`.
+
+// ============================================================================
+// < Estrutura de controle >
+// ============================================================================
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ControlKind {
@@ -13,20 +18,9 @@ pub enum ControlKind {
     While,
 }
 
-impl ControlKind {
-    pub fn javascript(&self) -> &'static str {
-        match self {
-            ControlKind::If => "if",
-            ControlKind::Else => "else",
-            ControlKind::For => "for",
-            ControlKind::While => "while",
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ControlStructure {
-    pub kind: ControlKind,
+    pub kind: Option<ControlKind>,
     pub condition: String,
     pub body: Vec<String>,
 }
