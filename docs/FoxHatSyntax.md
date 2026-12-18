@@ -136,6 +136,58 @@ Author file names start with their logic: `script3d_...`,
 Commands and names are all in English; only documentation may be in
 Portuguese.
 
+## The JavaScript logic (design, 2026-12-18)
+
+The JavaScript logic will have a different name than `script`
+(not decided yet). Its intention is **not** to translate all of
+JavaScript: only the basics, like the basics learned in a
+programming course, and very compatible with C. Full readable words
+stay (`function`, not `fn`): the author writes legibly, LynxLogic
+translates to Rust underneath. Whoever wants Rust directly uses
+`rustscript`.
+
+Of the eleven proposed modules, six are marked important:
+
+- Variables
+- Operators
+- Control Structures and Loops
+- Functions
+- Object-Oriented Programming
+- Asynchronous Programming
+
+Out for now: Data Structures, Data Manipulation, Communication and
+Networking, Advanced Features and Modules.
+
+### `getElementById` with a block
+
+Everything in WolfStorm has an id, made for this: the logic grabs
+the element by id, as in the DOM. The improvement over JavaScript
+is that `getElementById` takes a block, like a WolfStorm element.
+Inside the block the author is inside the element, with the same
+attribute groups as the declaration, and logic such as `if` can
+live inside:
+
+```js
+getElementById("btn_jogar") {
+    if (save_exists) {
+        core.htmlatt { .text = "Continuar" }
+    } else {
+        core.htmlatt { .text = "Novo jogo" }
+    }
+    core.scriptatt { .onclick = "screen:2" }
+}
+```
+
+Declaring and changing an element become the same writing. The
+element is a struct and the dot already navigates it
+(`btn_jogar.core.htmlatt.text`), the same in JavaScript, C and Rust;
+`getElementById` is the known door for whoever comes from the
+browser, and underneath it returns the element struct. The honest
+list of what the translation knows lives in
+`Creator/LeopardSkate/LeopardSkateScript.rs`; outside it, the
+translator warns instead of pretending. None of this is implemented
+in the parser yet.
+
 The 3D code is divided like WolfStorm, one job per file:
 
 ```text
