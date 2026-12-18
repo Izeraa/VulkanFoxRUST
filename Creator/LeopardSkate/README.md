@@ -6,8 +6,8 @@ FoxHat has three functions: logic language, 3D language, and Rust
 compatibility for whoever wants to write Rust directly. Its three
 script blocks are:
 
-- `script { }` — basic JavaScript-style logic, translated literally
-  to Rust by LynxLogic;
+- `script { }` — readable FoxHat logic using full words instead of
+  Rust abbreviations, translated to Rust by LynxLogic;
 - `script3D { }` — 3D scene logic and subject behavior;
 - `rustscript { }` — direct Rust, no translation.
 
