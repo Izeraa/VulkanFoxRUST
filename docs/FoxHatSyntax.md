@@ -201,6 +201,14 @@ FoxHat/
   Script3DLayers.rs           layers 1-150 (3D) and 1-200 (3DMAX), Time
   Script3DSpecialElements.rs  spawn, zone, collider, trigger, checkpoint
   Script3DTree3D.rs           typed scene tree the parser mounts
+  ScriptVariables.rs          Variables module
+  ScriptOperators.rs          Operators module
+  ScriptControlStructuresAndLoops.rs  if/else, for, while
+  ScriptFunctions.rs          Functions module (function -> fn)
+  ScriptObjectOrientedProgramming.rs  class -> struct + impl
+  ScriptAsynchronousProgramming.rs    async/await
+  ScriptElements.rs           getElementByIdD block by id
+  ScriptTree.rs               typed logic tree joining the modules
   FoxHatParser.rs             layer/Time parser
   ConexãoFoxHat.rs            telephone to Build
 

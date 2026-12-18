@@ -13,6 +13,8 @@ pub mod elements;
 pub mod layers;
 #[path = "Script3DSpecialElements.rs"]
 pub mod special_elements;
+#[path = "ScriptTree.rs"]
+pub mod script_tree;
 
 /// Nome desta conexão
 pub const NOME: &str = "FoxHat";
