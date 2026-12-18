@@ -1,6 +1,6 @@
 # Input Capability: `requires-keyboard`
 
-**Status: [PLAN] — specification documented; parser, translator and runtime support are not yet confirmed.**
+**Status: [PARTIAL] — attribute, parser, translator and Hamster focus/key routing are implemented; opening a virtual keyboard still depends on platform integration, and device cases still need testing on real hardware.**
 
 ## Purpose
 
@@ -10,9 +10,9 @@ It describes an **input capability**, not an operating system or device category
 
 The runtime should inspect the input capabilities actually available in the current environment. It must not assume that every phone lacks a physical keyboard or that every computer has one.
 
-## Proposed WolfStorm syntax
+## WolfStorm syntax
 
-The proposed attribute group is `core.inputatt`:
+The attribute group is `core.inputatt`:
 
 ```text
 Input search_field() {
@@ -21,9 +21,9 @@ Input search_field() {
 }
 ```
 
-The public property name is `requires-keyboard`. In WolfStorm's typed field syntax, its proposed Rust-style field spelling is `.requires_keyboard`.
+The public property name is `requires-keyboard`. In WolfStorm's typed field syntax, the field spelling is `.requires_keyboard` (the hyphenated `.requires-keyboard` is also accepted by DogRock).
 
-**Important:** `core.inputatt` and `.requires_keyboard` are a proposed DSL contract. They must not be treated as already accepted by the current parser until implementation and tests confirm it.
+The typed attribute lives in `WolfStorm/WolfStormAttributes2D.rs` as `InputAttributes { requires_keyboard: bool }`, carried by every element's `core` (`core.input` in `WolfStormElements2D.rs`). The neutral parser preserves the `inputatt` group and field, DogRock emits the frontend key `requires_keyboard=true/false` in `FrontEnd_Vulkan.txt`, and Hamster parses it into `Element::requires_keyboard`. When such an element receives focus (click or Tab), HamsterInput calls the host hook `InputHost::request_keyboard(element_id)` and routes key events to the focused element. The default host hook does nothing: actually opening a virtual keyboard is platform integration that does not exist yet.
 
 ## Meaning
 
@@ -64,15 +64,15 @@ They may be used together, but neither implies the other. A field can accept key
 
 ## Translation and runtime contract
 
-Planned pipeline:
+Current pipeline:
 
-1. WolfStorm parser reads `core.inputatt` and stores a typed input requirement.
-2. DogRock serializes the requirement into the generated frontend format.
-3. HamsterParse reads the field without confusing it with `adaptation=...`.
-4. HamsterInput checks available input methods, focus and keyboard events.
-5. The platform integration decides whether a virtual keyboard can be requested and reports the effective input capability to the runtime.
+1. WolfStorm parser reads `core.inputatt` and preserves the `requires_keyboard` field; the typed form is `InputAttributes` in the element's `core`.
+2. DogRock serializes it as `requires_keyboard=true/false` in `FrontEnd_Vulkan.txt` (invalid boolean values produce a warning and no key).
+3. HamsterParse reads `requires_keyboard` without confusing it with `adaptation=...`.
+4. HamsterInput requests keyboard input through `InputHost::request_keyboard` when the element receives focus, and routes key events to the focused element.
+5. The platform integration still has to decide whether a virtual keyboard can be requested and report the effective input capability to the runtime. This step is not implemented yet.
 
-The exact frontend key and Rust type should be fixed during implementation, alongside parser and runtime tests. Unknown frontend keys are currently designed to be ignored, so adding the serialized field should preserve compatibility with older readers.
+Unknown frontend keys are ignored by older readers, so the serialized field preserves compatibility.
 
 ## Future extension
 
@@ -80,10 +80,10 @@ The same capability model may later cover other input methods, for example point
 
 ## Implementation checklist
 
-- [ ] Add a typed WolfStorm input-attributes structure and `core.inputatt` parsing.
-- [ ] Preserve `requires_keyboard` through the WolfStorm tree.
-- [ ] Define and document the generated frontend key.
-- [ ] Parse the key in Hamster.
-- [ ] Connect the requirement to focus, keyboard events and platform text-input requests.
+- [x] Add a typed WolfStorm input-attributes structure and `core.inputatt` parsing.
+- [x] Preserve `requires_keyboard` through the WolfStorm tree (`core.input`) and the neutral parser groups.
+- [x] Define and document the generated frontend key (`requires_keyboard=true/false`).
+- [x] Parse the key in Hamster (`Element::requires_keyboard`).
+- [x] Connect the requirement to focus and keyboard events (`InputHost::request_keyboard` hook). Platform text-input/virtual-keyboard opening remains open.
 - [ ] Test desktop keyboard, virtual keyboard, attached keyboard and unavailable-input cases.
 - [ ] Keep `KeyboardAdaptation` behavior independent and test their combined use.

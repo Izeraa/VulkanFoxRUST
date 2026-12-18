@@ -370,6 +370,32 @@ fn generate_element(
         lines.push(("adaptation".into(), adaptation.join(",")));
     }
 
+    // ---- inputatt: input capabilities. The author declares what the
+    // element needs (core.inputatt { .requires_keyboard = true }); the
+    // frontend key is requires_keyboard=true/false. This is a capability,
+    // not a device rule, and stays separate from adaptation=KeyboardAdaptation.
+    if let Some(g) = e.group("inputatt") {
+        for (c, v) in g {
+            match key(c).as_str() {
+                "requireskeyboard" => {
+                    match v.trim().to_ascii_lowercase().as_str() {
+                        "true" | "1" | "yes" => {
+                            lines.push(("requires_keyboard".into(), "true".into()))
+                        }
+                        "false" | "0" | "no" => {
+                            lines.push(("requires_keyboard".into(), "false".into()))
+                        }
+                        _ => warn(
+                            t,
+                            format!("invalid boolean in inputatt.{}='{}'", c, v),
+                        ),
+                    }
+                }
+                _ => warn(t, format!("inputatt.{} ignored", c)),
+            }
+        }
+    }
+
     // ---- dockatt
     if let Some(g) = e.group("dockatt") {
         for (c, v) in g {
@@ -440,4 +466,54 @@ pub fn translate(nodes: &[Node], input_warnings: &[String]) -> Translation {
         t.wayland.push_str(&format!("{}.{} = {}\n", id, event, action));
     }
     t
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(kind: &str, id: &str, groups: Vec<(String, Vec<(String, String)>)>) -> Node {
+        (kind.to_string(), id.to_string(), None, groups)
+    }
+
+    #[test]
+    fn inputatt_requires_keyboard_reaches_the_frontend() {
+        let nodes = vec![node(
+            "Input",
+            "search_field",
+            vec![(
+                "inputatt".to_string(),
+                vec![("requires_keyboard".to_string(), "true".to_string())],
+            )],
+        )];
+        let t = translate(&nodes, &[]);
+        assert!(t.vulkan.contains("requires_keyboard=true\n"), "{}", t.vulkan);
+        assert!(t.warnings.is_empty(), "{:?}", t.warnings);
+    }
+
+    #[test]
+    fn inputatt_explicit_false_and_invalid_value() {
+        let nodes = vec![
+            node(
+                "Input",
+                "optional_field",
+                vec![(
+                    "inputatt".to_string(),
+                    vec![("requires-keyboard".to_string(), "false".to_string())],
+                )],
+            ),
+            node(
+                "Input",
+                "broken_field",
+                vec![(
+                    "inputatt".to_string(),
+                    vec![("requires_keyboard".to_string(), "maybe".to_string())],
+                )],
+            ),
+        ];
+        let t = translate(&nodes, &[]);
+        assert!(t.vulkan.contains("requires_keyboard=false\n"), "{}", t.vulkan);
+        assert_eq!(t.vulkan.matches("requires_keyboard=").count(), 1);
+        assert_eq!(t.warnings.len(), 1, "{:?}", t.warnings);
+    }
 }

@@ -101,7 +101,7 @@ Ver também: `PhoneComputerMode.md`, com os botões 📱/💻 e a regra altura m
 
 ## Requisito de entrada por teclado
 
-`requires-keyboard` é uma capacidade de entrada planejada, não uma propriedade visual de adaptação. Ela declara que o elemento precisa aceitar entrada por teclado; o runtime consulta as capacidades reais do ambiente e pode solicitar um teclado virtual quando não houver teclado físico e a plataforma oferecer esse recurso.
+`requires-keyboard` é uma capacidade de entrada, não uma propriedade visual de adaptação. Ela declara que o elemento precisa aceitar entrada por teclado; o runtime consulta as capacidades reais do ambiente e pode solicitar um teclado virtual quando não houver teclado físico e a plataforma oferecer esse recurso.
 
 Ela não classifica o ambiente como Android, Linux, celular ou PC. Um celular pode ter teclado físico conectado, e um desktop pode não ter teclado disponível. A engine deve verificar capacidades reais, não presumir pelo nome do dispositivo.
 
@@ -110,4 +110,4 @@ A propriedade é distinta de `KeyboardAdaptation`:
 - `requires-keyboard`: declara a necessidade de entrada por teclado.
 - `KeyboardAdaptation`: adapta o layout quando o teclado virtual está visível.
 
-A sintaxe planejada é `core.inputatt { .requires_keyboard = true }`. O grupo, o parser, a tradução e o runtime ainda não estão implementados. Ver [InputCapabilities.md](../planned/InputCapabilities.md) para o contrato completo e a lista de implementação.
+A sintaxe é `core.inputatt { .requires_keyboard = true }`: atributo tipado `InputAttributes` em `WolfStormAttributes2D.rs`, traduzido pelo DogRock para `requires_keyboard=true` no frontend e lido pelo Hamster, que pede entrada de teclado quando o elemento recebe foco. Abrir o teclado virtual de verdade ainda depende da integração com a plataforma. Ver [InputCapabilities.md](../planned/InputCapabilities.md) para o contrato completo e a lista de implementação.

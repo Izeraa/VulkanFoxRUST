@@ -165,6 +165,11 @@ pub trait InputHost {
     fn cell_mode(&mut self);
     /// As camadas mudaram por um comando "layer:..." (a janela refaz a faixa/3D da UI)
     fn layers_changed(&mut self);
+    /// O elemento focado declarou `requires_keyboard` no WolfStorm:
+    /// a janela/plataforma decide como atender — teclado físico já
+    /// presente, ou solicitar o teclado virtual quando ela oferece um.
+    /// Padrão: nada (ainda sem integração de plataforma).
+    fn request_keyboard(&mut self, _element_id: &str) {}
     /// Mensagem de depuração
     fn log(&mut self, _mensagem: &str) {}
 }
@@ -228,6 +233,7 @@ impl InputContext<'_> {
             return false;
         }
         self.ui.focused_id = (self.ui.focused_id + 1) % n;
+        self.note_focused_keyboard();
         true
     }
 
@@ -242,11 +248,30 @@ impl InputContext<'_> {
         } else {
             self.ui.focused_id - 1
         };
+        self.note_focused_keyboard();
         true
     }
 
     pub fn set_focus(&mut self, element_id: i32) {
         self.ui.focused_id = element_id;
+        self.note_focused_keyboard();
+    }
+
+    /// Se o elemento focado declarou `requires_keyboard`, pede a
+    /// entrada de teclado à janela/plataforma. Não é regra de aparelho:
+    /// quem decide entre teclado físico e virtual é a plataforma.
+    fn note_focused_keyboard(&mut self) {
+        let focused = self.ui.focused_id;
+        if focused < 0 {
+            return;
+        }
+        if let Some(element) = self.elements.get(focused as usize) {
+            if element.requires_keyboard {
+                let id = element.id.clone();
+                self.host.request_keyboard(&id);
+                self.log(&format!("[input] {} requires_keyboard: entrada de teclado solicitada", id));
+            }
+        }
     }
 
     /// -1 se nenhum
@@ -448,6 +473,7 @@ impl InputContext<'_> {
         {
             self.elements[idx].open = !self.elements[idx].open;
             self.ui.focused_id = element_id;
+            self.note_focused_keyboard();
             return;
         }
 
@@ -474,6 +500,7 @@ impl InputContext<'_> {
         // clique comum: dá o foco
         self.ui.focused_id = element_id;
         self.log(&format!("[input] click no elemento {} ({})", element_id, e.id));
+        self.note_focused_keyboard();
     }
 
     // ------------------------------------------------------------------------
@@ -493,7 +520,24 @@ impl InputContext<'_> {
                 self.host.stop();
                 self.log("[input] ESC → fechando app");
             }
-            outra => self.log(&format!("[input] tecla 0x{:x}", outra)),
+            outra => {
+                let focused = self.ui.focused_id;
+                let target = if focused >= 0 {
+                    self.elements
+                        .get(focused as usize)
+                        .filter(|element| element.requires_keyboard)
+                        .map(|element| element.id.clone())
+                } else {
+                    None
+                };
+                match target {
+                    Some(id) => self.log(&format!(
+                        "[input] tecla 0x{:x} -> {} (requires_keyboard)",
+                        outra, id
+                    )),
+                    None => self.log(&format!("[input] tecla 0x{:x}", outra)),
+                }
+            }
         }
     }
 
@@ -510,6 +554,7 @@ mod testes {
         telas: Vec<u32>,
         tela_ok: bool,
         chamadas: Vec<&'static str>,
+        teclados: Vec<String>,
         logs: Vec<String>,
     }
 
@@ -544,6 +589,9 @@ mod testes {
         }
         fn layers_changed(&mut self) {
             self.chamadas.push("camadas");
+        }
+        fn request_keyboard(&mut self, element_id: &str) {
+            self.teclados.push(element_id.to_string());
         }
         fn log(&mut self, m: &str) {
             self.logs.push(m.to_string());
@@ -602,6 +650,27 @@ mod testes {
 
         let mut vazio = Cenario::novo(vec![]);
         assert!(!vazio.ctx().focus_next() && !vazio.ctx().focus_prev());
+    }
+
+    #[test]
+    fn requires_keyboard_pede_teclado_ao_focar_e_recebe_a_tecla() {
+        let mut campo = el("search", Tag::Button);
+        campo.requires_keyboard = true;
+        let mut c = Cenario::novo(vec![campo, el("plain", Tag::Button)]);
+
+        c.ctx().dispatch_click(0);
+        assert_eq!(c.host.teclados, vec!["search"]);
+        c.ctx().dispatch_key(0x61);
+        assert!(c.host.logs.last().unwrap().contains("search"), "{:?}", c.host.logs);
+
+        // elemento sem a declaração não pede teclado
+        c.ctx().dispatch_click(1);
+        assert_eq!(c.host.teclados.len(), 1);
+
+        // Tab de volta ao campo pede de novo
+        c.ctx().dispatch_key(KEY_TAB);
+        assert_eq!(c.ui.focused_id, 0);
+        assert_eq!(c.host.teclados.len(), 2);
     }
 
     #[test]

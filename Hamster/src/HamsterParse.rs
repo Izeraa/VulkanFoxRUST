@@ -225,6 +225,7 @@ fn parse_element(idx: usize, sec: &Secao, warnings: &mut Vec<String>) -> Element
         .get("adaptation_priority")
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(0);
+    e.requires_keyboard = verdadeiro(sec, "requires_keyboard");
     if e.layout_block == LayoutBlock::Auto {
         e.layout_block = if e.has_adaptation(AdaptationProperty::UpAdaptation) {
             LayoutBlock::Top
@@ -579,6 +580,18 @@ text_align=center
         let r = parse_frontend("[ELEMENT_0]\ntag=text\nlayer=9999\n[ELEMENT_1]\ntag=text\nlayer=-4\n[ELEMENT_2]\ntag=text\nlayer=160\n");
         let camadas: Vec<i32> = r.elements.iter().map(|e| e.layer).collect();
         assert_eq!(camadas, vec![210, 1, 160]);
+    }
+
+    #[test]
+    fn requires_keyboard_vem_do_frontend() {
+        let r = parse_frontend(
+            "[ELEMENT_0]\ntag=input\nid=search\nrequires_keyboard=true\n\
+             [ELEMENT_1]\ntag=input\nid=optional\nrequires_keyboard=false\n\
+             [ELEMENT_2]\ntag=button\nid=plain\n",
+        );
+        assert!(r.elements[0].requires_keyboard);
+        assert!(!r.elements[1].requires_keyboard);
+        assert!(!r.elements[2].requires_keyboard);
     }
 
     #[test]

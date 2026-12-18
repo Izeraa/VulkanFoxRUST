@@ -366,6 +366,28 @@ mod tests {
     }
 
     #[test]
+    fn parses_inputatt_requires_keyboard() {
+        let parsed = parse(
+            r#"
+            Input search_field() {
+                core.htmlatt { .placeholder = "Search..." }
+                core.inputatt { .requires_keyboard = true }
+            }
+            "#,
+        )
+        .unwrap();
+
+        assert_eq!(parsed.nodes.len(), 1);
+        assert_eq!(
+            parsed.nodes[0].3[1],
+            (
+                "inputatt".to_string(),
+                vec![("requires_keyboard".to_string(), "true".to_string())]
+            )
+        );
+    }
+
+    #[test]
     fn recognizes_only_element_form() {
         assert!(recognizes("Button play() {}"));
         assert!(!recognizes("fn main() {}"));

@@ -13,6 +13,7 @@ use super::wolfstorm_attributes_2d::{
     EditAttributes,
     GestureAttributes,
     HtmlAttributes,
+    InputAttributes,
     KeyframeAttributes,
     LayerAttributes,
     Length,
@@ -48,6 +49,8 @@ pub struct Core {
     pub html: HtmlAttributes,
     pub style: StyleAttributes,
     pub script: ScriptAttributes,
+    /// Input capabilities declared with `core.inputatt`.
+    pub input: InputAttributes,
 }
 
 

@@ -364,6 +364,13 @@ pub struct Element {
     pub adaptation: Vec<AdaptationProperty>,
     pub adaptation_priority: i32,
 
+    /// Capacidade de entrada declarada no WolfStorm
+    /// (`core.inputatt { .requires_keyboard = true }`, traduzida pelo
+    /// DogRock como `requires_keyboard=true`). Não é regra de aparelho:
+    /// ao receber foco, o elemento pede entrada de teclado ao runtime,
+    /// que usa o teclado físico ou solicita o virtual à plataforma.
+    pub requires_keyboard: bool,
+
     pub text_align: String,
     pub open: bool,
     pub auto_generated: bool,

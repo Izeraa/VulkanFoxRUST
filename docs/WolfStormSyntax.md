@@ -35,12 +35,13 @@ An element has a type, a name and a block. Properties are grouped inside `core`,
     }
 
 - An element inside another element becomes its child in the tree.
-- Property groups: `core.htmlatt`, `core.styleatt`, `core.layoutatt`, `core.scriptatt` and `core.dockatt` and `core.adaptatt`.
+- Property groups: `core.htmlatt`, `core.styleatt`, `core.layoutatt`, `core.scriptatt`, `core.dockatt`, `core.adaptatt` and `core.inputatt`.
 - Every element has `core` (identity and attributes). Blocks contain children and preserve hierarchy.
 - Position and size go in `core.layoutatt { .x, .y, .width, .height }`.
 - Width and x use vw; height and y use vh. Explicit units such as px, %, cm, vw and vh are preserved.
 - Adaptation properties are optional in the author file: elements that need them receive a translator preset, and `core.adaptatt { .adaptation = "LeftAdaptation" }` replaces that preset.
 - `onclick` declares an action as text; AnubisStage handles it. Examples include `screen:N`, `window:close` and `layer:...`.
+- `core.inputatt { .requires_keyboard = true }` declares the `requires-keyboard` input capability: the element needs keyboard input. It is an attribute (`InputAttributes` in `WolfStormAttributes2D.rs`, carried by every element's `core`), not a device or operating-system rule, and it is separate from `KeyboardAdaptation`. DogRock translates it to `requires_keyboard=true` in `FrontEnd_Vulkan.txt`; Hamster reads it and, when the element receives focus, requests keyboard input from the platform. See `planned/InputCapabilities.md`.
 
 ## Rust implementation
 

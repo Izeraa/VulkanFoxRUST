@@ -816,6 +816,32 @@ pub struct SensorAttributes {
 
 
 // ============================================================================
+// < Input capabilities (InputAttributes) >
+// ============================================================================
+
+// Scope: 2D
+// InputAttributes: what input an element needs to perform its intended
+// interaction. This is a capability, not a device or operating-system
+// selector: the runtime inspects the input methods actually available
+// (physical keyboard, virtual keyboard, attached keyboard) instead of
+// assuming them from the device category.
+//
+// Author syntax: core.inputatt { .requires_keyboard = true }
+// The public property name is `requires-keyboard`; the typed field is
+// `requires_keyboard`. It is separate from KeyboardAdaptation, which
+// only adapts layout while a virtual keyboard is visible.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct InputAttributes {
+    /// The element needs keyboard input. When it receives focus, the
+    /// runtime routes keyboard events to it and may request a virtual
+    /// keyboard from the platform when no physical keyboard is present.
+    /// It does not require a physical keyboard to exist.
+    pub requires_keyboard: bool,
+}
+
+
+// ============================================================================
 // < Celular (MobileAttributes) >
 // ============================================================================
 
