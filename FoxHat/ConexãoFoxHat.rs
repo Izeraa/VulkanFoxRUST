@@ -43,3 +43,5 @@ pub fn texto_da_cena(cena: &parser::Scene) -> String {
 pub fn ping() -> &'static str {
     "pong"
 }
+#[path = "RustScriptTree.rs"]
+pub mod rustscript_tree;
