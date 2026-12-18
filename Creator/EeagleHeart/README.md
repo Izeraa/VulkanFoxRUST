@@ -66,3 +66,20 @@ Ideia registrada e decidida em 2026-12-18. A pasta ainda guarda o
 nome antigo com E dobrado (`EeagleHeart`) e um telefone provisório;
 a implementação — gerar as camadas, guardar no Filebox e compor no
 Hamster — é o próximo degrau, quando o Izera mandar.
+
+
+## Camadas independentes, fala e controle de renderização (2026-12-18)
+
+A separação em layers pode ir além de iluminação e expressões. Em uma animação com diálogo, a boca pode ser uma layer independente: o corpo continua usando seus quadros de movimento enquanto a layer da boca troca conforme a fala/visemas. Isso permite reutilizar a mesma animação corporal com falas diferentes, sem renderizar novamente o personagem inteiro, desde que os quadros e máscaras necessários tenham sido gerados.
+
+O pipeline também considera objetos funcionais de renderização:
+
+- **Camera**: objeto de controle que define ponto de vista, enquadramento e projeção; não aparece como sprite na imagem final.
+- **Sun**: objeto de controle que representa uma fonte de iluminação; não aparece como sprite na imagem final.
+- Esses objetos pertencem ao programa/cena e podem ser organizados e configurados por meio do Filebox.
+
+Um SVG pode reunir vários quadros/grupos/layers, e também pode existir um SVG separado para cada animação (por exemplo, idle.svg, walk.svg, jump.svg). SVG não possui páginas nativas como PDF; a organização de quadros pode usar grupos, símbolos e viewBox. As imagens do personagem continuam sendo PNG rasterizados dentro da composição SVG, não vetores convertidos.
+
+A alteração de iluminação após a renderização tem limites: uma layer estilizada pode ser independente, mas relighting 3D correto pode exigir passes auxiliares (máscaras, normais, profundidade) ou uma nova renderização. A câmera e as luzes são entradas do processo de renderização, não simples layers de imagem.
+
+Essas ideias são futuras; não significam que lip-sync, câmera/sol integrados ou geração de animações em camadas já estejam implementados.
