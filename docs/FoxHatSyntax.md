@@ -65,6 +65,11 @@ text and passes it to the FoxHat parser through the connection. The
 source is DSL text, not an ordinary Rust program; the author does not
 write Rust implementation code or a `main()` function.
 
+`FoxHat/referencia/` holds old FoxHat files kept as reference and
+history. They do **not** define the author's writing form and must not
+be treated as syntax authority; the author's form is the approved
+layer/Time struct-block syntax above.
+
 FoxHat does not generate a phase yet: selecting a FoxHat source in the
 Build 2D flow parses the scene and writes `FoxHat_Scene.txt` as proof,
 then stops before the 2D frontend. Attribute groups
