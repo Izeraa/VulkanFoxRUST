@@ -53,3 +53,24 @@ When 3D build modes are implemented, `assets/` is expected to replace
 the current `Libraries/data/models` copy for 3D outputs.
 
 See also: `regras/Build3DAnd3DMaxFolders.md` for the full planned 3D/3DMAX post-build folder tree, including where SpiderWeb artifacts live under `worlds/`.
+
+
+## World files, Filebox references and future Assets library (2026-12-18)
+
+The intended separation is:
+
+- worlds/ describes the authored world: world -> phase -> scenario. A scenario's FoxHat source / SpiderWeb output (.rs, later .bin) records scene composition such as coordinates, placement, relationships, timing and references to resources.
+- Filebox/ stores and organizes the reusable subjects/objects and their properties. Models, animation resources and generated visual representations belong with the relevant subject (or are referenced there).
+- assets/ is a separate library of example and reusable 3D resources—sample objects, meshes, models, textures/bitmaps and animations—to support a future 3D world creator/organizer for games and anime/video production. It is raw material, not a world file and not a substitute for Filebox.
+
+SpiderWeb should be able to resolve and load SVG animation resources referenced by a world/phase from Filebox. The world file should normally keep a resource reference plus scene data (for example, a subject reference and its position), not duplicate the SVG or large model bytes.
+
+## Future layered 3D-to-2D production path
+
+A future viewer/editor pipeline associated with OwnProgram and the EagleHeart direction may render selected 3D views and animation frames as PNG images, then organize those raster frames inside SVG compositions with named groups/layers. PNGs do not become vectors: SVG acts as a container/composition format.
+
+An animation can have its own SVG file, and that SVG may group multiple frames and independent layers. This supports changing a mouth/viseme layer for dialogue while reusing the body animation, and separating effects such as masks, shadows or stylized lighting where the required render data exists.
+
+Camera and light sources (such as a Sun) are functional scene/render-control objects, not visible assets by default. They can be organized and referenced through Filebox. The camera controls view/projection; light objects control rendering. Correct post-render relighting may require auxiliary passes (normals, depth, masks) or rerendering; a flat PNG by itself cannot reproduce arbitrary 3D lighting.
+
+These are future design directions. The current implemented 3D viewer/importer status remains as described above; do not treat the world creator, SpiderWeb SVG loading, layered animation generation or lip-sync as implemented.
