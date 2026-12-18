@@ -558,16 +558,28 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
                     err(format!("não consegui gravar {}: {e}", caminho_traduzida.display()));
                     return false;
                 }
-                let fase = arquivos.join("SpiderWeb_Phase.txt");
-                if let Err(e) = fs::write(&fase, conexao_spiderweb::generator::generate_phase(&traduzida)) {
-                    err(format!("não consegui gravar {}: {e}", fase.display()));
+                // Saída do FoxHat é .rs que vira .bin, igual ao
+                // AnubisStage: SpiderWeb gera SpiderWeb.rs e o Build
+                // compila com rustc para SpiderWeb.bin.
+                let fase_rs = arquivos.join("SpiderWeb.rs");
+                if let Err(e) = fs::write(&fase_rs, conexao_spiderweb::generator::generate_phase_rs(&traduzida)) {
+                    err(format!("não consegui gravar {}: {e}", fase_rs.display()));
                     return false;
                 }
-                info(format!(
-                    "FoxHat: LynxLogic traduziu {} comando(s) e SpiderWeb montou a fase em {}",
-                    traduzida.commands.len(),
-                    fase.display()
-                ));
+                let fase_bin = arquivos.join("SpiderWeb.bin");
+                let output = Command::new("rustc")
+                    .arg("--edition=2021").arg("--crate-type=cdylib").arg(&fase_rs)
+                    .arg("-o").arg(&fase_bin).output();
+                match output {
+                    Ok(o) if o.status.success() => info(format!(
+                        "FoxHat: LynxLogic traduziu {} comando(s), SpiderWeb gerou {} e compilou {}",
+                        traduzida.commands.len(),
+                        fase_rs.display(),
+                        fase_bin.display()
+                    )),
+                    Ok(o) => err_com_detalhes("falha ao compilar SpiderWeb.rs", &String::from_utf8_lossy(&o.stderr)),
+                    Err(e) => err(format!("não consegui iniciar rustc para SpiderWeb: {e}")),
+                }
             }
             Err(e) => err_com_detalhes("FoxHat: sintaxe inválida", &e),
         }
