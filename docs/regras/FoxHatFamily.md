@@ -73,7 +73,7 @@ Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/SpiderWeb/` e p
 
 A biblioteca de especificações e o backend da FoxHat (decisão de 2026-12-18).
 
-O FoxHat tem 3 funções: linguagem lógica, linguagem 3D e compatível com Rust para quem quer escrever Rust diretamente. Os blocos de tradução são `script { }` (JS básico traduzido literalmente para Rust), `script3D { }` (cena 3D) e `rustscript { }` (Rust direto). O LeopardSkate é a biblioteca que ajuda a tradução e as 3 lógicas: ela sabe o que elas significam — catálogo de comandos, API do subject que os três blocos chamam do mesmo jeito, tipos, unidades e eventos. O LynxLogic traduz apontando para essa biblioteca, e o HareBackend, que trabalha direto com o FoxHat, consome as mesmas especificações.
+O FoxHat tem 3 funções: linguagem lógica, linguagem 3D e compatível com Rust para quem quer escrever Rust diretamente. Os blocos são `script { }` (lógica FoxHat com palavras completas, traduzida para Rust), `script3D { }` (cena 3D) e `rustscript { }` (Rust direto). `script` não significa JavaScript: o nome identifica o bloco de lógica de alto nível do FoxHat. O LeopardSkate é a biblioteca que ajuda a tradução e as 3 lógicas: ela sabe o que elas significam — catálogo de comandos, API do subject que os três blocos chamam do mesmo jeito, tipos, unidades e eventos. O LynxLogic traduz apontando para essa biblioteca, e o HareBackend, que trabalha direto com o FoxHat, consome as mesmas especificações.
 
 Papel: ser a parte rápida e elegante que executa o backend da FoxHat, fazendo as manobras por baixo da DSL.
 
