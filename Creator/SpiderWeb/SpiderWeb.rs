@@ -53,6 +53,42 @@ pub fn generate_phase_rs(translated: &TranslatedScene) -> String {
         ));
     }
     out.push_str("];\n\n");
+    // Personagem em .bin pode ter evento de verdade, nao so dado:
+    // a fase gerada traz a tabela de eventos por sujeito e o
+    // despacho que o Hamster chama quando algo acontece na cena.
+    out.push_str(
+        "pub struct PhaseEvent {\n\
+         \x20   pub subject: &'static str,\n\
+         \x20   pub event: &'static str,\n\
+         \x20   pub action: &'static str,\n\
+         }\n\n\
+         pub const EVENTS: &[PhaseEvent] = &[\n",
+    );
+    for subject in &subjects {
+        for (event, action) in [
+            ("animation_end", "idle"),
+            ("arrive", "idle"),
+            ("collide", "stop"),
+            ("zone_enter", "look"),
+            ("zone_exit", "idle"),
+        ] {
+            out.push_str(&format!(
+                "    PhaseEvent {{ subject: \"{}\", event: \"{}\", action: \"{}\" }},\n",
+                escape(subject), event, action
+            ));
+        }
+    }
+    out.push_str(
+        "];\n\n\
+         /// O Hamster chama quando um evento acontece com um sujeito;\n\
+         /// devolve a acao declarada na teia, ou vazio se nao houver.\n\
+         pub fn on_event(subject: &str, event: &str) -> &'static str {\n\
+         \x20   EVENTS.iter()\n\
+         \x20       .find(|e| e.subject == subject && e.event == event)\n\
+         \x20       .map(|e| e.action)\n\
+         \x20       .unwrap_or(\"\")\n\
+         }\n\n",
+    );
     out.push_str(
         "#[no_mangle]\n\
          pub extern \"C\" fn spiderweb_abi_version() -> u32 { 1 }\n\n\
