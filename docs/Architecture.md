@@ -186,3 +186,20 @@ stack adaptation piles children, overflow removes excess from flow,
 balloon floats in overlay, safe area keeps margins, keyboard adaptation
 raises the focused element, and collapse respects the collapsed state.
 See `regras/ResponsivenessPrinciples.md` and `Hamster.md`.
+
+
+## World composition, visual resources and render-control objects (2026-12-18)
+
+The responsibilities are distinct:
+
+- **Filebox** organizes reusable subjects/objects, assigns their properties, and is intended to support class construction. It stores or references heavy resources such as models, animation files and SVG compositions.
+- **SpiderWeb** describes and builds the world/phase/scenario. Its generated .rs artifact may contain coordinates, placement, relationships and references to Filebox resources; it should not embed large model or animation files. It may resolve and load SVG animation resources referenced by the scene.
+- **Assets/** is a separate collection of example and reusable 3D resources for a future world creator/organizer aimed at games and anime/video creation. It is source material, not the world description and not a replacement for Filebox.
+- **Camera and light sources** (for example, a Sun) are functional scene/render-control objects of the program. They are not visible sprites by default. Their settings and references can be organized through Filebox, without making Filebox their renderer or owner.
+- **OwnProgram / EagleHeart direction**: a future 3D viewer/editor pipeline can render selected views and animation frames to PNG images organized inside SVG compositions. Each animation may have its own SVG; one SVG may contain multiple frame groups/layers. PNG remains raster content—the SVG is the named, layered composition container.
+
+The 210 semantic layers make it possible to select/render parts by responsibility, but they are not 210 independent GPU render passes. A mouth layer can be changed independently for lip-sync while the body animation continues. Camera, lighting and layer separation are inputs/outputs of a future rendering pipeline, not features claimed as fully implemented today.
+
+For post-render lighting changes, a flat PNG alone is insufficient for physically correct relighting. The pipeline may need auxiliary passes (such as masks, normals or depth) or a fresh render. A simple stylized lighting overlay can be independent where the art direction allows it.
+
+All of this is a design direction, not a claim that the complete 3D world creator, SVG animation pipeline or lip-sync system is implemented.
