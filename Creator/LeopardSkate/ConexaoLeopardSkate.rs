@@ -8,11 +8,22 @@
 //! para esta biblioteca, e o HareBackend consome as mesmas
 //! especificações ao trabalhar direto com o FoxHat.
 
+#[path = "LeopardSkateTypes.rs"]
+pub mod types;
+#[path = "LeopardSkateCommands.rs"]
+pub mod commands;
+#[path = "LeopardSkateScript.rs"]
+pub mod script;
+#[path = "LeopardSkateScript3D.rs"]
+pub mod script3d;
+#[path = "LeopardSkateRustScript.rs"]
+pub mod rustscript;
+
 /// Nome desta conexão
 pub const NOME: &str = "LeopardSkate";
 pub const PASTA: &str = "Creator/LeopardSkate";
 pub const PAPEL: &str = "Biblioteca de especificações e backend do FoxHat: catálogo de comandos, API do subject, tipos, unidades e eventos das três lógicas (script, script3D, rustscript)";
-pub const ESTADO: &str = "biblioteca documentada e registrada no Build; implementação ainda não existe";
+pub const ESTADO: &str = "biblioteca dividida por lógica (types, commands, script, script3d, rustscript) e registrada no Build; tradução e execução ainda não existem";
 pub const RECEBE_DE: &[&str] = &["FoxHat", "LynxLogic"];
 pub const ENTREGA_PARA: &[&str] = &["SpiderWeb", "HareBackend"];
 

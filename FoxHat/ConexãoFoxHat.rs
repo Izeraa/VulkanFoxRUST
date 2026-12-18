@@ -5,6 +5,14 @@
 
 #[path = "FoxHatParser.rs"]
 pub mod parser;
+#[path = "Script3DAttributes3D.rs"]
+pub mod attributes;
+#[path = "Script3DElements3D.rs"]
+pub mod elements;
+#[path = "Script3DLayers.rs"]
+pub mod layers;
+#[path = "Script3DSpecialElements.rs"]
+pub mod special_elements;
 
 /// Nome desta conexão
 pub const NOME: &str = "FoxHat";

@@ -45,7 +45,7 @@ layer 5 {
 }
 ```
 
-Estado: **parcial**. O parser Rust da forma `layer/Time` está implementado (`FoxHat/FoxHatParser.rs`, exemplo `prebuild/alice.rs`), decisão de 2026-12-18 de começar por ela; a forma rica de cena `foxhat! { scene ... }` continua como descrição futura completa, com o layer/Time como parte de timeline dentro dela. Ver `docs/FoxHatSyntax.md`.
+Estado: **parcial**. O parser Rust da forma `layer/Time` está implementado (`FoxHat/FoxHatParser.rs`, exemplo `prebuild/script3d_alice.rs`), decisão de 2026-12-18 de começar por ela; a forma rica de cena `foxhat! { scene ... }` continua como descrição futura completa, com o layer/Time como parte de timeline dentro dela. Ver `docs/FoxHatSyntax.md`.
 
 ### LynxLogic
 
@@ -77,7 +77,7 @@ O FoxHat tem 3 funções: linguagem lógica, linguagem 3D e compatível com Rust
 
 Papel: ser a parte rápida e elegante que executa o backend da FoxHat, fazendo as manobras por baixo da DSL.
 
-Estado: **plano documentado**. A pasta `Creator/LeopardSkate/` tem README e conexão, registrada no Build (telefone e ping); a implementação da biblioteca ainda não existe.
+Estado: **plano documentado e dividido**. A pasta `Creator/LeopardSkate/` tem README, conexão registrada no Build (telefone e ping) e a biblioteca dividida por lógica: `LeopardSkateTypes.rs`, `LeopardSkateCommands.rs`, `LeopardSkateScript.rs`, `LeopardSkateScript3D.rs` e `LeopardSkateRustScript.rs`. O FoxHat também foi dividido como o WolfStorm: `Script3DAttributes3D.rs`, `Script3DElements3D.rs`, `Script3DLayers.rs`, `Script3DSpecialElements.rs` e `Script3DTree3D.rs`. Nomes de arquivo do autor começam pela lógica: `script3d_...`, `script_...`, `rustscript_...`. Comandos e nomes todos em inglês; só a documentação pode ficar em português. Tradução e execução ainda não existem.
 
 ## Pipeline planejado
 

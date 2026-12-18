@@ -8,7 +8,7 @@ translator provide the implementation.
 
 State: **PARTIAL**. The Rust parser for the layer/Time form exists
 (`FoxHat/FoxHatParser.rs`, wired through `FoxHat/ConexãoFoxHat.rs` and
-Build, with `prebuild/alice.rs` as the author example). LynxLogic and
+Build, with `prebuild/script3d_alice.rs` as the author example). LynxLogic and
 SpiderWeb do not exist yet, so the proof output is `FoxHat_Scene.txt`,
 the deterministic text of the parsed scene. The richer scene examples
 (Form 2) remain unreconciled with Form 1.
@@ -130,5 +130,31 @@ LeopardSkate is the library that knows what the three logics mean —
 command catalog, subject API, types, units and events — so LynxLogic
 translates pointing at it and HareBackend consumes the same
 specifications. The parser does not accept the three blocks yet.
+
+Author file names start with their logic: `script3d_...`,
+`script_...` or `rustscript_...` (example: `prebuild/script3d_alice.rs`).
+Commands and names are all in English; only documentation may be in
+Portuguese.
+
+The 3D code is divided like WolfStorm, one job per file:
+
+```text
+FoxHat/
+  Script3DAttributes3D.rs     transformatt, animationatt groups
+  Script3DElements3D.rs       subjects that can exist in the scene
+  Script3DLayers.rs           layers 1-150 (3D) and 1-200 (3DMAX), Time
+  Script3DSpecialElements.rs  spawn, zone, collider, trigger, checkpoint
+  Script3DTree3D.rs           typed scene tree the parser mounts
+  FoxHatParser.rs             layer/Time parser
+  ConexãoFoxHat.rs            telephone to Build
+
+Creator/LeopardSkate/
+  LeopardSkateTypes.rs        types and units
+  LeopardSkateCommands.rs     command catalog
+  LeopardSkateScript.rs       basic JavaScript names of `script`
+  LeopardSkateScript3D.rs     Filebox, SpiderWeb, assets/worlds specs
+  LeopardSkateRustScript.rs   screen, onclick and VulkanFox actions
+  ConexaoLeopardSkate.rs      telephone to Build
+```
 
 See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.

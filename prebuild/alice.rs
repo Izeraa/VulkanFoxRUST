@@ -1,22 +1,2 @@
-// FoxHat example: Alice scene in the layer/Time form.
-// The author writes only FoxHat: no flags, no imports, no Rust main.
-// Build reads this .rs as DSL text and FoxHatParser mounts the scene.
-
-layer 5 {
-  Time (00:00) {
-      alice.animation("idle")
-  }
-  Time (00:05) {
-      alice.animation("walk")
-      alice.movex(0.5)m
-  }
-  Time (00:08) {
-      alice.animation("jump")
-  }
-}
-
-layer 6 {
-  Time (00:05) {
-      rabbit.run()
-  }
-}
+// Renamed: author files start with their logic.
+// Use script3d_alice.rs in this folder.

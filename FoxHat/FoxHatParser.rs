@@ -21,56 +21,15 @@
 //! LynxLogic, quem monta o cenário é o SpiderWeb; nenhum dos dois
 //! existe ainda, então a saída de prova é `scene_text`.
 
-/// One parsed FoxHat scene: layers in declaration order.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Scene {
-    pub layers: Vec<Layer>,
-}
+#[path = "Script3DTree3D.rs"]
+pub mod tree;
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Layer {
-    pub number: u32,
-    pub times: Vec<TimeBlock>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct TimeBlock {
-    /// When the commands happen, in seconds from the scene start.
-    pub at_seconds: f64,
-    pub commands: Vec<Command>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Command {
-    pub subject: String,
-    pub name: String,
-    pub arguments: Vec<Argument>,
-    /// Unit written after the closing parenthesis, e.g. `m` in
-    /// `alice.movex(0.5)m`.
-    pub unit: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Argument {
-    Text(String),
-    Number(f64),
-    Ident(String),
-}
+pub use tree::{Argument, Command, Layer, Scene, TimeBlock};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Parsed {
     pub scene: Scene,
     pub warnings: Vec<String>,
-}
-
-impl Scene {
-    pub fn command_count(&self) -> usize {
-        self.layers
-            .iter()
-            .flat_map(|layer| &layer.times)
-            .map(|time| time.commands.len())
-            .sum()
-    }
 }
 
 /// Commands the catalog already knows. Unknown commands still parse
