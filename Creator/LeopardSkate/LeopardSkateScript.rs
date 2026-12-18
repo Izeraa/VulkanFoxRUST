@@ -7,13 +7,16 @@
 //! LynxLogic traduz literalmente o básico para Rust. Esta é a lista
 //! honesta do que a tradução conhece; fora dela, avisa em vez de fingir.
 //!
-//! Peça importante: `getElementById` com bloco, melhoria sobre o JS.
+//! Peça importante: `getElementByIdD` com bloco, melhoria sobre o JS.
+//! O nome muda só um pouco (D a mais) para o `getElementById` comum
+//! ficar livre: se no futuro alguém quiser traduzir JS diretamente,
+//! pega o funcionamento comum do JS sem colidir com a nossa forma.
 //! Tudo no WolfStorm tem id, feito para isso. Dentro do bloco a
 //! pessoa está dentro do elemento, com os grupos `core.htmlatt`,
 //! `core.styleatt` e `core.scriptatt`, e pode ter `if` dentro:
 //!
 //! ```text
-//! getElementById("btn_jogar") {
+//! getElementByIdD("btn_jogar") {
 //!     if (save_exists) {
 //!         core.htmlatt { .text = "Continuar" }
 //!     } else {
@@ -61,7 +64,7 @@ pub const JS_BASICS: &[JsSpec] = &[
     JsSpec { javascript: "Math.sqrt", rust: "f64::sqrt" },
     JsSpec { javascript: "Math.min / Math.max", rust: "f64::min / f64::max" },
     JsSpec {
-        javascript: "getElementById(\"id\") { ... }",
+        javascript: "getElementByIdD(\"id\") { ... }",
         rust: "element struct by id, block = inside the element",
     },
 ];

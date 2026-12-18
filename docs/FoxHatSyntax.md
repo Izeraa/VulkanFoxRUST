@@ -158,17 +158,21 @@ Of the eleven proposed modules, six are marked important:
 Out for now: Data Structures, Data Manipulation, Communication and
 Networking, Advanced Features and Modules.
 
-### `getElementById` with a block
+### `getElementByIdD` with a block
 
 Everything in WolfStorm has an id, made for this: the logic grabs
 the element by id, as in the DOM. The improvement over JavaScript
-is that `getElementById` takes a block, like a WolfStorm element.
+is a block form with a slightly different name, `getElementByIdD`
+(extra D), like a WolfStorm element. The common JavaScript name
+`getElementById` stays free: if someone in the future wants to
+translate JavaScript directly, the common JavaScript behavior can
+be taken as it is, without colliding with our block form.
 Inside the block the author is inside the element, with the same
 attribute groups as the declaration, and logic such as `if` can
 live inside:
 
 ```js
-getElementById("btn_jogar") {
+getElementByIdD("btn_jogar") {
     if (save_exists) {
         core.htmlatt { .text = "Continuar" }
     } else {
@@ -181,7 +185,7 @@ getElementById("btn_jogar") {
 Declaring and changing an element become the same writing. The
 element is a struct and the dot already navigates it
 (`btn_jogar.core.htmlatt.text`), the same in JavaScript, C and Rust;
-`getElementById` is the known door for whoever comes from the
+`getElementByIdD` is the known door for whoever comes from the
 browser, and underneath it returns the element struct. The honest
 list of what the translation knows lives in
 `Creator/LeopardSkate/LeopardSkateScript.rs`; outside it, the
