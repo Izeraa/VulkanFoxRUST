@@ -121,11 +121,12 @@ and logic for each phase. Both currently exist only as connections and
 empty preset files. LeopardSkate is the FoxHat specification library
 and backend (see TheZoo.md and `docs/regras/FoxHatFamily.md`).
 
-FoxHat has three functions: logic language, 3D language, and Rust
-compatibility for whoever wants to write Rust directly. The planned
-translation blocks are `script { }` (basic JavaScript-style logic,
-translated literally to Rust by LynxLogic), `script3D { }` (3D scene
-logic) and `rustscript { }` (direct Rust, no translation).
+FoxHat has three functions: a readable logic language, a 3D language,
+and Rust compatibility for whoever wants to write Rust directly. The
+planned blocks are `script { }` (FoxHat's readable high-level logic,
+translated to Rust by LynxLogic), `script3D { }` (3D scene logic) and
+`rustscript { }` (direct Rust, no translation). The name `script` does
+not mean JavaScript.
 LeopardSkate is the library that knows what the three logics mean —
 command catalog, subject API, types, units and events — so LynxLogic
 translates pointing at it and HareBackend consumes the same
