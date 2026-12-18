@@ -44,7 +44,7 @@ layer 5 {
 }
 ```
 
-Estado: **plano**. A sintaxe está documentada em `docs/FoxHatSyntax.md`, mas o parser Rust ainda não está implementado. Existem duas formas de escrita nos exemplos, `layer/Time` e a forma rica de cena `foxhat! { scene ... }`, e ainda falta decidir qual é o padrão, ou como as duas convivem.
+Estado: **parcial**. O parser Rust da forma `layer/Time` está implementado (`FoxHat/FoxHatParser.rs`, exemplo `prebuild/alice.rs`), decisão de 2026-12-18 de começar por ela; a forma rica de cena `foxhat! { scene ... }` continua como descrição futura completa, com o layer/Time como parte de timeline dentro dela. Ver `docs/FoxHatSyntax.md`.
 
 ### LynxLogic
 

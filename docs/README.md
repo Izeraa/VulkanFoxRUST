@@ -26,7 +26,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | regras/AnubisStage.md | Complex-element presets and backend role |
 | regras/Build2DAnd2DMax.md | 2D txt output versus future 2D MAX Rust/binary output |
 | legacy/README.md | Old documentation audit rules; legacy is memory, not automatic truth |
-| FoxHatSyntax.md | The 3D/backend DSL and its parser plan |
+| FoxHatSyntax.md | The 3D/backend DSL; layer/Time parser implemented, scene form planned |
 | WorldsAndAssets.md | worlds/ and assets/ for 3D |
 | DatabaseRusqlite.md | DataRabbit and the rusqlite decision |
 | TheZoo.md | Meaning and role of project names |
@@ -55,7 +55,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
     Build               compiled Build executable
     prebuild/           author-written .rs files containing DSL text
     WolfStorm/          2D DSL: Rust parser, typed structures and connection
-    FoxHat/             3D/backend DSL: Rust parser plan and examples
+    FoxHat/             3D/backend DSL: Rust layer/Time parser and examples
     Hamster/            engine/runtime (Rust crate, binary "squirrel")
     Creator/            translators, backends and compilers
       DogRock/          WolfStorm -> Vulkan/Wayland translator

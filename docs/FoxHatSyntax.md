@@ -6,8 +6,12 @@ Time describes when actions happen. Filebox organizes subjects and
 objects. The author writes FoxHat syntax only; the Rust parser and
 translator provide the implementation.
 
-State: **PLAN**. The parser will be implemented in Rust. The examples
-currently show two unreconciled authoring forms.
+State: **PARTIAL**. The Rust parser for the layer/Time form exists
+(`FoxHat/FoxHatParser.rs`, wired through `FoxHat/ConexãoFoxHat.rs` and
+Build, with `prebuild/alice.rs` as the author example). LynxLogic and
+SpiderWeb do not exist yet, so the proof output is `FoxHat_Scene.txt`,
+the deterministic text of the parsed scene. The richer scene examples
+(Form 2) remain unreconciled with Form 1.
 
 ## Form 1 — layer / Time
 
@@ -37,8 +41,11 @@ currently show two unreconciled authoring forms.
 - A unit may follow the closing parenthesis:
   `movex(0.5)m` means 0.5 meters.
 
-This is a proposed DSL form. A Rust lexer/parser must validate it and
-preserve layers, times, subjects, commands, arguments and units.
+This is the implemented DSL form. The Rust parser validates it and
+preserves layers, times, subjects, commands, arguments and units in a
+typed tree (`Scene -> Layer -> TimeBlock -> Command`). Layer numbers
+outside 1-200, duplicate layers, out-of-order Time blocks and unknown
+commands produce warnings, not rejection.
 
 ## Commands and attributes
 
@@ -52,13 +59,16 @@ run, jump and idle. Attribute groups include `transformatt` and
 
 ## Rust implementation
 
-The lexer, parser, typed scene tree, command catalog and attribute
-groups will be implemented as Rust modules. Build reads the author's
-`.rs` file as text and passes it to the FoxHat parser. The source is
-DSL text, not an ordinary Rust program; the author does not write
-Rust implementation code or a `main()` function.
+The parser and typed scene tree are implemented in Rust
+(`FoxHat/FoxHatParser.rs`). Build reads the author's `.rs` file as
+text and passes it to the FoxHat parser through the connection. The
+source is DSL text, not an ordinary Rust program; the author does not
+write Rust implementation code or a `main()` function.
 
-FoxHat does not generate output yet.
+FoxHat does not generate a phase yet: selecting a FoxHat source in the
+Build 2D flow parses the scene and writes `FoxHat_Scene.txt` as proof,
+then stops before the 2D frontend. Attribute groups
+(`transformatt`, `animationatt`) are still planned.
 
 ## Form 2 — scene examples
 
@@ -78,10 +88,9 @@ the number (`3m`, `90deg`, `0.5s`, `25m/s2`).
 These examples describe the intended DSL. The Rust parser does not
 yet exist, and the examples are not compiled directly as Rust.
 
-**Open decision:** which form is the standard. Form 1 follows the
-"struct blocks, simple to write" principle; Form 2 is closer to a full
-game description. They can coexist if layer/Time becomes the timeline
-part of a scene.
+**Decision (2026-12-18):** start with Form 1. Form 2 is not deleted;
+it is the future full scene description, and layer/Time is expected to
+live inside it as the timeline part.
 
 ## Principles
 
@@ -101,9 +110,10 @@ created by Build; this is not implemented yet (see WorldsAndAssets.md).
         -> phase backend artifacts
         -> Hamster
 
-LynxLogic walks the FoxHat tree and calls SpiderWeb per element.
-SpiderWeb generates the Rust backend data and logic for each phase.
-Both currently exist only as connections and empty preset files.
-LeopardSkate is planned as the FoxHat backend (see TheZoo.md).
+The parser step exists. LynxLogic will walk the FoxHat tree and call
+SpiderWeb per element; SpiderWeb will generate the Rust backend data
+and logic for each phase. Both currently exist only as connections and
+empty preset files. LeopardSkate is planned as the FoxHat backend
+(see TheZoo.md).
 
 See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.

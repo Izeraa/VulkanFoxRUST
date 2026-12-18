@@ -1,23 +1,32 @@
 //! Conexão FoxHat: o telefone do FoxHat com o Build.rs.
-//! Hoje o Build só gera saída pelo WolfStorm; o FoxHat é reconhecido e avisado.
+//! O parser Rust da forma layer/Time já lê a cena; LynxLogic (tradutor)
+//! e SpiderWeb (cenário) ainda não existem, então a saída de prova é o
+//! texto da cena lida (`FoxHat_Scene.txt`).
+
+#[path = "FoxHatParser.rs"]
+pub mod parser;
 
 /// Nome desta conexão
 pub const NOME: &str = "FoxHat";
 pub const PASTA: &str = "FoxHat";
 pub const PAPEL: &str = "DSL 3D e de backend: layers, Time, subjects e comandos";
-pub const ESTADO: &str = "protótipo JS (layer/Time); tradutor e gerador ainda não existem";
+pub const ESTADO: &str = "parser Rust layer/Time lê a cena; LynxLogic e SpiderWeb ainda não existem";
 pub const RECEBE_DE: &[&str] = &[];
 pub const ENTREGA_PARA: &[&str] = &["LynxLogic", "SpiderWeb"];
 
-/// O arquivo é do FoxHat? Procura `layer N {` e `Time (`.
+/// O arquivo é do FoxHat na forma layer/Time?
 pub fn reconhece(fonte: &str) -> bool {
-    let tem_time = fonte.match_indices("Time").any(|(i, _)| fonte[i + 4..].trim_start().starts_with('('));
-    let tem_layer = fonte.match_indices("layer").any(|(i, _)| {
-        let resto = fonte[i + 5..].trim_start();
-        resto.chars().next().map_or(false, |c| c.is_ascii_digit())
-            && resto.trim_start_matches(|c: char| c.is_ascii_digit()).trim_start().starts_with('{')
-    });
-    tem_time && tem_layer
+    parser::recognizes(fonte)
+}
+
+/// Lê a fonte FoxHat e devolve a cena tipada com os avisos.
+pub fn ler(fonte: &str) -> Result<parser::Parsed, String> {
+    parser::parse(fonte)
+}
+
+/// Texto de prova da cena lida, até o LynxLogic gerar a fase de verdade.
+pub fn texto_da_cena(cena: &parser::Scene) -> String {
+    parser::scene_text(cena)
 }
 
 /// Responde ao ping do Build.rs

@@ -19,7 +19,7 @@ PLAN = idea or decision without code.
 | Filebox | PARTIAL | file side in Turtle and Hare; no component on top |
 | GLSL crate | OK | naga, GLSL to SPIR-V; 2D presets and 3D shaders |
 | GLTF crate | PARTIAL | import works (rlib + C ABI); marked "incompleto" in its connection |
-| FoxHat | PLAN | DSL syntax is documented; the Rust parser is not implemented |
+| FoxHat | PARTIAL | Rust parser for the layer/Time form (`FoxHat/FoxHatParser.rs`) reads the scene into a typed tree and writes `FoxHat_Scene.txt` as proof; LynxLogic/SpiderWeb and the rich scene form remain plan |
 | LynxLogic, SpiderWeb | PLAN | connections only; all 32 preset files are empty |
 | LeopardSkate | PLAN | empty |
 | Build 2D | OK/PARTIAL | Minimal path closes: `prebuild/menu.rs` -> WolfStorm parser -> DogRock -> AnubisStage -> `Output/2D`; menu starts `1) 2DMAX` placeholder, `2) 2D`; legacy Portuguese names and stage folder naming remain |
@@ -54,9 +54,10 @@ the missing pieces. The `Build` executable (10 MB) was built there.
   are Rust infrastructure; DSL authoring files are separate `.rs` text sources.
 - The Rust WolfStorm parser and DogRock integration must preserve the typed
   tree and parent-child relationships through translation.
-- FoxHat still has two unreconciled authoring forms: `layer / Time /
-  subject.command` and the richer `foxhat! { scene ... }` examples.
-  Its Rust parser is not implemented (see FoxHatSyntax.md).
+- FoxHat started with the `layer / Time / subject.command` form
+  (2026-12-18): the Rust parser reads it and Build writes the scene
+  text as proof. The richer `foxhat! { scene ... }` examples remain
+  the future full scene form, not yet parsed (see FoxHatSyntax.md).
 - Docs README referred to README/ as if it were present; it is not in
   the snapshot.
 - Zoo: the three FoxHat-family roles were inconsistent. SpiderWeb is

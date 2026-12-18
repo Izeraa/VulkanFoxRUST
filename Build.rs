@@ -519,7 +519,30 @@ fn gerar_frontends_rs(fonte: &Path, arquivos: &Path) -> bool {
     };
 
     if conexao_foxhat::reconhece(&texto) {
-        warn("fonte reconhecida como FoxHat (3D): o FoxHat ainda não gera saída; hoje só o WolfStorm");
+        log("FoxHat: lendo a cena layer/Time do arquivo .rs");
+        match conexao_foxhat::ler(&texto) {
+            Ok(lido) => {
+                for aviso in &lido.warnings { warn(aviso); }
+                let _ = fs::remove_dir_all(arquivos);
+                if let Err(e) = fs::create_dir_all(arquivos) {
+                    err(format!("não consegui criar {}: {e}", arquivos.display()));
+                    return false;
+                }
+                let cena = arquivos.join("FoxHat_Scene.txt");
+                if let Err(e) = fs::write(&cena, conexao_foxhat::texto_da_cena(&lido.scene)) {
+                    err(format!("não consegui gravar {}: {e}", cena.display()));
+                    return false;
+                }
+                info(format!(
+                    "FoxHat: cena lida com {} layer(s) e {} comando(s); prova em {}",
+                    lido.scene.layers.len(),
+                    lido.scene.command_count(),
+                    cena.display()
+                ));
+                warn("FoxHat ainda não gera frontend 2D nem fase 3D: LynxLogic/SpiderWeb são o próximo degrau");
+            }
+            Err(e) => err_com_detalhes("FoxHat: sintaxe inválida", &e),
+        }
         return false;
     }
     if !connection_wolfstorm::recognizes(&texto) {
