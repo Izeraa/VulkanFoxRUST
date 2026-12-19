@@ -624,3 +624,65 @@ This convention applies to every SQLite database in VulkanFox, not only gameplay
 - `nome+funções.txt`: operations and functions that use the database.
 
 The database and its companion documents must be updated together whenever schema, rules or operations change. The convention is mandatory for engine, project, editor, module and persistence databases alike.
+
+
+### 16.15 Lazy loading and a lightweight creator UI
+
+Gameplay modes must not make the VulkanFox creator/editor unnecessarily heavy merely because many modes are available in the project or engine distribution.
+
+The existence of a module does not mean that it must be loaded into memory. The editor UI, the mode catalog and the executable gameplay modules have separate responsibilities and lifecycles.
+
+#### Lightweight catalog
+
+The editor should be able to display available gameplay modes using lightweight metadata, such as a mode ID, display name, description, version, compatibility information and package location.
+
+Displaying the list of available modes must not require loading every mode's executable `.bin`, initializing its runtime systems or opening every linked SQLite database. A small catalog or manifest is sufficient for discovery and presentation.
+
+#### Load on demand
+
+The intended loading sequence is:
+
+1. Hamster/editor starts with its essential runtime and UI components.
+2. The editor reads the lightweight catalog and displays available modes.
+3. When a creator selects a mode or opens a project that uses it, the system resolves that mode's manifest and declared dependencies.
+4. Only the required module binaries and resources are loaded and initialized.
+5. The linked SQLite configuration is opened when needed for inspection, editing, validation or runtime initialization—not simply because the mode exists in the catalog.
+6. The runtime validates the configuration and initializes the selected capabilities.
+7. When a mode or capability is no longer needed, its resources may be released safely, provided that no active object, task or dependent module still uses them.
+
+A project-specific build should package only the modes, shared capabilities and resources that the project actually requires.
+
+#### UI and runtime separation
+
+The editor UI should not directly own or permanently load the internal systems of every gameplay mode. It should communicate through declared module metadata, property schemas and editor/runtime interfaces.
+
+For example, the UI can show that a Platformer mode is available without loading the Platformer behavior. When the creator opens that mode's properties, the editor can load the relevant property schema and configuration data to construct the appropriate controls. The executable behavior is loaded when the project or runtime needs it.
+
+Where practical, generic editor controls should be generated from the module's declared property schema. Mode-specific custom UI should be optional and loaded only when that specialized interface is actually needed.
+
+This separation keeps the UI focused on editing and orchestration instead of turning it into a container for all gameplay implementations.
+
+#### Dependency-aware unloading and caching
+
+Lazy loading must be paired with safe resource lifecycle management:
+
+- Do not unload a module while active entities, callbacks, jobs or dependent modules still reference it.
+- Track declared dependencies and active usage before releasing resources.
+- Release resources when they are no longer needed, according to an explicit lifecycle policy.
+- Caching may avoid repeated loading, but must have controlled memory budgets and invalidation rules.
+- A failed or incompatible module load must produce a clear diagnostic and must not leave partially initialized state active.
+- SQLite connections and other resources must be closed or returned to their owner according to their lifecycle rules.
+
+The exact cache policy, asynchronous loading strategy and module-unload API remain implementation decisions.
+
+#### Expected benefits
+
+This architecture is intended to reduce unnecessary memory use, startup work and coupling between the editor UI and gameplay systems. A creator working on a small RPG should not need to initialize open-world, vehicle, fighting or platformer systems that the project does not use.
+
+Lazy loading does not by itself guarantee a lightweight UI: the editor must also avoid embedding every mode's controls and implementation into one permanently loaded interface. Metadata discovery, editor presentation and executable module loading must remain separate.
+
+#### Guiding principle
+
+> The existence of a module does not mean it needs to be loaded. Discover lightly, load on demand, and release safely.
+
+This is a planned architectural requirement, not a claim that Hamster or the editor already implements lazy loading or module unloading.
