@@ -6,11 +6,11 @@ layer(5) {
   time(00:00) {
       alice.animation("idle")
   }
-  Time (00:05) {
+  time(00:05) {
       alice.animation("walk")
       alice.movex(0.5)m
   }
-  Time (00:08) {
+  time(00:08) {
       alice.animation("jump")
   }
   alice.on("collide") {
@@ -22,7 +22,7 @@ layer(5) {
 }
 
 layer(6) {
-  Time (00:05) {
+  time(00:05) {
       rabbit.run()
   }
 }
