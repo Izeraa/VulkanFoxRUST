@@ -257,3 +257,102 @@ specification catalog; spelling and behavior must be defined there.
 
 This documents the intended authoring syntax. It does not mean that
 the parser or runtime already supports these event declarations.
+
+
+## script3D — struct-style declarations and dot paths
+
+**Design decision (2026-12-18):** the new direction for `script3D`
+is a declarative DSL organized around typed, struct-like blocks and
+explicit paths separated by dots. This follows the authoring model
+already used by WolfStorm: a declaration has a type, a name and a
+block; nested blocks preserve hierarchy; fields are explicit; the
+Rust implementation belongs to the parser and translator, not to
+the author.
+
+The intended style is illustrated by this proposal:
+
+    script3D {
+        Scene main() {
+            Subject alice() {
+                transform.position {
+                    .x = 0.0
+                    .y = 0.0
+                    .z = 0.0
+                }
+
+                animation.play = "idle"
+
+                alice.on.collision {
+                    animation.play = "fall"
+                }
+
+                alice.on.animationEnd {
+                    animation.play = "idle"
+                }
+            }
+
+            Camera camera() {
+                transform.position {
+                    .z = 10.0
+                }
+            }
+
+            Sun sun() {
+                light.intensity = 1.0
+            }
+        }
+    }
+
+This is an **illustrative design sketch**, not finalized grammar or
+implemented parser input. In particular, the exact declaration form
+for Filebox subjects, the ownership of event paths inside a subject
+block, and the final names of transform and lighting groups must be
+confirmed against the existing WolfStorm structures and the FoxHat
+specification catalog before implementation.
+
+### Syntax principles
+
+- Use named, typed blocks in the WolfStorm style: type + declared
+  name + block.
+- Use dot paths to navigate structured properties and actions:
+  `alice.position.x`, `alice.animation.play`,
+  `alice.on.collision`.
+- Prefer complete, explicit names over vague abbreviations.
+- Keep declarations descriptive. The DSL does not need to implement
+  scene execution, rendering, animation playback or physics itself.
+- Preserve the hierarchy in a typed syntax tree; do not flatten
+  declarations into untyped key/value maps.
+- Reuse WolfStorm's proven parser organization where it makes sense:
+  typed element structures, typed attribute groups, a tree that
+  preserves parent/child relationships, and a separate translator.
+  Do not copy 2D-only attributes or element types into 3D without a
+  reason.
+
+### Responsibilities
+
+1. **script3D source:** declares scene structure, Filebox subjects,
+   camera, lighting, transforms, animation references and events.
+2. **FoxHat parser:** reads the DSL and builds typed structures while
+   preserving names, fields, nesting and declaration order.
+3. **Translator:** resolves declarations and references, consults the
+   FoxHat specification catalog, and performs the heavier conversion.
+4. **Backend:** receives the translated representation and performs
+   the actual runtime/rendering work.
+
+The DSL is intentionally not a standalone execution engine. Like
+WolfStorm, its declarations have operational meaning because the
+translator and backend interpret them.
+
+### Relationship with the existing timeline form
+
+The existing `layer / Time` syntax and its parser are historical,
+working parts of FoxHat and must not be deleted or silently redefined.
+The struct-style scene model is the direction for the author-facing
+3D organization. Timeline/layer declarations can later be represented
+as typed parts of that scene model, after their exact relationship
+and grammar are designed.
+
+**Implementation status:** design direction approved; this section
+does not claim that the current parser accepts `script3D`, typed
+scene declarations or the new dot-path forms. The existing
+`layer / Time` parser remains the currently implemented form.
