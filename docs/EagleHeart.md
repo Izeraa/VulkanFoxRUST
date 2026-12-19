@@ -79,6 +79,66 @@ leveza, completo para quem quer o 3D inteiro.
   elemento pelo id com o programa rodando.
 
 
+
+## RuntimeEagleHeart
+
+O processamento adaptativo durante a execução fica separado em um módulo
+próprio: **`RuntimeEagleHeart.rs`**. EagleHeart continua sendo o nome da
+família e da capacidade de transformação 3D → 2D; RuntimeEagleHeart identifica
+a peça responsável por observar e administrar esse trabalho enquanto o jogo
+está rodando.
+
+O RuntimeEagleHeart acompanha o uso dos elementos da cena e pode priorizar a
+preparação de representações 2D para elementos que aparecem ou são reutilizados
+com frequência. A intenção é que o jogo comece usando os recursos 3D normais e,
+progressivamente, passe a reaproveitar representações 2D válidas quando isso
+reduzir o custo de renderização.
+
+Fluxo conceitual:
+
+1. O elemento é carregado e renderizado em 3D normalmente.
+2. O RuntimeEagleHeart observa sua frequência de uso/aparição e identifica
+   candidatos à conversão.
+3. A conversão é agendada respeitando um orçamento de processamento, para não
+   causar picos de trabalho durante o jogo.
+4. EagleHeart prepara as imagens e layers 2D, incluindo máscaras e informações
+   de oclusão quando disponíveis.
+5. A representação resultante é registrada no Filebox e pode ser reutilizada.
+6. O runtime escolhe a representação 2D somente enquanto ela for compatível
+   com a câmera, o estado do elemento e a composição da cena; caso contrário,
+   mantém ou retoma a renderização 3D.
+
+### Critérios e responsabilidades
+
+- **Frequência de uso:** ajuda a decidir quais elementos merecem ser preparados
+  primeiro; não significa que todo elemento frequente será convertido
+  automaticamente.
+- **Orçamento:** limita quanto trabalho de geração pode ocorrer por quadro ou
+  por intervalo de tempo.
+- **Cache:** evita refazer uma conversão quando já existe uma representação
+  válida para o mesmo elemento, animação e perspectiva.
+- **Validade:** alterações no objeto, animação, materiais ou câmera podem
+  invalidar uma representação e exigir outra captura.
+- **Fallback:** elementos dinâmicos, vistas incompatíveis ou partes que exigem
+  profundidade real continuam em 3D até existir uma representação 2D adequada.
+- **Configuração do usuário:** respeita a opção global de desativar a conversão
+  e manter a renderização 3D, conforme as configurações do EagleHeart.
+
+O RuntimeEagleHeart administra observação, priorização, agendamento e
+reutilização. Ele não substitui o Hamster: o Hamster continua responsável por
+compor/renderizar as layers prontas. Também não deve duplicar as decisões
+globais de configuração já pertencentes ao módulo de settings; deve consumir
+essas configurações.
+
+A frequência é um sinal de prioridade, não uma garantia de que 2D será sempre
+mais barato ou visualmente correto. A escolha também depende da estabilidade
+da câmera, do custo de geração, do tamanho do elemento, da memória disponível
+e da fidelidade visual necessária.
+
+Esta é uma responsabilidade arquitetural planejada. A existência do nome
+`RuntimeEagleHeart.rs` nesta documentação não afirma que o módulo já esteja
+criado ou integrado ao runtime.
+
 ## Cenários 3D convertidos em elementos 2D
 
 Uma aplicação especialmente poderosa do EagleHeart é otimizar cenários inteiros,
