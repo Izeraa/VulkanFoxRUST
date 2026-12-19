@@ -1,18 +1,44 @@
 # FoxHat
 
-FoxHat é a linguagem declarativa do VulkanFox para descrever elementos, propriedades, operações e estruturas de criação 3D. Sua organização deve seguir o princípio já adotado no WolfStorm: separar responsabilidades em arquivos claros, especialmente **Structs** e **Blocks**.
+FoxHat é a linguagem do VulkanFox. Ela reúne lógica de programação geral e recursos especializados de criação 3D. A separação entre essas responsabilidades é identificada diretamente pelo prefixo dos arquivos.
 
 A documentação e os arquivos da linguagem devem orientar tanto o parser em Rust quanto pessoas e agentes de IA que escrevem FoxHat.
 
+## Organização da família FoxHat
+
+A família utiliza três prefixos:
+
+| Prefixo | Responsabilidade |
+|---|---|
+| `Script + nome` | Lógica geral da linguagem FoxHat. |
+| `Script3D + nome` | Recursos específicos de 3D. |
+| `RustScript + nome` | Lógica relacionada a Rust, também pertencente à parte de lógica, não à parte 3D. |
+
+Essa convenção é a regra de classificação dos arquivos da família. O prefixo indica a responsabilidade do arquivo; não significa que cada grupo seja uma linguagem independente.
+
+### Script
+
+Arquivos iniciados por `Script` descrevem recursos de lógica geral, como funções, estruturas de controle, laços e programação orientada a objetos.
+
+### Script3D
+
+Arquivos iniciados por `Script3D` descrevem recursos próprios do contexto 3D, como elementos, atributos, movimentos, eventos, camadas, blocos e estruturas de cena.
+
+### RustScript
+
+Arquivos iniciados por `RustScript` também pertencem à lógica geral. Eles representam uma parte da lógica relacionada a Rust e não devem ser classificados como recursos 3D apenas por fazerem parte do VulkanFox.
+
 ## Organização conceitual
 
-- **Structs:** definem os tipos de elementos e suas capacidades reconhecidas pela linguagem.
-- **Blocks:** definem estruturas delimitadas por chaves, seu escopo, conteúdo permitido e regras de aninhamento.
-- **Commands:** descrevem operações disponíveis sobre elementos.
-- **Attributes:** descrevem propriedades e configurações dos elementos.
-- **Events:** descrevem eventos e suas respostas, quando suportados pela linguagem.
+Independentemente do prefixo, a documentação pode separar responsabilidades como:
 
-Essa lista é uma divisão de responsabilidades proposta para a documentação. Não significa que todos esses arquivos ou recursos já estejam implementados.
+- **Structs:** definem tipos e estruturas reconhecidas pela linguagem.
+- **Blocks:** definem estruturas delimitadas por chaves, seu escopo, conteúdo permitido e regras de aninhamento.
+- **Commands:** descrevem operações disponíveis.
+- **Attributes:** descrevem propriedades e configurações.
+- **Events:** descrevem eventos e suas respostas.
+
+Essa lista organiza responsabilidades; não significa que todos os recursos já estejam implementados.
 
 ## Relação entre Structs e Blocks
 
