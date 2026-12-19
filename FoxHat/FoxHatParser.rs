@@ -2,8 +2,8 @@
 //!
 //! A forma que o autor escreve (arquivo `.rs` com texto DSL, sem `main`):
 //!
-//!     layer 5 {
-//!       Time (00:00) {
+//!     layer(5) {
+//!       time(00:00) {
 //!           alice.animation("idle")
 //!       }
 //!       Time (00:05) {
@@ -27,6 +27,7 @@ pub mod tree;
 pub use tree::{Argument, Command, EventBlock, Layer, Scene, TimeBlock};
 
 use super::commands::is_known_command;
+use super::blocks::{LAYER_BLOCK, TIME_BLOCK};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Parsed {
@@ -271,8 +272,10 @@ impl Parser {
     }
 
     fn parse_layer(&mut self) -> Result<Layer, String> {
-        self.expect_keyword("layer")?;
+        self.expect_keyword(LAYER_BLOCK.name)?;
+        let parenthesized = self.accept_symbol('(');
         let number = self.expect_number("layer number")?;
+        if parenthesized { self.expect_symbol(')')?; }
         if number < 0.0 || number.fract() != 0.0 {
             return Err(self.error("layer number must be a whole number"));
         }
@@ -296,7 +299,7 @@ impl Parser {
             // Evento do personagem: alice.on("collide") { ... }
             let is_time = matches!(
                 self.peek().map(|token| &token.kind),
-                Some(TokenKind::Ident(name)) if name == "Time"
+                Some(TokenKind::Ident(name)) if name == TIME_BLOCK.name || name == "Time"
             );
             if !is_time {
                 events.push(self.parse_event()?);
@@ -320,7 +323,8 @@ impl Parser {
     }
 
     fn parse_time(&mut self) -> Result<TimeBlock, String> {
-        self.expect_keyword("Time")?;
+        let keyword = self.expect_ident("time block")?;
+        if keyword != TIME_BLOCK.name && keyword != "Time" { return Err(self.error("expected time")); }
         self.expect_symbol('(')?;
         // mm:ss, optionally hh:mm:ss; seconds may carry a fraction.
         let first = self.expect_number("time")?;
@@ -518,7 +522,7 @@ mod tests {
           }
         }
 
-        layer 6 {
+        layer(6) {
           Time (00:05) {
               rabbit.run()
           }
@@ -586,7 +590,7 @@ mod tests {
     #[test]
     fn warnings_do_not_stop_the_scene() {
         let parsed = parse(
-            "layer 999 { Time (00:10) { alice.fly() } Time (00:05) { alice.idle() } }",
+            "layer(999) { Time (00:10) { alice.fly() } Time (00:05) { alice.idle() } }",
         )
         .unwrap();
         assert_eq!(parsed.scene.command_count(), 2);
