@@ -83,8 +83,12 @@ separate from the later interpretation by LynxLogic.
   identifies the animation asset; the runtime handles the transition.
 - `alice.movex(0.5)m` moves the subject 0.5 meters on the x axis.
 
-Attribute groups include `transformatt` and `animationatt`; their
-runtime semantics remain a separate specification task.
+Attribute groups include `transformatt`, `movementatt` and `animationatt`.
+In Rust, they are represented by `TransformAttributes`, `Movement` and
+`AnimationAttributes` inside `Core3D`. `TransformAttributes` stores the
+spatial state; `Movement` stores movement parameters; movement commands
+remain a separate catalog. Runtime semantics and the final author-facing
+attribute spelling still need specification.
 
 ### Command parameters
 
@@ -123,8 +127,9 @@ layer/Time struct-block syntax above.
 
 FoxHat does not generate a phase yet: selecting a FoxHat source in the
 Build 2D flow parses the scene and writes `FoxHat_Scene.txt` as proof,
-then stops before the 2D frontend. Attribute groups
-(`transformatt`, `animationatt`) are still planned.
+then stops before the 2D frontend. The typed attribute groups (`transformatt`, `movementatt`,
+`animationatt`) now have Rust data structures; complete DSL parsing
+and runtime integration are still planned.
 
 ## Form 2 — scene examples
 
