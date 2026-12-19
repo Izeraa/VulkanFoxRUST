@@ -87,8 +87,17 @@ Attribute groups include `transformatt`, `movementatt` and `animationatt`.
 In Rust, they are represented by `TransformAttributes`, `Movement` and
 `AnimationAttributes` inside `Core3D`. `TransformAttributes` stores the
 spatial state; `Movement` stores movement parameters; movement commands
-remain a separate catalog. Runtime semantics and the final author-facing
-attribute spelling still need specification.
+remain a separate catalog.
+
+The shared mathematical type `Vector` is also defined in
+`Script3DAttributes3D.rs`. It stores a magnitude and an `Angle`, whose
+3D orientation is described by azimuth and elevation in degrees.
+`Vector::to_cartesian()` derives X, Y and Z when a Cartesian representation
+is needed. The azimuth is measured in the XY plane from +X toward +Y;
+elevation is measured from the XY plane toward +Z. Opposite directions
+are represented by different full angular values (for example, 45° and
+225°). This is the initial coordinate convention and can be extended
+with explicit validation and additional vector operations later.
 
 ### Command parameters
 
