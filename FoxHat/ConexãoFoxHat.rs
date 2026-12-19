@@ -23,7 +23,7 @@ pub mod script_tree;
 /// Nome desta conexão
 pub const NOME: &str = "FoxHat";
 pub const PASTA: &str = "FoxHat";
-pub const PAPEL: &str = "DSL 3D e de backend: layers, Time, subjects e comandos";
+pub const PAPEL: &str = "DSL 3D: blocos, subjects e comandos";
 pub const ESTADO: &str = "parser Rust layer/Time lê a cena; LynxLogic e SpiderWeb ainda não existem";
 pub const RECEBE_DE: &[&str] = &[];
 pub const ENTREGA_PARA: &[&str] = &["LynxLogic", "SpiderWeb"];
