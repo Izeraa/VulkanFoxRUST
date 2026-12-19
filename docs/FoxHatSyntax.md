@@ -2,7 +2,7 @@
 
 FoxHat is the 3D DSL, sibling of WolfStorm, and the language for scene
 logic, subjects and behavior. Layers organize the interface and scene;
-Time describes when actions happen. Filebox organizes subjects and
+Time blocks describe when actions happen. Filebox organizes subjects and
 objects. The author writes FoxHat syntax only; the Rust parser and
 translator provide the implementation.
 
@@ -19,17 +19,17 @@ the deterministic text of the parsed scene. The richer scene examples
       time(00:00) {
           alice.animation("idle")
       }
-      Time (00:05) {
+      time(00:05) {
           alice.animation("walk")
           alice.movex(0.5)m
       }
-      Time (00:08) {
+      time(00:08) {
           alice.animation("jump")
       }
     }
 
     layer(6) {
-      Time (00:05) {
+      time(00:05) {
           rabbit.run()
       }
     }
