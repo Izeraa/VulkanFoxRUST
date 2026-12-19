@@ -1,0 +1,424 @@
+# Camera, Gameplay and Gravity Profiles
+
+**Status:** [PLAN] — architectural specification, not an implementation claim  
+**Scope:** VulkanFox and future Hamster engine modules  
+**Related systems:** FoxHat, Hamster, EagleHeart, RuntimeEagleHeart and FileBox
+
+## 1. Purpose
+
+This document defines a catalog of reusable profiles for how a game presents and simulates its world.
+
+A recognizable game style often combines several independent decisions: how the camera observes the world, how the world is organized, how the player interacts, how gravity affects objects, and how visual assets are composed.
+
+The catalog is intentionally broader than camera presets. Its profiles are independent and combinable. They provide useful starting points; they must never restrict what a creator or player can build.
+
+The initial development order is selective: VulkanFox will mature a few profiles first instead of attempting every game architecture at once.
+
+## 2. Separate profile families
+
+A genre label such as RPG, platformer or fighting game is not itself a camera model. The same genre can use different cameras, and the same camera can serve different genres.
+
+| Profile family | Responsibility | Example properties |
+|---|---|---|
+| CameraProfile | How the world is viewed | projection, angle, target, follow, rotation, framing |
+| WorldProfile | How the world is organized | arena, rooms, maps, streaming regions, layers |
+| GameplayProfile | Common interaction pattern | exploration, platforming, fighting, driving |
+| GravityProfile | How gravity is calculated | direction, magnitude, field, affected bodies |
+| PresentationProfile | How visual content is composed | 2D, 2.5D, 3D, layers, impostors, effects |
+
+A named preset can combine several profiles. For example, a Pokémon Let's Go-inspired preset can combine an oblique camera, connected world areas, RPG interactions, a gravity model and hybrid 2D/3D presentation.
+
+A preset is a convenient composition, not a locked game mode.
+
+## 3. Development priority
+
+The preferred initial order is:
+
+1. **Oblique / isometric-like adventure — Pokémon Let's Go reference**
+2. **RPG**
+3. **Top-down**
+4. **Platformer**
+5. **Open-world third person — GTA reference, last**
+
+This is a development strategy, not a limitation on users. Creators may choose other combinations or define custom profiles as the required capabilities become available.
+
+The first profile is intentionally a challenging starting point. It exercises camera framing, world depth, character placement, occlusion, animation, hybrid presentation and the relationship between 3D objects and 2D layers. Capabilities developed there may be reused by simpler profiles.
+
+Open world is last because it brings a wider set of expensive systems: large-world organization, streaming, visibility management, dynamic camera behavior, vehicles, physics and many active objects.
+
+## 4. Camera profile catalog
+
+A camera profile describes observation and projection. It must not dictate the game's genre or all of its mechanics.
+
+### 4.1 Projection
+
+- **Perspective:** distant objects appear smaller. Useful for spatial depth and conventional 3D scenes.
+- **Orthographic:** apparent object size does not change with distance. Useful for many 2D, isometric-like and stylized views.
+- **Custom projection:** an extension point for specialized projection models.
+
+Projection and camera angle are separate properties. An oblique camera can use orthographic projection; a top-down camera can use perspective or orthographic projection.
+
+### 4.2 View direction and framing
+
+| Camera profile | Description | Typical use |
+|---|---|---|
+| SideView | Looks across the play area from the side | Platformers, fighting games |
+| TopDownView | Looks down toward the ground plane | Classic RPGs, action adventures |
+| ObliqueView | Elevated and tilted; shows ground and object sides | Pokémon Let's Go-like presentation |
+| IsometricView | Uses isometric or isometric-like projection | Tactical games, simulation, RPG |
+| ThirdPersonView | Follows a character from behind or over a shoulder | Action games, open worlds |
+| FirstPersonView | Camera represents the character's viewpoint | First-person games |
+| FixedCinematicView | Camera is placed and framed for a scene or area | Cinematic action, cutscenes |
+| FreeCameraView | Camera can move and rotate under defined controls | Editors and exploration |
+| RailCameraView | Camera follows a predefined path | Cutscenes and guided sequences |
+| SplitScreenView | Multiple viewports show separate targets | Local multiplayer |
+| IsolatedArenaView | Camera frames a bounded combat space | Fighting games |
+
+These are semantic starting points. They may be implemented through shared camera parameters rather than separate camera engines.
+
+### 4.3 Camera behavior properties
+
+A camera profile may define projection, position, orientation, target, follow target, follow smoothing, horizontal and vertical rotation limits, zoom range, field of view, orthographic scale, framing margins, dead zones, camera collision, obstruction handling, transition behavior, and whether the camera is fixed, constrained, rail-based or free.
+
+A camera should not silently change gameplay rules. A fixed side camera does not automatically mean that the player can only move horizontally; that restriction belongs to movement and gameplay configuration.
+
+## 5. Gameplay and world profile catalog
+
+### 5.1 Oblique / isometric-like adventure — first priority
+
+**Reference:** Pokémon Let's Go-style presentation.
+
+This is a starting composition for an explorable world viewed from an elevated, inclined camera. It is not a claim that the reference game uses mathematically exact isometric projection.
+
+Typical characteristics:
+
+- elevated oblique camera;
+- visible ground plane and sides of objects;
+- navigable areas with collision and occlusion;
+- characters and environmental objects with clear depth ordering;
+- transitions between connected areas;
+- interactive objects, dialogue and exploration;
+- 3D source assets that may have prepared 2D representations.
+
+The profile should support both fully 3D rendering and hybrid scenes. The camera view and object state determine whether a cached 2D representation is valid.
+
+Capabilities to mature include camera framing and follow behavior, world-plane movement and depth, collision and interaction, occlusion, animation and independent visual layers, area transitions, and EagleHeart representation selection and invalidation.
+
+### 5.2 RPG
+
+RPG is a gameplay/world profile, not a single camera. It may use top-down, oblique, isometric-like, side-view, third-person or fixed cinematic cameras.
+
+Typical systems include controllable characters and party members, dialogue and interaction, inventory and equipment, quests and progression, maps and area transitions, turn-based/real-time/hybrid combat, NPC behavior, and saveable world and character state.
+
+The RPG profile should be assembled from reusable systems. It must not force a specific battle system, camera or art style.
+
+### 5.3 Top-down
+
+**References:** classic Pokémon games and top-down action adventures.
+
+Typical characteristics:
+
+- camera looks toward the ground plane;
+- movement commonly uses two ground-plane axes;
+- maps may use tiles, grid cells, free placement or a mixture;
+- objects need clear collision and visual-ordering rules;
+- buildings, trees and walls may extend above the ground plane;
+- indoor and outdoor areas can share the same movement model.
+
+The profile should support orthographic and perspective cameras, sprites, 2D layers, 3D models and mixed scenes.
+
+### 5.4 Platformer
+
+**Reference:** Super Mario World-style side-scrolling platforming.
+
+Typical characteristics:
+
+- side-view camera;
+- movement along a primary horizontal axis;
+- jumping and falling along a vertical axis;
+- platforms, slopes, moving platforms and hazards;
+- camera tracking, scrolling limits and level boundaries;
+- foreground and background layers;
+- collision shapes independent of visual sprites.
+
+A platformer profile exposes movement and gravity settings rather than hard-coding one universal jump or gravity value.
+
+### 5.5 Fighting
+
+**Reference:** Street Fighter-style arena fighting.
+
+Typical characteristics:
+
+- bounded or controlled arena;
+- camera frames the fighters and keeps them readable;
+- side-facing or side-oblique view;
+- controlled movement across the arena plane;
+- character facing direction;
+- hitboxes and hurtboxes distinct from visual models;
+- attack, recovery, stun, blocking and reaction states;
+- animation timing and event windows;
+- camera framing responds to fighter positions without losing the arena.
+
+A fighting profile may use 2D characters, 3D characters or hybrids. It does not require a specific combat system or input layout.
+
+### 5.6 Cinematic action
+
+**Reference:** God of War on PlayStation 2.
+
+This profile represents action and exploration presented through controlled, often area-specific cinematic cameras.
+
+Typical characteristics:
+
+- cameras placed by area, trigger or sequence;
+- transitions between predefined viewpoints;
+- exploration spaces connected through doors, corridors or larger areas;
+- combat arenas and scripted encounters;
+- camera framing that prioritizes readability and dramatic composition;
+- triggers for events, cutscenes and encounter transitions.
+
+It is not simply a fixed-camera mode. A scene may use several cameras and switch between them according to game state.
+
+### 5.7 Open-world third person
+
+**Reference:** GTA-style open-world presentation. This is the final priority in the initial development sequence.
+
+Typical characteristics:
+
+- large connected world or multiple streaming regions;
+- third-person camera with controlled rotation and zoom;
+- player movement, vehicles and other controllable entities;
+- world streaming and resource budgets;
+- visibility culling and level of detail;
+- traffic, NPCs, interactions and world simulation;
+- physics and collision over a large area;
+- dynamic audio, weather, lighting and time systems where needed.
+
+Open world does not mean rendering every object at full detail all the time. The engine should load, simulate and render only what is needed according to distance, visibility, importance and gameplay relevance.
+
+This profile is broad and must not become a requirement to implement a complete GTA-scale game before other VulkanFox work can proceed.
+
+## 6. Gravity profile catalog
+
+Gravity is independent from camera projection and game genre. A side-view game can use ordinary downward gravity, while a top-down game may use gravity for falling objects even if the player moves on a flat plane.
+
+A GravityProfile describes the acceleration field applied to eligible physics bodies. Different worlds, areas, volumes or entities may use different profiles.
+
+### 6.1 Directional / constant gravity
+
+A constant acceleration vector applies throughout a defined region. Examples include downward gravity in a platformer, fixed world-down gravity in a conventional 3D world, and low or high gravity in a special stage.
+
+Properties may include direction, magnitude, affected groups and whether the field is global or local.
+
+### 6.2 Radial gravity
+
+Gravity points toward or away from a center. Examples include small planets, spherical worlds, artificial gravity around a core and special puzzle objects.
+
+The center and magnitude may be fixed or dynamic. Objects may need orientation logic so their local up direction follows the gravity field.
+
+### 6.3 Zero gravity
+
+No gravitational acceleration is applied within the configured region. Examples include space sections, floating laboratories and special movement rooms.
+
+Zero gravity does not mean zero physics. Momentum, collisions, forces and movement controls can still operate.
+
+### 6.4 Variable gravity
+
+Gravity magnitude or direction changes according to a defined rule. Examples include low-gravity areas, gravity changing with altitude or depth, scripted changes and gameplay modifiers.
+
+The rule should be explicit and bounded to avoid unstable or surprising physics behavior.
+
+### 6.5 Local gravity volumes
+
+A world may contain areas with their own gravity settings: a room with sideways gravity, a tunnel with radial gravity, a planet surface with local downward direction, or a temporary field around an object.
+
+When volumes overlap, the engine needs a documented priority or blending rule. The result must be deterministic.
+
+### 6.6 Custom gravity field
+
+A project may supply a custom field function or sampled field data. This is an advanced extension point, not a requirement for the first implementation.
+
+Custom fields must have execution limits and validation. Untrusted project content must not gain unrestricted access to the host through a gravity callback.
+
+### 6.7 Gravity properties
+
+A future gravity definition may contain field type, acceleration magnitude, direction or center, affected physics groups, region or volume, priority, blend behavior, activation condition, optional distance falloff, optional orientation alignment and enabled state.
+
+The physics system must distinguish gravitational acceleration from other forces such as impulses, friction, drag, springs and scripted movement.
+
+## 7. Movement, gravity and camera are separate
+
+These systems cooperate but must not be fused into one preset.
+
+A platformer may use a side camera, horizontal movement, vertical jumping and constant downward gravity. A top-down RPG may use a top camera and ground-plane movement while still applying gravity to dropped objects.
+
+| Concern | Owns |
+|---|---|
+| Camera | What is visible and how it is framed |
+| Movement | How an entity can move and be controlled |
+| Gravity | Gravitational acceleration |
+| Physics | Collision response, forces, velocity and constraints |
+| Gameplay | Rules such as jumping, attacking, interacting and quests |
+| World | Areas, boundaries, streaming and object organization |
+
+A camera change must not silently rotate gravity. A gravity change must not automatically change the camera. Any coupling must be explicitly configured.
+
+## 8. Presentation profiles and EagleHeart
+
+EagleHeart can use camera and presentation information to decide whether a prepared 2D representation is valid for the current view.
+
+A representation may be a live 3D object, a single 2D image, named 2D layers, an animation sequence, or a multi-view impostor or other prepared representation.
+
+A prepared representation is valid only for the conditions it records. These may include camera projection, view direction, zoom range, object state, animation state, lighting assumptions and required occlusion data.
+
+### 8.1 Oblique adventure example
+
+A house may be authored as a 3D object and later represented by named layers: fixed structure, door, windows, curtains, smoke, lights and effects.
+
+The runtime can compose the prepared layers while their camera and state assumptions remain valid. If the camera moves to a view that reveals unseen geometry, the engine must select another valid view or return to 3D.
+
+### 8.2 Platformer example
+
+A side-view scene may be suitable for prepared 2D representations when the camera is constrained to a known plane. Independent layers can animate without rebuilding the entire object.
+
+### 8.3 Open-world example
+
+An open-world camera rotates and moves frequently. A single baked view is therefore not universally valid. Multiple views, impostors, LODs, streaming and live 3D may be combined. EagleHeart must not force 2D when the result would be incorrect.
+
+### 8.4 Responsibility boundaries
+
+- **EagleHeart:** prepares, registers and manages representations.
+- **RuntimeEagleHeart:** observes use, prioritizes work, schedules conversions and checks representation validity during runtime.
+- **FileBox:** stores identity, metadata, source assets and generated representations.
+- **Hamster:** consumes and composes ready representations as part of its rendering/runtime responsibilities.
+- **FoxHat:** describes scene structures, properties and behavior through its DSL as those capabilities are specified and implemented.
+
+Hamster must not become the decision-maker for EagleHeart's conversion policy. It receives valid resources and renders or composes them.
+
+## 9. Hamster modules and post-build libraries
+
+The profiles may eventually be exposed as Hamster modules and optionally packaged as reusable post-build libraries.
+
+This is a planned direction, not a statement that these game modules already exist in Hamster.
+
+A possible separation:
+
+| Component | Responsibility |
+|---|---|
+| Camera runtime | Camera state, projection, transitions and targets |
+| World runtime | Areas, bounds, visibility and streaming interfaces |
+| Movement runtime | Reusable movement controllers |
+| Gravity runtime | Gravity fields and volume evaluation |
+| Physics runtime | Bodies, collision and force integration |
+| Gameplay modules | Optional mechanics such as platforming or fighting |
+| Presentation runtime | 2D/2.5D/3D composition and prepared representations |
+| Profile definitions | Data composing modules into named starting configurations |
+
+A profile should depend on capabilities, not a monolithic game-specific implementation. For example, an RPG profile should reuse camera, world, movement, interaction and save systems rather than duplicate them.
+
+### 9.1 Post-build library concept
+
+A build may package only the modules and resources required by a project. Reusable profile definitions can be included as metadata or compiled data where appropriate.
+
+Possible benefits include avoiding unused modules, reusing tested systems, predictable runtime loading, allowing creators to extend or replace profiles, and separating editor-time tools from runtime components.
+
+The exact binary format, linking strategy and dynamic-loading policy remain open decisions.
+
+## 10. Composition and customization rules
+
+1. Profiles are optional starting points, never mandatory restrictions.
+2. A project can combine profiles from different families.
+3. A project can override any exposed property.
+4. A creator can define a custom profile.
+5. A profile may depend on multiple runtime modules.
+6. Missing optional capabilities should be reported clearly, not silently simulated.
+7. The engine must distinguish a profile that is specified from one that is implemented and validated.
+8. Player-editable content must remain editable in the appropriate source or FileBox representation.
+9. Build-time optimization must not erase user-editable source data.
+10. Runtime optimization must preserve a correct fallback when a prepared representation is invalid.
+
+## 11. Suggested preset compositions
+
+These are conceptual compositions, not finalized FoxHat syntax or API names.
+
+| Preset | Camera | World | Gameplay | Gravity |
+|---|---|---|---|---|
+| ObliqueAdventure | Oblique, follow | Connected areas | RPG exploration | World-down |
+| ClassicRPG | Top-down or oblique | Maps and rooms | RPG | World-down or project-defined |
+| TopDownAction | Top-down | Tile or free map | Action/exploration | Usually limited for ground movement |
+| SidePlatformer | Side view | Scrolling level | Platforming | Downward |
+| ArenaFighter | Side/arena | Bounded arena | Fighting | Usually constrained to arena rules |
+| CinematicAction | Fixed/rail/transitions | Areas and encounters | Action/exploration | World-down or project-defined |
+| OpenWorldThirdPerson | Third person | Streamed world | Exploration/driving/action | World-down, with explicit local exceptions |
+
+## 12. Development roadmap
+
+### Phase 1 — Oblique adventure
+
+- define camera projection, target and follow behavior;
+- define world-plane movement and depth;
+- define collision and occlusion conventions;
+- define area transitions;
+- test 3D objects and prepared 2D layers in the same scene;
+- specify how EagleHeart validates camera-dependent representations.
+
+### Phase 2 — RPG
+
+- define reusable interaction and dialogue interfaces;
+- define area and map references;
+- separate turn-based and real-time combat extensions;
+- define persistence boundaries for characters and world state.
+
+### Phase 3 — Top-down
+
+- reuse world and movement capabilities;
+- define grid/tile support as an option, not a requirement;
+- define visual ordering for tall objects and foreground elements.
+
+### Phase 4 — Platformer
+
+- define jump and fall controllers;
+- expose gravity parameters;
+- define platform, slope and hazard collision behavior;
+- define side-camera scrolling and level boundaries.
+
+### Phase 5 — Open world
+
+- define world streaming and region lifecycle;
+- define LOD and visibility systems;
+- define vehicle and large-world physics requirements;
+- define dynamic camera collision and obstruction;
+- evaluate CPU, GPU and memory budgets;
+- integrate prepared representations only where valid.
+
+The order can change if implementation evidence justifies it, but the current preferred priority remains this sequence.
+
+## 13. Performance and safety principles
+
+- Do not assume 2D is always cheaper; generation, memory, upload and composition also have costs.
+- Do not assume 3D is always required; use simpler representations when they are correct.
+- Use budgets for background conversion and streaming work.
+- Track cache dependencies and invalidate stale representations.
+- Keep a 3D or other correct fallback when a baked view is not valid.
+- Avoid loading or simulating every world object at maximum detail simultaneously.
+- Validate profile data before runtime use.
+- Bound custom callbacks and project-provided behavior.
+- Do not let editable gameplay content execute arbitrary host operations.
+
+## 14. Status vocabulary
+
+Use these labels in future documentation and implementation tracking:
+
+- **Proposed:** idea recorded; details may change.
+- **Specified:** behavior and interfaces are described clearly enough to implement.
+- **Implemented:** code exists.
+- **Validated:** behavior has been tested against its documented requirements.
+
+This document is an architectural specification and roadmap. The camera, gameplay and gravity catalogs described here are proposed capabilities. They must not be presented as implemented merely because they are documented.
+
+## 15. Guiding principle
+
+> The engine should offer useful starting points without deciding what creators are allowed to make.
+
+VulkanFox should begin with a small number of well-developed profiles, combine simple reusable modules, and let creators build more complex experiences from them.
+
+**Simple pieces. Composable systems. Complex worlds.**
