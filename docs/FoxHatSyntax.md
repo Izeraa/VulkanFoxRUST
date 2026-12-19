@@ -107,10 +107,100 @@ and low-level control remains possible underneath the DSL.
 (phases, scenarios) and assets/ (meshes, bitmaps) are meant to be
 created by Build; this is not implemented yet (see WorldsAndAssets.md).
 
-## Pipeline (planned)
+## Language blocks and responsibilities
+
+FoxHat has three author-facing blocks with distinct responsibilities:
+
+- `script { }` — ordinary FoxHat logic. It uses readable, full words
+  such as `function` rather than Rust abbreviations such as `fn`.
+  Its intended scope is deliberately small: basic programming
+  constructs, not the whole JavaScript language or runtime.
+- `script3D { }` — logic that belongs to the 3D scene and can use
+  scene-specific concepts such as subjects, camera, lighting,
+  transforms and 3D actions. It also needs ordinary control flow.
+- `rustscript { }` — direct Rust for authors who need Rust itself;
+  this block is not translated from the FoxHat logic syntax.
+
+The tags separate contexts and responsibilities, not three unrelated
+sets of basic programming constructs. A `script3D` block may use the
+same ordinary control-flow constructs as `script`; its distinction is
+the 3D context and available scene operations.
+
+### Basic logic syntax
+
+The planned `script` syntax is a small, C-familiar language translated
+to Rust by LynxLogic. It is **not JavaScript compatibility** and does
+not aim to implement the JavaScript language, browser APIs, DOM or
+JavaScript runtime.
+
+The basic control-flow constructs include:
+
+- `if`
+- `for`
+- `while`
+- `do ... while`
+
+These constructs are useful in ordinary logic and in 3D logic, so
+they are not restricted to one block. The intended syntax and meaning
+should stay simple and familiar. Where a construct maps cleanly to
+Rust, LynxLogic can translate it directly; syntactic similarity does
+not automatically guarantee identical semantics for every C, Rust
+and FoxHat expression.
+
+Function declarations use the full word `function` in FoxHat rather
+than Rust's abbreviated `fn`. This is a readability decision: the
+author writes the construct in the form they find clearest, and the
+translator handles the Rust representation underneath.
+
+### Optional alternative branches
+
+FoxHat may favor independent `if` statements and early returns
+(guard clauses) to keep the main path shallow and reduce nested
+blocks. This is a style preference, not a ban on `else`. An `else`
+remains available when two mutually exclusive branches are clearer
+as a pair. The language should not force authors to use `else` for
+every condition.
+
+### Element lookup block: `get.elememtbyIDD`
+
+WolfStorm elements have IDs. FoxHat's small UI-logic feature can use
+that ID to open a block scoped to the selected element:
+
+    get.elememtbyIDD("btn_jogar") {
+        if (save_exists) {
+            value = "Continuar";
+        }
+
+        if (!save_exists) {
+            value = "Novo jogo";
+        }
+    }
+
+The intention is to avoid the repetitive sequence of finding an
+element, storing a temporary reference, and then repeatedly accessing
+that reference to update its properties. Inside the block, the
+selected element is the context, and the author writes the operations
+for that element together.
+
+The extra `D` is intentional. `get.elememtbyIDD` is FoxHat's own
+block construct, not a claim to implement JavaScript's
+`getElementById` API. Keeping a distinct name also leaves the
+standard JavaScript name available to a future independent translator
+that may choose to support it.
+
+The exact property names, type conversions, missing-ID behavior and
+error rules still need specification. The translator should perform
+only conversions that are defined by the FoxHat element/property
+specification; incompatible values should produce a clear diagnostic
+rather than silently changing meaning. This feature is a design
+proposal and is not implemented in the parser yet.
+
+## Translator and specification library (planned)
 
     FoxHat source (.rs DSL)
+        -> FoxHat parser
         -> LynxLogic (Rust translator)
+        -> LeopardSkate specifications
         -> SpiderWeb (Rust scenario generator)
         -> phase backend artifacts
         -> Hamster
@@ -121,105 +211,13 @@ and logic for each phase. Both currently exist only as connections and
 empty preset files. LeopardSkate is the FoxHat specification library
 and backend (see TheZoo.md and `docs/regras/FoxHatFamily.md`).
 
-FoxHat has three functions: a readable logic language, a 3D language,
-and Rust compatibility for whoever wants to write Rust directly. The
-planned blocks are `script { }` (FoxHat's readable high-level logic,
-translated to Rust by LynxLogic), `script3D { }` (3D scene logic) and
-`rustscript { }` (direct Rust, no translation). The name `script` does
-not mean JavaScript.
-LeopardSkate is the library that knows what the three logics mean —
-command catalog, subject API, types, units and events — so LynxLogic
-translates pointing at it and HareBackend consumes the same
-specifications. The parser does not accept the three blocks yet.
+LeopardSkate defines what the three blocks mean — command catalog,
+subject API, types, units, element properties and events — so LynxLogic
+translates against shared specifications and HareBackend consumes
+those same specifications. The parser does not accept the three blocks
+yet.
 
 Author file names start with their logic: `script3d_...`,
 `script_...` or `rustscript_...` (example: `prebuild/script3d_alice.rs`).
 Commands and names are all in English; only documentation may be in
 Portuguese.
-
-## The JavaScript logic (design, 2026-12-18)
-
-The JavaScript logic will have a different name than `script`
-(not decided yet). Its intention is **not** to translate all of
-JavaScript: only the basics, like the basics learned in a
-programming course, and very compatible with C. Full readable words
-stay (`function`, not `fn`): the author writes legibly, LynxLogic
-translates to Rust underneath. Whoever wants Rust directly uses
-`rustscript`.
-
-Of the eleven proposed modules, six are marked important:
-
-- Variables
-- Operators
-- Control Structures and Loops
-- Functions
-- Object-Oriented Programming
-- Asynchronous Programming
-
-Out for now: Data Structures, Data Manipulation, Communication and
-Networking, Advanced Features and Modules.
-
-### `getElementByIdD` with a block
-
-Everything in WolfStorm has an id, made for this: the logic grabs
-the element by id, as in the DOM. The improvement over JavaScript
-is a block form with a slightly different name, `getElementByIdD`
-(extra D), like a WolfStorm element. The common JavaScript name
-`getElementById` stays free: if someone in the future wants to
-translate JavaScript directly, the common JavaScript behavior can
-be taken as it is, without colliding with our block form.
-Inside the block the author is inside the element, with the same
-attribute groups as the declaration, and logic such as `if` can
-live inside:
-
-```js
-getElementByIdD("btn_jogar") {
-    if (save_exists) {
-        core.htmlatt { .text = "Continuar" }
-    } else {
-        core.htmlatt { .text = "Novo jogo" }
-    }
-    core.scriptatt { .onclick = "screen:2" }
-}
-```
-
-Declaring and changing an element become the same writing. The
-element is a struct and the dot already navigates it
-(`btn_jogar.core.htmlatt.text`), the same in JavaScript, C and Rust;
-`getElementByIdD` is the known door for whoever comes from the
-browser, and underneath it returns the element struct. The honest
-list of what the translation knows lives in
-`Creator/LeopardSkate/LeopardSkateScript.rs`; outside it, the
-translator warns instead of pretending. None of this is implemented
-in the parser yet.
-
-The 3D code is divided like WolfStorm, one job per file:
-
-```text
-FoxHat/
-  Script3DAttributes3D.rs     transformatt, animationatt groups
-  Script3DElements3D.rs       subjects that can exist in the scene
-  Script3DLayers.rs           layers 1-150 (3D) and 1-200 (3DMAX), Time
-  Script3DSpecialElements.rs  spawn, zone, collider, trigger, checkpoint
-  Script3DTree3D.rs           typed scene tree the parser mounts
-  ScriptVariables.rs          Variables module
-  ScriptOperators.rs          Operators module
-  ScriptControlStructuresAndLoops.rs  if/else, for, while
-  ScriptFunctions.rs          Functions module (function -> fn)
-  ScriptObjectOrientedProgramming.rs  class -> struct + impl
-  ScriptAsynchronousProgramming.rs    async/await
-  ScriptElements.rs           getElementByIdD block by id
-  ScriptTree.rs               typed logic tree joining the modules
-  FoxHatParser.rs             layer/Time parser
-  ConexãoFoxHat.rs            telephone to Build
-
-Creator/LeopardSkate/
-  LeopardSkateTypes.rs        types and units
-  LeopardSkateCommands.rs     command catalog
-  LeopardSkateScript.rs       basic JavaScript names of `script`
-  LeopardSkateScript3D.rs     Filebox, SpiderWeb, assets/worlds specs
-  LeopardSkateRustScript.rs   screen, onclick and VulkanFox actions
-  ConexaoLeopardSkate.rs      telephone to Build
-```
-
-See also: `regras/FoxHatFamily.md` for the FoxHat family roles and pipeline.
