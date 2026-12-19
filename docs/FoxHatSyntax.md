@@ -221,3 +221,37 @@ Author file names start with their logic: `script3d_...`,
 `script_...` or `rustscript_...` (example: `prebuild/script3d_alice.rs`).
 Commands and names are all in English; only documentation may be in
 Portuguese.
+
+
+## Event declarations: explicit event names
+
+FoxHat uses a namespaced event form:
+
+    alice.on.collision {
+        animation("fall");
+    }
+
+    alice.on.animationEnd {
+        animation("idle");
+    }
+
+The structure is:
+
+- `on` identifies the event-declaration category.
+- The name after the dot identifies the specific event, such as
+  `collision` or `animationEnd`.
+- The block contains the behavior to execute when that event occurs.
+
+The complete form is intentionally `subject.on.eventName { ... }`.
+The word `on` is not intended to stand alone as an event name:
+the event after the dot supplies the specific meaning. This keeps
+event declarations consistent while making each event easy to
+recognize and remember.
+
+Prefer explicit event names over vague or abbreviated declarations.
+For example, use `on.collision` rather than an ambiguous
+`on("collide")` string event. Event names belong to the FoxHat
+specification catalog; spelling and behavior must be defined there.
+
+This documents the intended authoring syntax. It does not mean that
+the parser or runtime already supports these event declarations.
