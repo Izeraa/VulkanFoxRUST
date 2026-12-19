@@ -2,9 +2,27 @@
 
 ## Objetivo
 
-FoxHat é uma linguagem do ecossistema VulkanFox destinada a descrever operações, estruturas e conteúdo de criação 3D de forma explícita e previsível. Ela deve ser compreensível tanto por pessoas quanto por agentes de inteligência artificial.
+FoxHat é a linguagem do ecossistema VulkanFox. Ela reúne lógica de programação geral e recursos especializados de criação 3D. Sua sintaxe e semântica devem ser explícitas e previsíveis, tanto para pessoas quanto para agentes de inteligência artificial.
 
 A prioridade é definir e documentar a linguagem antes de ampliar sua implementação. Uma IA só consegue trabalhar com autonomia e produzir resultados grandes com consistência quando conhece os comandos disponíveis, seus parâmetros, seus efeitos e seus limites.
+
+## Organização da família FoxHat
+
+A classificação dos arquivos segue uma convenção simples de prefixos:
+
+| Prefixo | Responsabilidade |
+|---|---|
+| `Script + nome` | Lógica geral da linguagem FoxHat. |
+| `Script3D + nome` | Recursos específicos de 3D. |
+| `RustScript + nome` | Lógica relacionada a Rust; também pertence à parte de lógica, não à parte 3D. |
+
+Esses prefixos organizam responsabilidades dentro da família FoxHat. Eles não representam três linguagens independentes.
+
+- **Script:** lógica geral, como funções, estruturas de controle, laços e programação orientada a objetos.
+- **Script3D:** recursos específicos do contexto 3D, como elementos, atributos, movimentos, eventos, camadas, blocos e estruturas de cena.
+- **RustScript:** recursos de lógica relacionados a Rust. Não deve ser classificado como 3D apenas por pertencer ao VulkanFox.
+
+Ao criar ou reorganizar arquivos, preservar essa convenção. O nome do arquivo deve comunicar sua responsabilidade.
 
 ## Princípio central
 
@@ -103,6 +121,6 @@ Uma IA deve tratar recursos propostos ou apenas especificados como indisponívei
 
 ## Direção do projeto
 
-O objetivo não é apenas criar uma linguagem para escrever cenas 3D. É construir uma interface expressiva e documentada que permita a pessoas e IAs dirigir o VulkanFox, combinando comandos pequenos para produzir projetos e experiências complexas.
+O objetivo não é apenas criar uma linguagem para escrever cenas 3D. É construir uma interface expressiva e documentada que permita a pessoas e IAs dirigir o VulkanFox, combinando lógica geral e recursos 3D para produzir projetos e experiências complexas.
 
 **O poder da IA aumenta quando ela recebe ferramentas claras, contratos confiáveis e uma direção bem definida.**
