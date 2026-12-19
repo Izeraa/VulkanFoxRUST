@@ -422,3 +422,109 @@ This document is an architectural specification and roadmap. The camera, gamepla
 VulkanFox should begin with a small number of well-developed profiles, combine simple reusable modules, and let creators build more complex experiences from them.
 
 **Simple pieces. Composable systems. Complex worlds.**
+
+
+## 16. Binary modules with linked SQLite configuration
+
+A gameplay mode or reusable engine capability may eventually be compiled into a post-build binary module (`.bin`) and distributed together with a SQLite database linked to that module.
+
+The central separation is:
+
+- **Binary module (`.bin`):** contains executable behavior and the implementation of the capability. For example, a Platformer module implements jump handling, falling, air control and the movement rules it supports.
+- **Linked SQLite database:** contains editable values and configuration for that module. For example, it stores jump strength, gravity settings, air resistance, fall multipliers and other exposed properties.
+- **Module specification / manifest:** describes the module's identity, version, interfaces, dependencies and the configuration schema that its SQLite database must satisfy.
+
+The binary defines what the module knows how to do. The database supplies the values with which that behavior operates. The database does not replace the module's implementation or introduce arbitrary new executable behavior.
+
+### 16.1 Example: two different platformers using one module
+
+Two games can use the same `Platformer.bin` while linking different SQLite configurations.
+
+| Property | Game A — floaty jump | Game B — short, heavy jump |
+|---|---:|---:|
+| Jump strength | 12.0 | 7.0 |
+| Gravity magnitude | 9.8 | 15.0 |
+| Air resistance | 0.15 | 0.45 |
+| Air control | 0.65 | 0.25 |
+| Variable jump height | enabled | enabled |
+| Fall multiplier | 1.5 | 2.0 |
+
+These are illustrative values, not final physics defaults or prescribed units. Both games reuse the same compiled behavior; their different SQLite values produce different movement characteristics without requiring a separate implementation of the module.
+
+A creator may tune the values in an editor and save them to the linked database. The project can therefore offer substantial gameplay customization while reusing compiled code.
+
+### 16.2 Module specification and configuration contract
+
+Each binary module should expose or reference a specification that identifies at least:
+
+- stable module ID and human-readable name;
+- module version and compatible runtime/API version;
+- required and optional module dependencies;
+- public interfaces or capabilities provided;
+- configuration database identity and schema version;
+- configurable properties, data types, units and default values;
+- valid ranges, enumerations and validation rules;
+- migration requirements when the configuration schema changes.
+
+The specification is the contract between the module, its SQLite configuration and the runtime that loads it. The exact manifest format is still an open implementation decision.
+
+### 16.3 Property ownership and validation
+
+The module specification defines which properties exist and how they are interpreted. SQLite stores the selected values.
+
+For example, the Platformer module may declare `jump_strength` as a numeric property, `air_resistance` as a non-negative numeric property and `variable_jump_height` as a boolean. The runtime validates loaded values against the module's declared types, units and limits before applying them.
+
+Unknown properties must not silently alter behavior. Missing properties may use documented defaults only when the specification permits it. Invalid or incompatible configuration must produce a clear error or a documented fallback; it must not corrupt runtime state.
+
+Physics properties must also have explicit units and semantics. In particular, air resistance / drag must not be confused with gravity, friction, damping or a general movement-speed multiplier.
+
+### 16.4 Loading and build behavior
+
+At build time, the project identifies the modules it actually uses and packages the required binaries, configuration databases and dependencies. A project does not need to ship every available gameplay module.
+
+At runtime, Hamster can:
+
+1. read the module specification;
+2. verify module and runtime compatibility;
+3. resolve and validate dependencies;
+4. locate the linked SQLite configuration;
+5. validate the database schema and property values;
+6. initialize the module through its declared interface.
+
+Hamster therefore does not need to understand the internal implementation of every gameplay mode. It needs a reliable module-loading contract and the ability to validate, initialize and connect modules through their declared interfaces.
+
+### 16.5 Reuse, customization and distribution
+
+This arrangement enables several useful distribution models:
+
+- **Complete engine package:** includes a broad set of available modules.
+- **Project-specific build:** includes only the modules and resources required by that game.
+- **Reusable module package:** distributes a binary with its specification and compatible configuration schema.
+- **Project-specific configuration:** multiple games use the same binary but keep independent SQLite databases and values.
+- **Optional extensions:** a creator adds another compatible module without requiring every project to include it.
+
+A project may also need more than one configuration instance for a module—for example, different movement settings for different characters or areas. The specification must make clear whether a property is module-wide, project-wide, per entity, per world region or per instance. The runtime must not assume that one global SQLite row is appropriate for every use.
+
+### 16.6 SQLite and binary lifecycle
+
+The binary and its configuration are linked by stable module identity and schema version, not merely by matching filenames. Renaming a file must not break the relationship.
+
+When a module updates its configuration schema, it should provide a migration path or an explicit compatibility declaration. A newer binary must not silently interpret an older database using different meanings or units.
+
+The original editable configuration should remain available to the creator. Build packaging and runtime optimization must not destroy the source database or make the project impossible to edit.
+
+### 16.7 Security and trust boundaries
+
+A SQLite database is configuration data, not a trusted executable. The runtime must validate values and schema before use. Custom behavior that requires executable code must pass through an explicit, restricted extension interface; database contents must never be treated as arbitrary host commands or unrestricted code.
+
+Binary modules also require compatibility and provenance checks appropriate to the distribution model. A module must not gain unrestricted access to files, processes or other host resources simply because it can be loaded by the engine.
+
+### 16.8 Status
+
+This is a planned architecture for post-build module packaging and configuration. It does not claim that Hamster already loads gameplay `.bin` modules or that these linked SQLite schemas have been implemented.
+
+The intended principle is:
+
+> The binary provides the behavior; the linked SQLite provides its editable parameters; the specification defines the contract between them.
+
+This keeps compiled behavior reusable while allowing each game creator to tune the experience without recompiling the module for every parameter change.
