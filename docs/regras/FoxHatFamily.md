@@ -73,7 +73,11 @@ Estado: **plano**. Hoje existe o arquivo de conexão em `Creator/SpiderWeb/` e p
 
 A biblioteca de especificações e o backend da FoxHat (decisão de 2026-12-18).
 
-O FoxHat tem 3 funções: linguagem lógica, linguagem 3D e compatível com Rust para quem quer escrever Rust diretamente. Os blocos são `script { }` (lógica FoxHat com palavras completas, traduzida para Rust), `script3D { }` (cena 3D) e `rustscript { }` (Rust direto). `script` não significa JavaScript: o nome identifica o bloco de lógica de alto nível do FoxHat. O LeopardSkate é a biblioteca que ajuda a tradução e as 3 lógicas: ela sabe o que elas significam — catálogo de comandos, API do subject que os três blocos chamam do mesmo jeito, tipos, unidades e eventos. O LynxLogic traduz apontando para essa biblioteca, e o HareBackend, que trabalha direto com o FoxHat, consome as mesmas especificações.
+FoxHat tem três blocos com responsabilidades diferentes: `script { }` para lógica comum legível, `script3D { }` para lógica no contexto da cena 3D e `rustscript { }` para Rust direto. `script` não significa JavaScript. A lógica comum é uma sintaxe pequena e própria, familiar a C, traduzida para Rust; não pretende implementar JavaScript inteiro nem suas APIs de navegador.
+
+Os blocos `script` e `script3D` compartilham os controles de fluxo básicos (`if`, `for`, `while`, `do...while`). Esses comandos não pertencem exclusivamente ao contexto 3D: a diferença de `script3D` está nas operações e nos recursos de cena que pode acessar. As declarações de função usam `function` por extenso em vez de `fn`, por decisão de legibilidade. O estilo pode favorecer `if` independentes e retornos antecipados (guard clauses), mas `else` não é proibido.
+
+O LeopardSkate é a biblioteca que ajuda a tradução e as três lógicas: ela sabe o que elas significam — catálogo de comandos, API do subject que os três blocos chamam do mesmo jeito, tipos, unidades e eventos. O LynxLogic traduz apontando para essa biblioteca, e o HareBackend, que trabalha direto com o FoxHat, consome as mesmas especificações.
 
 Papel: ser a parte rápida e elegante que executa o backend da FoxHat, fazendo as manobras por baixo da DSL.
 
@@ -119,7 +123,6 @@ Na FoxHat, o subject da cena aponta para esse mundo organizado: modelo, animaç�
 - `docs/regras/Filebox.md`: subjects, objetos e banco SQLite.
 - `FoxHat/`: DSL, exemplos e referências.
 - `Creator/LynxLogic/`, `Creator/SpiderWeb/`, `Creator/LeopardSkate/`: conexões e presets das peças planejadas.
-
 
 ## Referências visuais e composição da fase (2026-12-18)
 
