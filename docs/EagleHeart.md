@@ -78,6 +78,60 @@ leveza, completo para quem quer o 3D inteiro.
 - **Turtle** registra os ids e a estrutura; **Hare** entrega o
   elemento pelo id com o programa rodando.
 
+
+## Cenários 3D convertidos em elementos 2D
+
+Uma aplicação especialmente poderosa do EagleHeart é otimizar cenários inteiros,
+não apenas personagens. Um elemento de cenário — por exemplo, uma casa — pode
+ser um sujeito/objeto próprio no Filebox, com identidade, propriedades, recursos
+visuais e animações.
+
+Quando a câmera está fixa ou sua perspectiva é conhecida e não muda de forma
+incompatível com a representação gerada, o EagleHeart pode preparar uma versão
+2D da casa a partir da cena 3D. Durante a execução, o runtime pode compor essa
+representação 2D em vez de processar continuamente a geometria 3D daquele
+elemento.
+
+A casa não precisa virar uma imagem única e imóvel. A representação pode manter
+camadas e animações independentes, por exemplo:
+
+- porta abrindo e fechando;
+- janelas acendendo e apagando;
+- fumaça saindo da chaminé;
+- cortinas balançando;
+- luzes e efeitos visuais separados.
+
+Assim, o cenário pode ser composto por elementos 2D preparados pelo EagleHeart,
+enquanto outros elementos continuam sendo renderizados em 3D. Isso permite um
+cenário híbrido: cada objeto pode usar a representação adequada à sua situação.
+
+### Câmera, validade e retorno ao 3D
+
+A representação 2D depende da vista para a qual foi preparada. Se a câmera
+permanecer presa àquela perspectiva, ou se a mudança estiver coberta por vistas
+pré-geradas compatíveis, a versão 2D pode ser reutilizada. Se a câmera girar,
+mudar de posição, exigir paralaxe ou revelar partes que não aparecem na imagem
+preparada, o runtime precisa escolher outra vista válida ou voltar a renderizar
+o elemento em 3D.
+
+Mudanças no modelo, materiais, animações ou configuração de renderização também
+podem invalidar a representação armazenada e exigir uma nova geração. A
+estratégia de cache deve registrar a dependência da representação em relação ao
+objeto, à animação e à câmera.
+
+O Filebox guarda e identifica o elemento e seus recursos; o EagleHeart gera e
+registra as representações; o cenário/SpiderWeb referencia o elemento e sua
+composição; e o runtime escolhe entre a representação 2D disponível e o 3D
+conforme a validade da vista e as necessidades da cena.
+
+**Princípio:** não renderizar em 3D aquilo que pode ser representado corretamente
+em 2D para a câmera atual — sem perder a identidade, as camadas ou as animações
+do elemento.
+
+Esta é uma direção arquitetural futura. Não significa que a conversão automática
+de cenários, a seleção dinâmica 2D/3D ou o cache dependente da câmera já estejam
+implementados.
+
 ## Estado
 
 - [x] Ideia registrada e decidida (2026-12-18)
