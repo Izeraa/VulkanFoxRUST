@@ -49,3 +49,6 @@ pub fn ping() -> &'static str {
 }
 #[path = "RustScriptTree.rs"]
 pub mod rustscript_tree;
+
+#[path = "Script3DBlocos.rs"]
+pub mod blocks;
