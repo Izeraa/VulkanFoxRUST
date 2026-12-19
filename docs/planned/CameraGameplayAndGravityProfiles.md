@@ -528,3 +528,87 @@ The intended principle is:
 > The binary provides the behavior; the linked SQLite provides its editable parameters; the specification defines the contract between them.
 
 This keeps compiled behavior reusable while allowing each game creator to tune the experience without recompiling the module for every parameter change.
+### 16.9 Creator-editable gameplay properties
+
+Gameplay modules must expose their supported configuration properties to the VulkanFox game creator/editor. The creator should be able to inspect and change those values through an appropriate editor interface, then save the selected values in the module's linked SQLite configuration.
+
+The responsibility chain is:
+
+1. **Module author:** defines which properties the module supports, their meaning, data type, units, defaults, limits and validation rules.
+2. **Game creator:** chooses values for the project and may adjust them through the editor.
+3. **Editor:** presents the declared properties with suitable controls, validates edits and saves them to SQLite.
+4. **Hamster runtime:** loads and validates the configuration, then executes the compiled module using those values.
+
+The editor should not need a hard-coded custom interface for every gameplay module. It can build much of the property interface from the module specification. Specialized editor controls may be supplied when a property needs more than a basic numeric, boolean, text, enumeration or vector input.
+
+This is a general rule for VulkanFox modules, not a feature exclusive to Platformer. Camera, movement, gravity, physics, fighting, RPG and future modules can all expose creator-editable properties through the same contract.
+
+### 16.10 Configuration, runtime state and executable behavior
+
+The architecture distinguishes three kinds of data:
+
+- **Configuration:** values chosen by the creator, stored in SQLite and editable in the creator/editor. Examples include jump strength, gravity magnitude, camera zoom limits, movement speed and combat timing parameters.
+- **Runtime state:** values that change while the game is running, such as current health, position, score, inventory state or the current quest stage. Transient state should normally be held in runtime memory. It may be written to SQLite or another save representation when persistence is required, such as checkpoints, save games or durable world changes.
+- **Executable behavior:** the operations and rules implemented by the compiled module (`.bin`) and its declared interfaces.
+
+SQLite must not be queried or rewritten for every frame merely because a value is configurable or because some game state can be saved. The runtime should load configuration at the appropriate lifecycle boundary and keep actively used values in memory. Persistence should follow an explicit save policy.
+
+### 16.11 Hamster gameplay-mode directory
+
+Gameplay-mode modules are organized in a directory separate from Hamster's general engine/runtime modules:
+
+```text
+Hamster/
+├── runtime/
+├── modules/
+└── modosgame/
+    ├── pokemon_lets_go/
+    ├── rpg/
+    ├── top_down/
+    ├── platformer/
+    ├── fighting/
+    ├── cinematic_action/
+    └── open_world/
+```
+
+The directory name `modosgame/` is intentional. It identifies the collection of gameplay-mode packages and keeps them visibly separate from the general-purpose engine modules.
+
+These subdirectories represent planned organization points, not a claim that the modules already exist. Each mode may eventually contain or reference:
+
+- its compiled gameplay module(s), such as `.bin` files;
+- its module specification/manifest and dependency declarations;
+- its linked SQLite configuration schema and project-specific configuration data;
+- references to shared Hamster runtime modules and required capabilities;
+- optional profile or preset definitions that compose the mode's systems.
+
+The exact internal file layout remains open until the module packaging and loading contracts are implemented.
+
+### 16.12 Modes compose shared engine capabilities
+
+A gameplay mode is a composition of reusable capabilities, not a separate engine and not a reason to duplicate general-purpose systems.
+
+For example, a Platformer mode can depend on shared movement, camera, gravity, physics, collision and presentation capabilities, while supplying platformer-specific rules such as jump behavior, variable jump height, air control and platform interactions. An RPG mode can reuse world, camera, movement, interaction, dialogue and persistence capabilities without implementing its own copies of those systems.
+
+The same principle applies to every directory under `Hamster/modosgame/`:
+
+- shared capabilities remain in their general-purpose Hamster locations;
+- mode-specific rules and composition belong to the relevant gameplay-mode package;
+- dependencies are declared rather than copied;
+- a project includes only the modes and capabilities it actually needs;
+- creators remain free to combine or replace capabilities when the interfaces allow it.
+
+The initial development priority remains:
+
+1. Pokémon Let's Go-inspired oblique adventure;
+2. RPG;
+3. Top-down;
+4. Platformer;
+5. Open-world third person (GTA-style), last.
+
+Fighting and cinematic action remain part of the planned catalog, even though they are not in that initial priority sequence.
+
+### 16.13 Guiding rule for gameplay modules
+
+> The module author defines the available capabilities and properties. The game creator chooses the values. The editor makes those choices editable. Hamster validates the configuration and runs the behavior.
+
+This rule preserves reusable compiled modules, creator control and a clear separation between engine infrastructure and gameplay modes.
