@@ -1,4 +1,4 @@
-//! FoxHat parser: lê a forma layer/Time da DSL FoxHat.
+//! FoxHat parser: lê os blocos layer(number) e time(mm:ss) da DSL FoxHat.
 //!
 //! A forma que o autor escreve (arquivo `.rs` com texto DSL, sem `main`):
 //!
@@ -6,14 +6,14 @@
 //!       time(00:00) {
 //!           alice.animation("idle")
 //!       }
-//!       Time (00:05) {
+//!       time(00:05) {
 //!           alice.animation("walk")
 //!           alice.movex(0.5)m
 //!       }
 //!     }
 //!
-//! - `layer N { ... }` organiza a cena (3D: 1-150; 3DMAX: 1-200).
-//! - `Time (mm:ss) { ... }` diz quando os comandos acontecem.
+//! - `layer(N) { ... }` organiza a cena (3D: 1-150; 3DMAX: 1-200).
+//! - `time(mm:ss) { ... }` diz quando os comandos acontecem.
 //! - `subject.command(...)` é o sujeito e a ação; uma unidade pode
 //!   seguir o fecha-parênteses: `movex(0.5)m` é 0.5 metros.
 //!
@@ -510,21 +510,21 @@ mod tests {
     use super::*;
 
     const ALICE: &str = r#"
-        layer 5 {
-          Time (00:00) {
+        layer(5) {
+          time(00:00) {
               alice.animation("idle")
           }
-          Time (00:05) {
+          time(00:05) {
               alice.animation("walk")
               alice.movex(0.5)m
           }
-          Time (00:08) {
+          time(00:08) {
               alice.animation("jump")
           }
         }
 
         layer(6) {
-          Time (00:05) {
+          time(00:05) {
               rabbit.run()
           }
         }
@@ -591,7 +591,7 @@ mod tests {
     #[test]
     fn warnings_do_not_stop_the_scene() {
         let parsed = parse(
-            "layer(999) { Time (00:10) { alice.fly() } Time (00:05) { alice.idle() } }",
+            "layer(999) { time(00:10) { alice.fly() } time(00:05) { alice.idle() } }",
         )
         .unwrap();
         assert_eq!(parsed.scene.command_count(), 2);
@@ -600,8 +600,8 @@ mod tests {
 
     #[test]
     fn errors_carry_the_line() {
-        assert!(parse("layer 5 { Time (00:05) { alice.run() }").unwrap_err().contains("line"));
-        assert!(parse("layer 5 { Time (cinco) {} }").is_err());
+        assert!(parse("layer(5) { time(00:05) { alice.run() }").unwrap_err().contains("line"));
+        assert!(parse("layer(5) { time(cinco) {} }").is_err());
         assert!(parse("").is_err());
         assert!(parse("scene minima {}").is_err());
     }
