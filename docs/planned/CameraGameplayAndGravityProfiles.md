@@ -612,3 +612,15 @@ Fighting and cinematic action remain part of the planned catalog, even though th
 > The module author defines the available capabilities and properties. The game creator chooses the values. The editor makes those choices editable. Hamster validates the configuration and runs the behavior.
 
 This rule preserves reusable compiled modules, creator control and a clear separation between engine infrastructure and gameplay modes.
+
+### 16.14 Repository-wide SQLite documentation rule
+
+The linked SQLite configuration described in this document must follow the repository-wide convention defined in [DatabaseDocumentationConvention.md](../DatabaseDocumentationConvention.md).
+
+This convention applies to every SQLite database in VulkanFox, not only gameplay-mode databases. Each database must have three companion files sharing its base name:
+
+- `nome+sql.txt`: schema and SQL structure;
+- `nome+regras.txt`: data meaning, integrity and behavior rules;
+- `nome+funções.txt`: operations and functions that use the database.
+
+The database and its companion documents must be updated together whenever schema, rules or operations change. The convention is mandatory for engine, project, editor, module and persistence databases alike.
