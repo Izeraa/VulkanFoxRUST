@@ -235,6 +235,8 @@ FoxHat uses a namespaced event form:
         animation("idle");
     }
 
+The `subject` in this form is a subject defined and managed by Filebox; it is not an arbitrary variable or a generic placeholder. The event declaration is attached to that Filebox subject.
+
 The structure is:
 
 - `on` identifies the event-declaration category.
