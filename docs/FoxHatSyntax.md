@@ -356,3 +356,27 @@ and grammar are designed.
 does not claim that the current parser accepts `script3D`, typed
 scene declarations or the new dot-path forms. The existing
 `layer / Time` parser remains the currently implemented form.
+
+### Internal event structure: `StructOnEvents`
+
+The internal 3D subject model now includes `StructOnEvents`, exposed
+through the subject's `on` field. This makes the author-facing path
+`subject.on.eventName` correspond to a real, typed namespace in the
+Rust representation rather than treating `on` as an isolated keyword.
+
+`StructOnEvents` keeps an open list of event names instead of defining
+a fixed Rust field for every possible event. This allows the event
+catalog to grow without changing the structure whenever a new event
+such as `collision`, `animationEnd` or `interact` is introduced.
+Duplicate registrations are ignored.
+
+The structure represents the event namespace and its declared names.
+The event behavior blocks and their commands remain represented in
+the scene syntax tree; the translator will connect those declarations
+to the corresponding subject and event.
+
+**Implementation status:** the Rust data structure and its registration
+and lookup methods are implemented in
+`FoxHat/Script3DElements3D.rs`. The new `script3D` source grammar,
+parser support for `subject.on.eventName`, and translator integration
+are still pending. The existing `layer / Time` parser is unchanged.
