@@ -20,6 +20,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | WolfStormSyntax.md | The 2D DSL and its Rust implementation |
 | WolfStormElements.md | WolfStorm element catalog and what each family means |
 | Hamster.md | Hamster runtime: parse, layout, input, render and adaptation |
+| planned/CameraGameplayAndGravityProfiles.md | [PLAN] Camera, world, gameplay and gravity profiles; development priorities and EagleHeart integration |
 | regras/ResponsivenessPrinciples.md | Adaptation properties and which elements receive them |
 | planned/InputCapabilities.md | [PARTIAL] Device-independent input capabilities, including `requires-keyboard` |
 | regras/DogRock.md | DogRock translator rules and generator folders |
