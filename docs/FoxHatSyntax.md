@@ -15,8 +15,8 @@ the deterministic text of the parsed scene. The richer scene examples
 
 ## Form 1 — layer / Time
 
-    layer 5 {
-      Time (00:00) {
+    layer(5) {
+      time(00:00) {
           alice.animation("idle")
       }
       Time (00:05) {
@@ -28,24 +28,34 @@ the deterministic text of the parsed scene. The richer scene examples
       }
     }
 
-    layer 6 {
+    layer(6) {
       Time (00:05) {
           rabbit.run()
       }
     }
 
-- `layer N { ... }` — a scene layer (3D layers are 1–150;
+- `layer(N) { ... }` — a scene layer (3D layers are 1–150;
   3DMAX uses 1–200).
-- `Time (mm:ss) { ... }` — when the commands inside happen.
+- `time(mm:ss) { ... }` — when the commands inside happen.
+- The old `layer N` and `Time(...)` spellings remain accepted for compatibility; the lowercase parenthesized form is canonical.
 - `subject.command(...)` — the subject and the action.
 - A unit may follow the closing parenthesis:
   `movex(0.5)m` means 0.5 meters.
 
-This is the implemented DSL form. The Rust parser validates it and
+This is the canonical implemented DSL form. The Rust parser validates it and
 preserves layers, times, subjects, commands, arguments and units in a
 typed tree (`Scene -> Layer -> TimeBlock -> Command`). Layer numbers
 outside 1-200, duplicate layers, out-of-order Time blocks and unknown
 commands produce warnings, not rejection.
+
+## Structural blocks — Script3DBlocos
+
+The structural block catalog lives in `FoxHat/Script3DBlocos.rs`:
+
+- `layer(number) { ... }` groups scene content by layer.
+- `time(mm:ss) { ... }` groups commands by timeline position.
+
+These are structural blocks, not subject commands such as `alice.movement.movex(...)`. Layer-number limits remain in `Script3DLayers.rs`.
 
 ## Commands and attributes
 
