@@ -132,6 +132,50 @@ Esta é uma direção arquitetural futura. Não significa que a conversão autom
 de cenários, a seleção dinâmica 2D/3D ou o cache dependente da câmera já estejam
 implementados.
 
+
+### Composição 2D com layers, máscaras e oclusão
+
+A representação 2D gerada pelo EagleHeart não precisa ser uma imagem única e
+chapada. Ela pode continuar dividida em layers independentes, com transparência,
+máscaras e regras de composição. Isso permite preservar a organização visual do
+objeto mesmo depois de ele deixar de ser renderizado como geometria 3D.
+
+Exemplo de uma casa:
+
+- **Estrutura:** paredes, telhado e partes fixas.
+- **Porta:** layer própria, com animação de abertura e fechamento.
+- **Janelas:** conteúdo separado do vidro, permitindo alternar iluminação.
+- **Sombras e luzes:** layers ou efeitos independentes quando os passes
+  necessários tiverem sido gerados.
+- **Fumaça e partículas:** elementos animados que podem ser compostos em
+  posições próprias.
+- **Vegetação:** layers que podem ficar à frente ou atrás de partes da casa.
+
+Máscaras determinam em quais regiões uma layer pode aparecer. Por exemplo, uma
+máscara pode limitar o brilho ao formato do vidro de uma janela, ou recortar um
+efeito para que ele não ultrapasse uma área definida. Máscaras podem usar
+transparência e níveis de intensidade, não apenas recortes binários.
+
+A oclusão é uma informação relacionada, mas diferente: define quais elementos
+aparecem na frente ou atrás de outros. A ordem das layers pode resolver casos
+simples; situações mais complexas podem exigir máscaras de oclusão ou mapas de
+profundidade gerados durante a captura 3D. Máscara controla onde desenhar;
+oclusão ajuda a decidir quem encobre quem.
+
+Essa composição permite que um cenário 2D mantenha uma sensação de profundidade
+e que partes diferentes continuem animáveis sem reconstruir o objeto inteiro.
+Ela também permite combinar elementos 2D preparados pelo EagleHeart com objetos
+que continuam em 3D.
+
+Há limites importantes: layers 2D não recuperam automaticamente a geometria
+escondida nem produzem paralaxe ou iluminação 3D arbitrária. Para mudanças de
+câmera ou efeitos que dependam de profundidade, podem ser necessárias outras
+vistas, passes auxiliares (como profundidade e máscaras) ou o retorno à
+representação 3D.
+
+Esta composição por layers, máscaras e oclusão é uma direção arquitetural futura;
+não deve ser tratada como recurso já integrado ao runtime.
+
 ## Estado
 
 - [x] Ideia registrada e decidida (2026-12-18)
