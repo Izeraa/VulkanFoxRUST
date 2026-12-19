@@ -26,18 +26,13 @@ pub mod tree;
 
 pub use tree::{Argument, Command, EventBlock, Layer, Scene, TimeBlock};
 
+use super::commands::is_known_command;
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Parsed {
     pub scene: Scene,
     pub warnings: Vec<String>,
 }
-
-/// Commands the catalog already knows. Unknown commands still parse
-/// (the author may extend the language); they only earn a warning.
-const KNOWN_COMMANDS: &[&str] = &[
-    "animation", "play", "movex", "movey", "movez", "moveTo", "walkTo", "turn", "run", "jump",
-    "idle", "show", "hide", "zoom",
-];
 
 #[derive(Debug, Clone, PartialEq)]
 enum TokenKind {
@@ -386,7 +381,7 @@ impl Parser {
         let subject = self.expect_ident("subject name")?;
         self.expect_symbol('.')?;
         let name = self.expect_ident("command name")?;
-        if !KNOWN_COMMANDS.contains(&name.as_str()) {
+        if !is_known_command(&name) {
             self.warnings
                 .push(format!("unknown command `{subject}.{name}` (kept as declared)"));
         }
