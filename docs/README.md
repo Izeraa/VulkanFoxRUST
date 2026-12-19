@@ -21,6 +21,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | WolfStormElements.md | WolfStorm element catalog and what each family means |
 | Hamster.md | Hamster runtime: parse, layout, input, render and adaptation |
 | planned/CameraGameplayAndGravityProfiles.md | [PLAN] Camera, world, gameplay and gravity profiles; development priorities and EagleHeart integration |
+| DatabaseDocumentationConvention.md | [RULE] Required `nome+sql.txt`, `nome+regras.txt` and `nome+funções.txt` companions for every SQLite database |
 | regras/ResponsivenessPrinciples.md | Adaptation properties and which elements receive them |
 | planned/InputCapabilities.md | [PARTIAL] Device-independent input capabilities, including `requires-keyboard` |
 | regras/DogRock.md | DogRock translator rules and generator folders |
@@ -43,6 +44,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 - 3D programs, worlds/ and assets/ remain planned; see WorldsAndAssets.md.
 - Filebox organizes subjects and objects. Turtle and Hare already have file-side code.
 - Database: rusqlite **[PLAN — not yet a dependency of any Cargo.toml]**. DataRabbit remains preserved as history.
+- **Every SQLite database must have three companion documentation files:** `nome+sql.txt`, `nome+regras.txt` and `nome+funções.txt`. This applies repository-wide, not only to gameplay modules. See DatabaseDocumentationConvention.md.
 - DogRock translates WolfStorm into the two frontend files.
 - Code and commands are in English; only file headers and documentation may be in Portuguese.
 - Elements and adaptation properties are different concepts. The catalog has 157 element variants; 104 elements that need adaptation receive a translator preset, while simple elements receive none by default.
