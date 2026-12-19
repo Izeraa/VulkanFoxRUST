@@ -2,8 +2,8 @@
 // The author writes only FoxHat: no flags, no imports, no Rust main.
 // Build reads this .rs as DSL text and FoxHatParser mounts the scene.
 
-layer 5 {
-  Time (00:00) {
+layer(5) {
+  time(00:00) {
       alice.animation("idle")
   }
   Time (00:05) {
@@ -21,7 +21,7 @@ layer 5 {
   }
 }
 
-layer 6 {
+layer(6) {
   Time (00:05) {
       rabbit.run()
   }
