@@ -49,13 +49,32 @@ commands produce warnings, not rejection.
 
 ## Commands and attributes
 
-The planned command catalog includes animation, movex, movey, movez,
-run, jump and idle. Attribute groups include `transformatt` and
-`animationatt`.
+The initial command catalog is implemented in
+`FoxHat/Script3DCommands3D.rs`. It groups the existing commands by
+responsibility without making the list closed: unknown commands still
+parse and are preserved, with a warning.
+
+| Category | Commands |
+| --- | --- |
+| Movement | `movex`, `movey`, `movez`, `moveTo`, `walkTo` |
+| Animation | `animation`, `play`, `idle` |
+| Action | `run`, `jump`, `turn` |
+| Visibility | `show`, `hide` |
+| Camera | `zoom` |
+
+The catalog exposes `CommandCategory`, `CommandDefinition`,
+`COMMANDS`, `find_command()` and `is_known_command()`. The parser
+uses this catalog to decide whether to emit an unknown-command warning;
+it still stores each command generically in the scene tree as
+`Command { subject, name, arguments, unit }`. This keeps parsing
+separate from the later interpretation by LynxLogic.
 
 - `alice.animation("walk")` changes the subject animation. Filebox
   identifies the animation asset; the runtime handles the transition.
 - `alice.movex(0.5)m` moves the subject 0.5 meters on the x axis.
+
+Attribute groups include `transformatt` and `animationatt`; their
+runtime semantics remain a separate specification task.
 
 ## Rust implementation
 
