@@ -76,6 +76,28 @@ separate from the later interpretation by LynxLogic.
 Attribute groups include `transformatt` and `animationatt`; their
 runtime semantics remain a separate specification task.
 
+### Command parameters
+
+The reusable parameter vocabulary lives in
+`FoxHat/Script3DCommandParameters3D.rs`:
+
+- `ParameterKind` describes the expected value type
+  (`Text`, `Number`, `Identifier` or `Any`).
+- `ParameterDefinition` names a positional parameter, gives its type
+  and records whether it is required.
+- `CommandDefinition.parameters` links a command to its known
+  signature. `None` means the signature has not been specified yet;
+  it does **not** mean the command accepts no arguments.
+
+Only signatures supported by current authoring examples are filled in:
+`animation("idle")` has a required text parameter named `clip`, and
+`movex(0.5)m` has a required numeric parameter named `distance`.
+Other command signatures remain unspecified until their syntax and
+meaning are decided. The parser continues preserving actual arguments
+generically as `Argument::Text`, `Argument::Number` or
+`Argument::Ident`; this catalog does not yet validate argument counts
+or types.
+
 ## Rust implementation
 
 The parser and typed scene tree are implemented in Rust
