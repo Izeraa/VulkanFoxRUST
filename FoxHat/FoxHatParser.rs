@@ -436,18 +436,19 @@ impl Parser {
 
 /// True when the source starts with the FoxHat layer/Time form.
 pub fn recognizes(source: &str) -> bool {
-    let Ok(tokens) = tokenize(source) else {
+    let Ok(tokens) = tokenize(source) else { return false; };
+    if !matches!(tokens.first().map(|token| &token.kind),
+        Some(TokenKind::Ident(name)) if name == LAYER_BLOCK.name) {
         return false;
-    };
-    matches!(
-        tokens.as_slice(),
-        [
-            Token { kind: TokenKind::Ident(layer), .. },
-            Token { kind: TokenKind::Number(_), .. },
-            Token { kind: TokenKind::Symbol('{'), .. },
-            ..
-        ] if layer == "layer"
-    )
+    }
+    matches!(tokens.get(1..4), Some([
+        Token { kind: TokenKind::Symbol('('), .. },
+        Token { kind: TokenKind::Number(_), .. },
+        Token { kind: TokenKind::Symbol(')'), .. }
+    ])) || matches!(tokens.get(1..3), Some([
+        Token { kind: TokenKind::Number(_), .. },
+        Token { kind: TokenKind::Symbol('{'), .. }
+    ]))
 }
 
 /// Parses FoxHat layer/Time source text into a typed scene.
@@ -559,7 +560,7 @@ mod tests {
         // The unit must touch the parenthesis: a subject starting the
         // next command is never swallowed as a unit.
         let parsed = parse(
-            "layer 5 { Time (00:05) { alice.animation(\"walk\") alice.movex(0.5)m } }",
+            "layer(5) { time(00:05) { alice.animation(\"walk\") alice.movex(0.5)m } }",
         )
         .unwrap();
         let commands = &parsed.scene.layers[0].times[0].commands;
