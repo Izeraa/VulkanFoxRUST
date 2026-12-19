@@ -13,6 +13,8 @@ pub mod elements;
 pub mod layers;
 #[path = "Script3DSpecialElements.rs"]
 pub mod special_elements;
+#[path = "Script3DCommandParameters3D.rs"]
+pub mod command_parameters;
 #[path = "Script3DCommands3D.rs"]
 pub mod commands;
 #[path = "ScriptTree.rs"]
