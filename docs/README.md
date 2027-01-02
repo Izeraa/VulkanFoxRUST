@@ -20,6 +20,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | WolfStormSyntax.md | The 2D DSL and its Rust implementation |
 | WolfStormElements.md | WolfStorm element catalog and what each family means |
 | Hamster.md | Hamster runtime: parse, layout, input, render and adaptation |
+| TigerGold.md | Current name, historical names and backend responsibilities in the WolfStorm family |
 | planned/CameraGameplayAndGravityProfiles.md | [PLAN] Camera, world, gameplay and gravity profiles; development priorities and EagleHeart integration |
 | DatabaseDocumentationConvention.md | [RULE] Required `nome+sql.txt`, `nome+regras.txt` and `nome+funções.txt` companions for every SQLite database |
 | regras/ResponsivenessPrinciples.md | Adaptation properties and which elements receive them |
@@ -51,7 +52,7 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 - DogRock emits `adaptation=...`; Hamster reads it and applies mobile/desktop behavior in layout and input.
 - `requires-keyboard` is an input-capability attribute (`InputAttributes`, declared with `core.inputatt { .requires_keyboard = true }`), distinct from `KeyboardAdaptation`. DogRock emits `requires_keyboard=true/false`; Hamster requests keyboard input when the element receives focus. Opening a virtual keyboard still depends on platform integration.
 - Build menu starts with `1) 2DMAX` as a placeholder and `2) 2D` as the implemented txt path. 2D MAX is documented, not implemented.
-- AnubisStage is the WolfStorm backend, replacing BatGalaxy.
+- TigerGold is the current architectural name for the WolfStorm backend previously called AnubisStage; AnubisStage replaced the older BatGalaxy name. See [TigerGold.md](TigerGold.md). The legacy directory and generated identifiers may still use AnubisStage until a separately verified migration.
 
 ## Repository map
 
