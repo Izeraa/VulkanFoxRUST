@@ -27,7 +27,7 @@ This is a priority decision, not a claim that every Vulkan rendering path is com
 | WolfStormElements.md | WolfStorm element catalog and what each family means |
 | Hamster.md | Hamster runtime: parse, layout, input, render and adaptation |
 | TigerGold.md | TigerGold: JavaScript/C-to-Rust translator, generated Rust and binary output; historical names |
-| TigerSilver.md | Filebox 3D object instructions translated to Vulkan/OpenGL through generated Rust and binary output |
+| TigerSilver.md | Filebox 3D object instructions translated to Vulkan-first graphics through generated Rust and binary output |
 | planned/CameraGameplayAndGravityProfiles.md | [PLAN] Camera, world, gameplay and gravity profiles; development priorities and EagleHeart integration |
 | DatabaseDocumentationConvention.md | [RULE] Required `nome+sql.txt`, `nome+regras.txt` and `nome+funções.txt` companions for every SQLite database |
 | regras/ResponsivenessPrinciples.md | Adaptation properties and which elements receive them |
