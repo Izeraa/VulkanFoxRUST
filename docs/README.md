@@ -20,7 +20,8 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 | WolfStormSyntax.md | The 2D DSL and its Rust implementation |
 | WolfStormElements.md | WolfStorm element catalog and what each family means |
 | Hamster.md | Hamster runtime: parse, layout, input, render and adaptation |
-| TigerGold.md | Current name, historical names and backend responsibilities in the WolfStorm family |
+| TigerGold.md | TigerGold: JavaScript/C-to-Rust translator, generated Rust and binary output; historical names |
+| TigerSilver.md | Filebox 3D object instructions translated to Vulkan/OpenGL through generated Rust and binary output |
 | planned/CameraGameplayAndGravityProfiles.md | [PLAN] Camera, world, gameplay and gravity profiles; development priorities and EagleHeart integration |
 | DatabaseDocumentationConvention.md | [RULE] Required `nome+sql.txt`, `nome+regras.txt` and `nome+funções.txt` companions for every SQLite database |
 | regras/ResponsivenessPrinciples.md | Adaptation properties and which elements receive them |
@@ -38,21 +39,23 @@ Read [AI_REVIEW_RULES.md](AI_REVIEW_RULES.md) before reviewing, refactoring, or 
 ## Current decisions
 
 - WolfStorm and FoxHat are domain-specific languages (DSLs).
-- The program's initial/entry source file is `.rs` from the beginning. It contains only DSL syntax, is read as text by Build and interpreted by Rust parsers. There is no `.js` entry file or JS-to-Rust conversion stage. It is not an ordinary Rust program and does not need `main()`, imports or Rust boilerplate.
+- The initial/entry source file for WolfStorm and FoxHat DSL programs is `.rs` from the beginning. It contains only DSL syntax, is read as text by Build and interpreted by Rust parsers. It is not an ordinary Rust program and does not need `main()`, imports or Rust boilerplate.
+- TigerGold is a separate translation path: it accepts JavaScript or C source, translates that code to generated Rust (`.rs`), and compiles the generated Rust into a binary. This does not change the `.rs`-only entry rule for WolfStorm/FoxHat DSL programs.
 - Parser, typed structures, translators, connections and infrastructure are implemented in Rust.
-- The author writes only the DSL in the initial `.rs` file. `.js` is not an allowed authoring or entry-file format.
+- JavaScript/C inputs belong to TigerGold, not to the WolfStorm/FoxHat DSL entry-file workflow.
 - 2D programs generate `FrontEnd_Vulkan.txt` and `FrontEnd_Wayland.txt`, read by Hamster.
 - 3D programs, worlds/ and assets/ remain planned; see WorldsAndAssets.md.
 - Filebox organizes subjects and objects. Turtle and Hare already have file-side code.
 - Database: rusqlite **[PLAN — not yet a dependency of any Cargo.toml]**. DataRabbit remains preserved as history.
 - **Every SQLite database must have three companion documentation files:** `nome+sql.txt`, `nome+regras.txt` and `nome+funções.txt`. This applies repository-wide, not only to gameplay modules. See DatabaseDocumentationConvention.md.
-- DogRock translates WolfStorm into the two frontend files.
+- DogRock translates WolfStorm visual elements into Vulkan/OpenGL rendering instructions. Its existing 2D text outputs remain part of the documented pipeline; its Rust generator path produces `.rs` source for compilation into a binary.
 - Code and commands are in English; only file headers and documentation may be in Portuguese.
 - Elements and adaptation properties are different concepts. The catalog has 157 element variants; 104 elements that need adaptation receive a translator preset, while simple elements receive none by default.
 - DogRock emits `adaptation=...`; Hamster reads it and applies mobile/desktop behavior in layout and input.
 - `requires-keyboard` is an input-capability attribute (`InputAttributes`, declared with `core.inputatt { .requires_keyboard = true }`), distinct from `KeyboardAdaptation`. DogRock emits `requires_keyboard=true/false`; Hamster requests keyboard input when the element receives focus. Opening a virtual keyboard still depends on platform integration.
 - Build menu starts with `1) 2DMAX` as a placeholder and `2) 2D` as the implemented txt path. 2D MAX is documented, not implemented.
-- TigerGold is the current architectural name for the WolfStorm backend previously called AnubisStage; AnubisStage replaced the older BatGalaxy name. See [TigerGold.md](TigerGold.md). The legacy directory and generated identifiers may still use AnubisStage until a separately verified migration.
+- TigerGold is the current translator name, with historical naming BatGalaxy → AnubisStage → TigerGold. It translates JavaScript or C source into Rust and compiles the generated Rust into a binary. See [TigerGold.md](TigerGold.md).
+- TigerSilver translates Filebox 3D object instructions into Vulkan/OpenGL through generated Rust and binary output. See [TigerSilver.md](TigerSilver.md).
 
 ## Repository map
 
