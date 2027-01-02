@@ -26,25 +26,26 @@ Legend: **[OK]** has working code, **[PARTIAL]**, **[PLAN]**.
 
 - WolfStorm [PARTIAL] — the visual DSL, HTML-like, generalist purpose
   focused on creating programs and what people see.
-- DogRock [PARTIAL] — translator of WolfStorm in Rust: turns the
-  WolfStorm tree into FrontEnd_Vulkan.txt and FrontEnd_Wayland.txt.
-- AnubisStage [OK] — the WolfStorm backend. The jackal weighs the
-  heart and decides the answer: table id + event -> action. The stage
-  shows, Anubis decides. Elements that declare an action pass through
-  it: the build generates AnubisStage.rs and the output gets
-  AnubisStage.bin.
-- BatGalaxy [history] — the previous WolfStorm backend, replaced by
-  AnubisStage (kept in Creator/BatGalaxy).
+- DogRock [PARTIAL] — translates visual elements into Vulkan/OpenGL
+  instructions. Its Rust generator can produce `.rs` source that is
+  compiled into a binary; existing 2D text outputs remain documented.
+- TigerGold [current name] — translates JavaScript or C source into
+  generated Rust (`.rs`), then compiles it into a binary. Its earlier
+  names were AnubisStage and BatGalaxy; those names are historical.
+- AnubisStage [history] — previous name of TigerGold.
+- BatGalaxy [history] — older name in the same naming sequence.
 
 Per LeopardSkate's README, the WolfStorm family has three elements:
 WolfStorm, DogRock, AnubisStage.
 
 ## The FoxHat family (3D and logic)
 
-- FoxHat [PLAN] — not only 3D: the backend language too. Logic,
-  subjects, behavior behind the screen and the scene.
+- FoxHat [PLAN] — DSL for logic and 3D/backend descriptions.
 - LynxLogic [PLAN] — translator of FoxHat: walks the tree and calls
   SpiderWeb for each element.
+- TigerSilver [current definition] — translates Filebox 3D object
+  instructions into Vulkan/OpenGL through generated Rust (`.rs`)
+  compiled into a binary.
 - SpiderWeb [PLAN] — generator of the Rust backend of each phase
   (SpiderWeb.rs and .bin). Organizes 3D scenarios like a spider web:
   each subject tied to the others by threads. Not exactly a backend.
