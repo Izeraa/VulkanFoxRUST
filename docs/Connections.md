@@ -75,10 +75,11 @@ Exemplos de interfaces válidas:
 | Conexão | Comunicação / operação exposta | Execução interna | Entrega |
 |---|---|---|---|
 | WolfStorm | `reconhece()`, `ler()` | Reconhece e analisa a DSL | Árvore neutra e avisos |
-| DogRock | `traduzir()` | Traduz a árvore para os frontends | Conteúdo Vulkan e Wayland |
+| DogRock | `traduzir()` | Traduz elementos visuais para destinos Vulkan/OpenGL e gera as saídas Rust ou 2D existentes | Instruções gráficas e artefatos de frontend |
 | Hamster | `cargo_build_release()` | Executa o build do crate | Resultado do build ou erro |
 | GLSL | `ensure_compiled()` | Verifica e compila shaders | Caminhos dos artefatos SPIR-V |
-| AnubisStage | função de geração de fonte | Produz código ABI a partir dos eventos | Código Rust gerado |
+| TigerGold | função de tradução/geração | Traduz entrada JavaScript ou C para Rust e compila o resultado | Código Rust gerado e binário |
+| TigerSilver | função de tradução/geração 3D | Traduz instruções Filebox 3D para Vulkan/OpenGL por meio de Rust | Código Rust gerado e binário |
 
 Esses nomes são exemplos de operações específicas, não uma lista de funções
 obrigatórias para todas as conexões.
