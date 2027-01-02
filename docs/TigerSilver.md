@@ -1,8 +1,15 @@
 # TigerSilver — tradutor de instruções 3D do Filebox
 
 **Origem das instruções:** Filebox  
-**Destinos gráficos:** Vulkan ou OpenGL  
+**Destino gráfico principal:** Vulkan  
+**Destino secundário possível:** OpenGL (compatibilidade)  
 **Código intermediário:** Rust (`.rs`)
+
+## Prioridade gráfica
+
+TigerSilver faz parte de um projeto Vulkan-first. Seu desenho, desenvolvimento e testes devem priorizar Vulkan. OpenGL não é um destino equivalente: só deve ser considerado como alternativa secundária quando existir uma necessidade concreta de compatibilidade.
+
+A existência dessa possibilidade não significa que OpenGL esteja implementado, nem que todo dispositivo sem Vulkan precise ser atendido por outro backend.
 
 ## Responsabilidade
 
@@ -14,13 +21,13 @@ O tradutor gera um arquivo Rust (`.rs`) com o código/instruções necessários.
 
 ```text
 Filebox -> instruções dos objetos 3D -> TigerSilver
-        -> Vulkan ou OpenGL -> Rust (.rs) -> compilação -> binário
+        -> Vulkan (principal) -> Rust (.rs) -> compilação -> binário
 ```
 
 ## Separação de responsabilidades
 
 - **Filebox:** organiza categorias, classes, subjects e objetos; fornece a organização e as instruções associadas aos objetos 3D.
-- **TigerSilver:** traduz as instruções dos objetos 3D para o destino gráfico Vulkan/OpenGL, usando Rust como código intermediário.
+- **TigerSilver:** traduz as instruções dos objetos 3D para Vulkan prioritariamente, usando Rust como código intermediário.
 - **Hamster:** é o motor/runtime do VulkanFox e participa da execução e apresentação dos resultados, conforme as integrações implementadas.
 - **SpiderWeb:** organiza cenários, mundos e fases; não deve ser confundido com o tradutor das instruções 3D do Filebox.
 
@@ -29,8 +36,9 @@ FoxSilver permanece como DSL de descrição/construção 3D. Esta definição en
 ## Estado e limites
 
 - **[definição arquitetural]** Entrada: instruções de objetos 3D do Filebox.
-- **[definição arquitetural]** Destinos: Vulkan ou OpenGL.
+- **[definição arquitetural]** Destino principal: Vulkan.
+- **[possibilidade secundária]** OpenGL para compatibilidade, se houver necessidade concreta.
 - **[definição arquitetural]** Saída intermediária: arquivo Rust (`.rs`).
 - **[definição arquitetural]** Resultado final: binário compilado a partir do Rust gerado.
-- **[não presumir]** A definição não significa que o tradutor, os dois backends gráficos ou a compilação estejam concluídos.
+- **[não presumir]** A definição não significa que o tradutor, o backend Vulkan ou a compilação estejam concluídos.
 - **[pendente de detalhamento]** Formato exato das instruções Filebox, ABI/forma de integração, seleção de backend e organização dos artefatos devem ser especificados antes de implementar.
