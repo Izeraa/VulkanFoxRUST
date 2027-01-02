@@ -19,9 +19,9 @@ O projeto reúne linguagens e DSLs, tradutores, backends, ferramentas de importa
 | Integrante | Responsabilidade |
 |---|---|
 | **WolfStorm** | Linguagem utilizada para descrever interfaces e seus elementos. |
-| **DogRock** | Traduz as descrições para formatos que o motor Hamster consegue processar. |
-| **TigerGold** | Componente responsável pelas ações e comportamentos dos elementos da interface; corresponde ao backend anteriormente chamado AnubisStage. |
-| **BatGalaxy** | Backend antigo, substituído pelo TigerGold e mantido como referência histórica. |
+| **DogRock** | Traduz elementos visuais em instruções de renderização Vulkan ou OpenGL; gera código Rust (`.rs`) para compilação em binário, além das saídas 2D em texto já documentadas. |
+| **TigerGold** | Traduz código de entrada JavaScript ou C para Rust (`.rs`), que é compilado para gerar um binário. Nome atual do componente anteriormente chamado AnubisStage. |
+| **BatGalaxy** | Nome histórico antigo, anterior a AnubisStage e TigerGold. |
 
 **Estado:** fluxo principal parcialmente implementado.
 
@@ -34,7 +34,7 @@ A família WolfStorm é responsável por construir aquilo que o usuário vê na 
 | Integrante | Responsabilidade |
 |---|---|
 | **FoxSilver** | DSL para descrever e construir elementos 3D. |
-| **TigerSilver** | Tradutor da linguagem DSL FoxSilver. |
+| **TigerSilver** | Traduz instruções de objetos 3D organizados pelo Filebox em instruções Vulkan ou OpenGL, gera código Rust (`.rs`) e o compila para binário. |
 | **SpiderWeb** | Organiza cenários, mundos e fases. |
 
 A separação permite que a descrição de um elemento 3D, sua tradução e a montagem de um ambiente sejam responsabilidades distintas.
@@ -126,8 +126,9 @@ A divisão segue uma ideia simples: Turtle mantém a estrutura organizada, enqua
 
 A arquitetura separa a descrição do conteúdo, a tradução, a lógica e a execução.
 
-- WolfStorm descreve interfaces 2D; DogRock traduz essas descrições; TigerGold cuida das ações e comportamentos da interface.
-- FoxSilver descreve elementos 3D; TigerSilver traduz a DSL; SpiderWeb organiza cenários, mundos e fases.
+- WolfStorm descreve interfaces 2D; DogRock traduz os elementos visuais para destinos Vulkan/OpenGL.
+- TigerGold recebe código JavaScript ou C e o traduz para Rust, que é compilado em binário.
+- Filebox organiza objetos 3D e suas instruções; TigerSilver traduz essas instruções para Vulkan/OpenGL por meio de Rust compilado em binário. FoxSilver continua sendo a DSL de descrição 3D, e SpiderWeb organiza cenários, mundos e fases.
 - FoxHat fornece a lógica programável das aplicações.
 - A família de Dados organiza as estruturas e propriedades utilizadas pelos componentes.
 - Hamster recebe e executa os resultados por meio de seus módulos e backends.
