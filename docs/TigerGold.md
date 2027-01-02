@@ -1,60 +1,50 @@
-# TigerGold — backend de elementos WolfStorm
+# TigerGold — tradutor de linguagens para Rust
 
 **Nome atual:** TigerGold  
 **Nome anterior:** AnubisStage  
-**Nome histórico anterior:** BatGalaxy  
-**Família:** WolfStorm (interface 2D)
+**Nome histórico anterior:** BatGalaxy
 
-## Identidade e histórico de nomes
+## Responsabilidade atual
 
-TigerGold e AnubisStage não são dois componentes diferentes. São nomes usados em momentos diferentes para o mesmo componente da arquitetura WolfStorm.
+TigerGold recebe código escrito em **JavaScript ou C** e o traduz para **Rust**. O resultado intermediário é um arquivo-fonte Rust (`.rs`), que depois é compilado para produzir o binário correspondente.
 
-A sequência de nomes documentada é:
+```text
+JavaScript ou C -> TigerGold -> Rust (.rs) -> compilação -> binário
+```
 
-1. **BatGalaxy** — nome da implementação/backend antigo.
-2. **AnubisStage** — nome adotado posteriormente para o backend que substituiu BatGalaxy.
-3. **TigerGold** — nome atual do componente, anteriormente chamado AnubisStage.
+JavaScript e C são alternativas de linguagem de entrada. A saída definida é Rust; não se trata de executar JavaScript diretamente no runtime.
 
-Portanto, quando a documentação ou o código legado mencionar AnubisStage, isso deve ser interpretado como uma referência ao componente atualmente denominado TigerGold, salvo quando o contexto estiver tratando explicitamente do histórico de nomes.
+## Separação do fluxo DSL
 
-O nome TigerGold é o nome arquitetural atual. A presença de diretórios, arquivos, artefatos compilados ou identificadores internos com o nome AnubisStage não significa que exista um segundo backend independente. Esses caminhos podem permanecer com o nome antigo até uma migração específica ser planejada e realizada.
+TigerGold não altera a regra de autoria das DSLs WolfStorm e FoxHat:
 
-## Responsabilidade
+- arquivos de entrada WolfStorm/FoxHat continuam sendo `.rs` desde o início e contêm sintaxe DSL lida como texto;
+- esses arquivos DSL não são programas Rust convencionais e não são compilados diretamente;
+- a entrada JavaScript ou C pertence ao fluxo próprio do TigerGold;
+- o `.rs` produzido pelo TigerGold é código Rust gerado, destinado à compilação.
 
-TigerGold é o backend da família WolfStorm responsável por apoiar os elementos complexos da interface, especialmente quando eles precisam de presets, comportamento, estado ou resposta a eventos.
+Existem, portanto, dois usos distintos da extensão `.rs`: arquivo de autoria contendo DSL e arquivo Rust intermediário gerado. Não confundir suas funções.
 
-A divisão de responsabilidades é:
+## Histórico de nomes
 
-- **WolfStorm:** linguagem usada para descrever a interface.
-- **DogRock:** traduz os elementos e prepara as informações de frontend e eventos.
-- **TigerGold:** fornece presets e backend para os elementos complexos.
-- **Hamster:** executa a interface e consulta o backend quando precisa resolver a ação associada a um elemento e evento.
+Os nomes abaixo representam momentos diferentes do mesmo componente histórico, não três tradutores independentes:
 
-Elementos simples podem ser traduzidos diretamente pelo DogRock. Elementos complexos podem exigir um preset fornecido pelo TigerGold ou código de backend específico.
+1. **BatGalaxy** — nome mais antigo.
+2. **AnubisStage** — nome intermediário.
+3. **TigerGold** — nome atual.
 
-## Fluxo documentado
+Referências antigas a AnubisStage podem continuar presentes em diretórios, arquivos, símbolos e artefatos. A atualização do nome arquitetural não comprova uma migração física desses identificadores.
 
-O fluxo descrito na documentação legada é:
+## Relação com os demais tradutores
 
-1. DogRock prepara uma tabela de eventos dos elementos, contendo identificador, evento e ação.
-2. O backend gera o código Rust associado a cada Screen.
-3. O Build compila o código gerado.
-4. Hamster localiza o backend compilado e consulta a ação correspondente ao elemento e ao evento.
+- **DogRock:** traduz elementos visuais para instruções Vulkan/OpenGL e pode gerar Rust para compilação em binário.
+- **TigerGold:** traduz código JavaScript ou C para Rust e compila o resultado em binário.
+- **TigerSilver:** traduz instruções de objetos 3D do Filebox para instruções Vulkan/OpenGL, usando Rust como código intermediário compilável.
 
-**Atenção:** os nomes físicos históricos citados no fluxo abaixo podem continuar aparecendo no repositório. A documentação de arquitetura usa TigerGold como nome atual; a migração de nomes de arquivos, diretórios, executáveis e símbolos internos deve ser tratada separadamente e verificada no código antes de ser considerada concluída.
+## Estado e limites
 
-## Compatibilidade e migração
-
-- **[confirmado]** TigerGold é o nome atual do componente anteriormente chamado AnubisStage.
-- **[confirmado]** AnubisStage é o nome intermediário, posterior a BatGalaxy.
-- **[histórico]** BatGalaxy é o nome antigo.
-- **[não presumir]** Não renomear automaticamente diretórios, arquivos gerados, crates, símbolos ou artefatos apenas porque o nome arquitetural mudou.
-- **[pendente de verificação]** Qualquer migração física de identificadores antigos deve conferir referências no Build, DogRock, Hamster, scripts e documentação.
-
-## Regra para documentação e código novo
-
-Use **TigerGold** em novas descrições arquiteturais, diagramas e documentação voltada ao nome atual.
-
-Ao mencionar referências antigas, escreva a relação explicitamente na primeira ocorrência, por exemplo: “TigerGold (anteriormente AnubisStage; antes disso, BatGalaxy)”.
-
-Não descreva TigerGold e AnubisStage como dois integrantes diferentes da família WolfStorm.
+- **[definição arquitetural]** Entrada JavaScript ou C.
+- **[definição arquitetural]** Saída Rust (`.rs`).
+- **[definição arquitetural]** Compilação do Rust gerado para binário.
+- **[não presumir]** A definição da responsabilidade não significa que todos os parsers, tradutores, recursos de compatibilidade ou etapas de compilação já estejam implementados.
+- **[não presumir]** Não renomear diretórios, arquivos ou símbolos antigos sem verificar suas referências no Build e nos demais componentes.
