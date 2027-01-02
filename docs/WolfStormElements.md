@@ -65,7 +65,7 @@ No WolfStorm, bloco aceita qualquer elemento dentro. Quem programa decide o que 
 
 São peças que precisam de comportamento, estado, preset mais rico ou backend. Exemplos prováveis: `DataGrid`, `Calendar`, `MapView`, `CameraView`, `QRScanner`, `CommandPalette`, `Timeline`, `NodeEditor`, `PropertyInspector`, `Carousel`, `BottomSheet`, `NavigationDrawer`.
 
-Para esses, o AnubisStage, antigo BatGalaxy, ajuda com os presets ou cria o backend do elemento WolfStorm. O DogRock traduz o frontend; o AnubisStage cuida da parte que precisa responder, decidir ou manter comportamento.
+Para esses, o DogRock traduz a parte visual do elemento para o destino gráfico Vulkan/OpenGL. A responsabilidade atual do TigerGold é traduzir código JavaScript ou C para Rust e gerar um binário; não se deve atribuir automaticamente a ele o antigo papel de backend de eventos/presets descrito em documentos históricos.
 
 ## O `core`
 
@@ -99,9 +99,9 @@ Do jeito que o caminho está montado hoje:
 1. O autor escreve o elemento no arquivo `.rs` de `prebuild/`, só com sintaxe WolfStorm.
 2. O Build lê esse arquivo como texto DSL; ele não compila o arquivo do autor como programa Rust.
 3. O parser WolfStorm lê tipo, nome, `core`, grupos, campos e filhos.
-4. O DogRock traduz para `FrontEnd_Vulkan.txt` e `FrontEnd_Wayland.txt`.
-5. Se o elemento declara ação, ou se é complexo e precisa de backend/preset, o AnubisStage entra.
-6. A Hamster lê o frontend, calcula layout, desenha e trata input.
+4. O DogRock traduz a parte visual para o destino gráfico; no fluxo 2D existente, também produz `FrontEnd_Vulkan.txt` e `FrontEnd_Wayland.txt`.
+5. Quando a geração Rust/gráfica é selecionada, o DogRock pode produzir `.rs` para compilação em binário. A tradução JavaScript/C para Rust é responsabilidade separada do TigerGold.
+6. A Hamster lê os artefatos do frontend, calcula layout, desenha e trata input.
 
 No modo 2D, o elemento vira descrição leve em txt. No 2D MAX, a ideia é montar Rust e traduzir para binário, talvez já com o backend dos elementos, o que pode deixar os elementos mais inteligentes. O tradutor não deve ser limitado por causa disso: ele continua gerando txt e Rust nas pastas certas, e o Build copia conforme o modo.
 
