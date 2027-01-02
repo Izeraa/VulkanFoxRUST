@@ -1,5 +1,11 @@
 # Architecture
 
+## Graphics API priority
+
+Vulkan is the primary graphics API of VulkanFox. The architecture and implementation should be designed and developed Vulkan-first. OpenGL is a secondary, optional compatibility target; it is not an equal-priority backend and must not drive the architecture.
+
+This priority does not imply that every rendering path is already implemented on the GPU. The current 2D path still rasterizes on the CPU before Vulkan presentation, while the 3D viewport has a partial offscreen Vulkan path. See Status.md for the verified state.
+
 ## The whole pipeline (2D, the only mode implemented)
 
     source file (.rs)             written in WolfStorm DSL,
@@ -11,7 +17,7 @@
             |                     (WolfStormParser2D.rs)
             v
     DogRock                       translates visual elements
-            |                 to Vulkan/OpenGL targets
+            |                 primarily to Vulkan
             v
     FrontEnd_Vulkan.txt           what to draw (elements, measures)
     FrontEnd_Wayland.txt          what to do ([EVENTS] id.event=action)
