@@ -1,6 +1,6 @@
 # DogRock
 
-O DogRock é o tradutor do WolfStorm.
+O DogRock é o tradutor dos elementos visuais do WolfStorm. Sua responsabilidade gráfica é transformar descrições visuais em instruções para Vulkan ou OpenGL. Ele pode gerar código Rust (`.rs`) intermediário, que depois é compilado para binário. As saídas `.txt` do fluxo 2D existente continuam documentadas abaixo.
 
 ## Arquivo de quem escreve
 
@@ -17,12 +17,11 @@ O arquivo é só a sintaxe WolfStorm. O restante é trabalho do sistema: o Build
 
 ## O que o DogRock faz
 
-O DogRock recebe a árvore que o WolfStorm leu e traduz para os arquivos que a Hamster consome:
+O DogRock recebe a árvore neutra produzida pelo parser WolfStorm e traduz os elementos visuais para a camada gráfica. Os destinos gráficos são Vulkan ou OpenGL.
 
-- `FrontEnd_Vulkan.txt`: o que desenhar;
-- `FrontEnd_Wayland.txt`: o que fazer, incluindo eventos.
+No fluxo 2D já documentado, ele também produz `FrontEnd_Vulkan.txt` (o que desenhar) e `FrontEnd_Wayland.txt` (eventos e ações). Na geração Rust, produz um arquivo `.rs` com as instruções/código necessários ao destino gráfico selecionado; esse arquivo é compilado para gerar o binário correspondente. O Build coordena a geração e a compilação.
 
-Quem escreve não precisa saber disso para escrever WolfStorm.
+Quem escreve não precisa conhecer Vulkan, OpenGL ou o Rust gerado para escrever WolfStorm.
 
 ## Pastas Generators
 
