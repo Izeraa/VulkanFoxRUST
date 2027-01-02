@@ -20,9 +20,8 @@ O projeto reúne linguagens e DSLs, tradutores, backends, ferramentas de importa
 |---|---|
 | **WolfStorm** | Linguagem utilizada para descrever interfaces e seus elementos. |
 | **DogRock** | Traduz as descrições para formatos que o motor Hamster consegue processar. |
-| **TigerGold** | Trabalha com ações e comportamentos dos elementos da interface. |
-| **AnubisStage** | Backend que substitui a implementação antiga associada ao BatGalaxy. |
-| **BatGalaxy** | Backend antigo, mantido como referência histórica. |
+| **TigerGold** | Componente responsável pelas ações e comportamentos dos elementos da interface; corresponde ao backend anteriormente chamado AnubisStage. |
+| **BatGalaxy** | Backend antigo, substituído pelo TigerGold e mantido como referência histórica. |
 
 **Estado:** fluxo principal parcialmente implementado.
 
@@ -127,7 +126,7 @@ A divisão segue uma ideia simples: Turtle mantém a estrutura organizada, enqua
 
 A arquitetura separa a descrição do conteúdo, a tradução, a lógica e a execução.
 
-- WolfStorm descreve interfaces 2D; DogRock traduz essas descrições; os componentes de execução trabalham com o resultado.
+- WolfStorm descreve interfaces 2D; DogRock traduz essas descrições; TigerGold cuida das ações e comportamentos da interface.
 - FoxSilver descreve elementos 3D; TigerSilver traduz a DSL; SpiderWeb organiza cenários, mundos e fases.
 - FoxHat fornece a lógica programável das aplicações.
 - A família de Dados organiza as estruturas e propriedades utilizadas pelos componentes.
