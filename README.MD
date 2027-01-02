@@ -6,7 +6,17 @@ O **VulkanFox Rust** é um projeto de desenvolvimento de uma arquitetura modular
 
 O projeto reúne linguagens e DSLs, tradutores, backends, ferramentas de importação e um motor escrito em Rust. A proposta é manter essas responsabilidades separadas para que os componentes possam evoluir sem transformar todo o sistema em uma única estrutura rígida.
 
+> **Diretriz gráfica:** Vulkan é a API gráfica principal do VulkanFox. A arquitetura, os tradutores e o desenvolvimento devem priorizar Vulkan. OpenGL, quando considerado, é uma alternativa secundária de compatibilidade — não um backend de igual prioridade.
+
 > **Estado do projeto:** algumas partes já possuem código funcional, outras estão parcialmente implementadas e outras permanecem planejadas. As descrições abaixo distinguem essas situações sempre que a informação disponível permite.
+
+---
+
+## Diretriz gráfica: Vulkan primeiro
+
+O VulkanFox é um projeto **Vulkan-first**. Novos recursos gráficos, tradutores, shaders, integrações, testes e manutenção devem priorizar Vulkan. OpenGL não é um destino equivalente: seu eventual suporte é secundário e opcional, voltado a necessidades concretas de compatibilidade. A falta de suporte Vulkan em um dispositivo não obriga o projeto a oferecer OpenGL como substituto.
+
+Essa diretriz define a prioridade arquitetural; não afirma que todos os caminhos Vulkan estejam concluídos nem promete compatibilidade com toda GPU ou driver. Consulte `docs/Status.md` para o estado verificado das implementações.
 
 ---
 
@@ -19,7 +29,7 @@ O projeto reúne linguagens e DSLs, tradutores, backends, ferramentas de importa
 | Integrante | Responsabilidade |
 |---|---|
 | **WolfStorm** | Linguagem utilizada para descrever interfaces e seus elementos. |
-| **DogRock** | Traduz elementos visuais em instruções de renderização Vulkan ou OpenGL; gera código Rust (`.rs`) para compilação em binário, além das saídas 2D em texto já documentadas. |
+| **DogRock** | Traduz elementos visuais priorizando Vulkan; OpenGL pode ser considerado como destino secundário de compatibilidade; gera código Rust (`.rs`) para compilação em binário, além das saídas 2D em texto já documentadas. |
 | **TigerGold** | Traduz código de entrada JavaScript ou C para Rust (`.rs`), que é compilado para gerar um binário. Nome atual do componente anteriormente chamado AnubisStage. |
 | **BatGalaxy** | Nome histórico antigo, anterior a AnubisStage e TigerGold. |
 
@@ -34,7 +44,7 @@ A família WolfStorm é responsável por construir aquilo que o usuário vê na 
 | Integrante | Responsabilidade |
 |---|---|
 | **FoxSilver** | DSL para descrever e construir elementos 3D. |
-| **TigerSilver** | Traduz instruções de objetos 3D organizados pelo Filebox em instruções Vulkan ou OpenGL, gera código Rust (`.rs`) e o compila para binário. |
+| **TigerSilver** | Traduz instruções de objetos 3D organizados pelo Filebox priorizando Vulkan; OpenGL é uma possibilidade secundária de compatibilidade, gera código Rust (`.rs`) e o compila para binário. |
 | **SpiderWeb** | Organiza cenários, mundos e fases. |
 
 A separação permite que a descrição de um elemento 3D, sua tradução e a montagem de um ambiente sejam responsabilidades distintas.
@@ -126,9 +136,9 @@ A divisão segue uma ideia simples: Turtle mantém a estrutura organizada, enqua
 
 A arquitetura separa a descrição do conteúdo, a tradução, a lógica e a execução.
 
-- WolfStorm descreve interfaces 2D; DogRock traduz os elementos visuais para destinos Vulkan/OpenGL.
+- WolfStorm descreve interfaces 2D; DogRock traduz os elementos visuais priorizando Vulkan.
 - TigerGold recebe código JavaScript ou C e o traduz para Rust, que é compilado em binário.
-- Filebox organiza objetos 3D e suas instruções; TigerSilver traduz essas instruções para Vulkan/OpenGL por meio de Rust compilado em binário. FoxSilver continua sendo a DSL de descrição 3D, e SpiderWeb organiza cenários, mundos e fases.
+- Filebox organiza objetos 3D e suas instruções; TigerSilver traduz essas instruções priorizando Vulkan por meio de Rust compilado em binário. FoxSilver continua sendo a DSL de descrição 3D, e SpiderWeb organiza cenários, mundos e fases.
 - FoxHat fornece a lógica programável das aplicações.
 - A família de Dados organiza as estruturas e propriedades utilizadas pelos componentes.
 - Hamster recebe e executa os resultados por meio de seus módulos e backends.
