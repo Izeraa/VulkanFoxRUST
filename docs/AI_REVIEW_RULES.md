@@ -19,8 +19,11 @@
 - Rust is used to implement Build, lexers/parsers, typed structures,
   syntax trees, translators, connections, and runtime infrastructure.
 - The DSL source file is not compiled directly with `rustc`.
-- There is no JavaScript entry stage and no JavaScript-to-Rust
-  conversion stage.
+- WolfStorm/FoxHat DSL entry files are not JavaScript, and their
+  parser pipeline does not include JavaScript-to-Rust conversion.
+- TigerGold is a separate supported translation path: it accepts
+  JavaScript or C source and translates it into generated Rust (`.rs`),
+  which is then compiled into a binary.
 
 ## Prohibited changes
 
@@ -28,8 +31,9 @@ Do not:
 
 - introduce `.js` files as program entry points or authoring sources;
 - add JavaScript parsers, JavaScript runtimes, or JavaScript libraries
-  to implement WolfStorm or FoxHat;
-- create a JS-to-Rust converter or a dual-format input pipeline;
+  to implement WolfStorm or FoxHat DSL parsing;
+- route JavaScript or C source through the WolfStorm/FoxHat DSL entry
+  pipeline instead of the separate TigerGold translation path;
 - restore deleted JavaScript files or recreate their former role;
 - preserve a legacy `.js` selector merely for backward compatibility;
 - reinterpret the DSL source `.rs` file as a conventional Rust module;
@@ -44,8 +48,9 @@ Do not:
 
 Some existing implementation code may still contain `.js` filters,
 selectors, comments, menu labels, or old conversion paths. These are
-**migration leftovers**, not an approved feature and not evidence that
-the architecture accepts JavaScript.
+**migration leftovers** when they are part of the WolfStorm/FoxHat DSL
+entry workflow. JavaScript as input to the separate TigerGold translator
+is an approved architectural path; do not confuse the two workflows.
 
 When reviewing or changing such code:
 
@@ -54,7 +59,7 @@ When reviewing or changing such code:
    `.rs` DSL source workflow.
 3. Keep the DSL source separate from ordinary Rust implementation
    modules, even though both use the `.rs` extension.
-4. Remove obsolete JavaScript conversion logic instead of extending it.
+4. Remove obsolete JavaScript conversion logic from the WolfStorm/FoxHat DSL workflow. Keep JavaScript/C translation inside the separate TigerGold responsibility.
 5. Update tests, examples, menus, and documentation to match the
    `.rs`-only entry rule.
 6. Do not claim the migration is complete until the actual code and
