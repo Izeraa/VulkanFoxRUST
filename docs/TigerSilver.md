@@ -13,7 +13,7 @@ A existência dessa possibilidade não significa que OpenGL esteja implementado,
 
 ## Responsabilidade
 
-TigerSilver recebe instruções associadas aos objetos 3D organizados pelo Filebox e as traduz para instruções compatíveis com um destino gráfico: **Vulkan ou OpenGL**.
+TigerSilver recebe instruções associadas aos objetos 3D organizados pelo Filebox e as traduz para instruções compatíveis com o destino gráfico principal: **Vulkan**. Um destino OpenGL secundário pode ser avaliado separadamente, caso necessário.
 
 O tradutor gera um arquivo Rust (`.rs`) com o código/instruções necessários. Esse arquivo é compilado para produzir o binário.
 
