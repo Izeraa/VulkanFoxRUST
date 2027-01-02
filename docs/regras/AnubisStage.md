@@ -2,6 +2,8 @@
 
 > **Nome atual do componente: [TigerGold](../TigerGold.md).**
 >
+> **Atenção:** o papel de backend de eventos/presets descrito neste arquivo é histórico. A definição arquitetural atual do TigerGold é traduzir código JavaScript ou C para Rust e compilar o resultado.
+>
 > Este arquivo preserva a documentação escrita quando o componente ainda era chamado AnubisStage. AnubisStage não é um backend separado de TigerGold.
 
 O AnubisStage é o nome intermediário do backend dos elementos WolfStorm. Antes dele, o componente era chamado BatGalaxy. O nome arquitetural atual é **TigerGold**.
@@ -20,7 +22,11 @@ Na implementação descrita originalmente, o backend gera o arquivo `AnubisStage
 
 **Esses nomes de arquivo e artefato são referências históricas da implementação documentada.** A atualização do nome arquitetural para TigerGold não comprova que os caminhos e identificadores internos já tenham sido renomeados. Consulte [TigerGold.md](../TigerGold.md) para a identidade atual e as regras de migração.
 
-## Divisão de trabalho
+## Divisão de trabalho histórica
+
+A lista abaixo descreve a divisão registrada na época em que o componente se chamava AnubisStage. Ela não substitui a responsabilidade atual documentada em `../TigerGold.md`.
+
+
 
 - **WolfStorm:** linguagem que o autor utiliza para descrever a interface.
 - **DogRock:** traduz os elementos e prepara o frontend.
