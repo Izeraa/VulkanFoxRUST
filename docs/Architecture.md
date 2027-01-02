@@ -10,8 +10,8 @@
     WolfStorm                     reads the syntax -> neutral nodes
             |                     (WolfStormParser2D.rs)
             v
-    DogRock                       translates the tree
-            |
+    DogRock                       translates visual elements
+            |                 to Vulkan/OpenGL targets
             v
     FrontEnd_Vulkan.txt           what to draw (elements, measures)
     FrontEnd_Wayland.txt          what to do ([EVENTS] id.event=action)
@@ -25,8 +25,9 @@
     window on screen
 
 **The program's initial/entry source file is `.rs` from the beginning.**
-The creator writes the WolfStorm DSL directly in that file; there is no
-JavaScript entry file and no JavaScript-to-Rust conversion stage.
+The creator writes the WolfStorm DSL directly in that file; it is not a
+JavaScript entry file. TigerGold has a separate input path for JavaScript
+or C source, translating it to generated Rust and then a binary.
 Build must read this `.rs` file as DSL text, not compile it as an
 ordinary Rust program. The Hamster never sees WolfStorm source. It only reads the .txt files
 and loads the backend libraries. That is why the language can change
@@ -108,7 +109,7 @@ into `.bin` files and loaded by the Hamster with `libloading`.
 |---|---|---|---|
 | TurtleBackend | Libraries/Backend/Turtle/TurtleBackend.rs | `turtle_abi_version` | Screen and Filebox structure: folders and files. Never reads or edits properties; for each Subject only prepares an empty Properties.sqlite. Does not exit: failure becomes a code. |
 | HareBackend | Libraries/Backend/Hare/HareBackend.rs | `hare_abi_version`, `hare_new`, `hare_free` | Classes, objects, properties. Reads Class.sqlite and Properties.sqlite with rusqlite, validates type and range, keeps extra fields, writes Properties.sqlite. Legacy Class.txt/Properties.txt are read once for migration. Does not list files. |
-| AnubisStage | generated per Screen (Build.rs + ConexãoAnubisStage.rs) | `anubisstage_abi_version`, `anubisstage_start`, `anubisstage_action_for`, `anubisstage_stop` | Answers (element id, event) with the declared action. |
+| TigerGold (legacy AnubisStage) | generated Rust source / binary; historical per-Screen ABI details remain legacy | historical `anubisstage_*` symbols | Current role: translate JavaScript or C source into Rust and compile it into a binary. The older AnubisStage event-backend implementation is historical and must not be conflated with the current translator definition. |
 
 A missing or failing backend is logged and the UI continues without it.
 The old C sources of Turtle and Hare are kept only as migration
